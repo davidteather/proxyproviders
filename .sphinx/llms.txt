@@ -1,10 +1,10 @@
 # ProxyProviders
 
-> Python library giving one interface to proxy vendors (Webshare, Bright Data, or your own list of proxies) and converting each proxy into the shape that requests, httpx, aiohttp, Playwright, Scrapy, Crawlee and curl expect. Install with `pip install proxyproviders`. Python 3.10+.
+> Python library giving one interface to proxy vendors (Webshare, Bright Data, NodeMaven, or your own list of proxies) and converting each proxy into the shape that requests, httpx, aiohttp, Playwright, Scrapy, Crawlee and curl expect. Install with `pip install proxyproviders`. Python 3.10+.
 
 Core API, all importable from `proxyproviders`:
 
-- `Webshare(api_key=..., search_params={...})`, `BrightData(api_key=..., zone=...)`, `ProxyList([...])`: providers. `ProxyList` takes proxy URLs or `host:port:user:pass` strings, and `ProxyList.from_file(path)` reads one per line.
+- `Webshare(api_key=..., search_params={...})`, `BrightData(api_key=..., zone=...)`, `NodeMaven(api_key=..., sessions=..., username_suffix=..., ttl=...)`, `ProxyList([...])`: providers. `NodeMaven` returns one proxy per sticky session on its gateway; the session ids are created once and kept across refreshes. `ProxyList` takes proxy URLs or `host:port:user:pass` strings, and `ProxyList.from_file(path)` reads one per line.
 - `provider.list_proxies()` returns every `Proxy`. `provider.get_proxy(algorithm=None)` returns one, round robin by default. Both are synchronous and thread-safe.
 - `proxy.format(ProxyFormat.X)` converts a proxy for a client. `proxy.to_url()` gives `scheme://user:pass@host:port` with credentials percent-encoded.
 - `Proxy.from_string(text)` parses a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`.
