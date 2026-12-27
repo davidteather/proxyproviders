@@ -97,12 +97,14 @@ requests, httpx, aiohttp, urllib and curl are tested in CI by sending a real req
 |---|---|---|
 | Webshare | `Webshare(api_key=...)` | 10 free datacenter proxies to try it out |
 | Bright Data | `BrightData(api_key=..., zone=...)` | Super proxy or one proxy per IP in the zone |
+| proxy.monster | `ProxyMonster(api_key=..., service_id=...)` | One proxy per IP, or the rotating gateway |
 | Any other vendor | `ProxyList([...])` | [Your own list](#use-your-own-proxy-list) of proxy URLs or `host:port:user:pass` lines |
 
 Getting credentials:
 
 - **Webshare:** create an account [here](https://go.dteather.com/webshare?src=proxyproviders&placement=readme) (affiliate link), then generate a token in the [API tab](https://dashboard.webshare.io/userapi/keys).
 - **Bright Data:** create an account [here](https://go.dteather.com/brightdata?src=proxyproviders&placement=readme) (affiliate link), then create an API token in the [account settings](https://brightdata.com/cp/setting/users).
+- **proxy.monster:** create an account [here](https://proxy.monster), then create an API key in the [dashboard](https://dashboard.proxy.monster) under Developers.
 
 Keep API tokens out of your code and repository; the examples below read them from environment variables. Each provider's options are in the [provider documentation](https://davidteather.github.io/proxyproviders/#proxyproviders-supported-providers). Don't see your vendor? [Add a provider](#making-your-own-proxy-provider) or open an issue.
 
