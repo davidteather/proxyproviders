@@ -2,6 +2,7 @@
 
 import pytest
 import requests
+import responses
 
 from proxyproviders import ProxyList, RotatingSession
 from proxyproviders.algorithms import First
@@ -330,3 +331,109 @@ def test_post_is_not_resent_when_made_while_handling_another_error(
 
     assert target.hits == [("POST", "/")]  # exactly once
     assert good.requests == []
+
+
+def test_prepared_request_sent_from_a_hook_is_rotated(make_http_proxy, target):
+    first, second = make_http_proxy(), make_http_proxy()
+    session = session_for([first.proxy(), second.proxy()])
+    follow_up_url = target.url + "second"
+
+    def follow_up(response, **kwargs):
+        session.send(requests.Request("GET", follow_up_url).prepare(), timeout=10)
+
+    session.get(target.url, hooks={"response": follow_up}, timeout=10)
+
+    assert first.requests == [("GET", target.url)]
+    assert second.requests == [("GET", follow_up_url)]
+
+
+def send_with_request(session, url):
+    return session.get(url, timeout=10)
+
+
+def send_with_send(session, url):
+    return session.send(requests.Request("GET", url).prepare(), timeout=10)
+
+
+@pytest.mark.parametrize("send", [send_with_request, send_with_send])
+@pytest.mark.parametrize("listed, missing", [("https", "http"), ("http", "https")])
+def test_url_scheme_the_proxy_does_not_list_is_refused(
+    http_proxy, target, send, listed, missing
+):
+    proxy = http_proxy.proxy(protocols=[listed], password="hunter2")
+    session = session_for([proxy, http_proxy.proxy()])
+
+    with pytest.raises(requests.exceptions.InvalidSchema) as refused:
+        send(session, target.url.replace("http", missing))
+
+    assert f"'{listed}'" in str(refused.value)
+    assert f"'{missing}'" in str(refused.value)
+    assert "hunter2" not in str(refused.value)
+    assert proxy.proxy_address not in str(refused.value)
+    assert target.hits == http_proxy.requests == http_proxy.rejected == []
+    assert session.last_proxy == proxy
+    assert len(session.provider.available_proxies()) == 2
+
+
+@responses.activate
+@pytest.mark.parametrize("send", [send_with_request, send_with_send])
+def test_redirect_to_a_scheme_the_proxy_does_not_list_is_refused(http_proxy, send):
+    responses.get(
+        "http://example.com/", status=302, headers={"Location": "https://example.com/"}
+    )
+    responses.get("https://example.com/")
+    session = session_for([http_proxy.proxy(protocols=["http"])])
+
+    with pytest.raises(requests.exceptions.InvalidSchema):
+        send(session, "http://example.com/")
+
+    assert [call.request.url for call in responses.calls] == ["http://example.com/"]
+    assert len(session.provider.available_proxies()) == 1
+
+
+@responses.activate
+def test_hook_that_forwards_its_proxies_does_not_send_directly(http_proxy):
+    responses.get("http://example.com/")
+    responses.get("https://example.com/")
+    session = session_for([http_proxy.proxy(protocols=["http"])])
+
+    def follow_up(response, **kwargs):
+        session.send(
+            requests.Request("GET", "https://example.com/").prepare(), **kwargs
+        )
+
+    with pytest.raises(requests.exceptions.InvalidSchema):
+        session.get("http://example.com/", hooks={"response": follow_up})
+
+    assert [call.request.url for call in responses.calls] == ["http://example.com/"]
+
+
+@pytest.mark.parametrize("send_name", ["request", "send"])
+def test_explicit_map_without_the_url_scheme_is_sent_as_given_from_a_hook(
+    http_proxy, target, send_name
+):
+    session = session_for([http_proxy.proxy()])
+    explicit = {"https": "http://127.0.0.1:9"}
+
+    def follow_up(response, **kwargs):
+        if send_name == "request":
+            session.get(target.url + "second", proxies=explicit, timeout=10)
+        else:
+            prepared = requests.Request("GET", target.url + "second").prepare()
+            session.send(prepared, proxies=explicit, timeout=10)
+
+    session.get(target.url, hooks={"response": follow_up}, timeout=10)
+
+    assert http_proxy.requests == [("GET", target.url)]
+    assert target.hits == [("GET", "/"), ("GET", "/second")]
+
+
+def test_session_proxies_can_cover_a_scheme_the_proxy_does_not_list(
+    make_http_proxy, target
+):
+    rotating, fallback = make_http_proxy(), make_http_proxy()
+    session = session_for([rotating.proxy(protocols=["https"])])
+    session.proxies = {"http": fallback.proxy().to_url()}
+
+    assert session.get(target.url, timeout=10).content == BODY
+    assert fallback.requests == [("GET", target.url)]

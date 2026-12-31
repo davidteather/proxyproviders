@@ -312,6 +312,8 @@ It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it 
 - **Any other connection error or timeout**, such as a proxy that drops the connection or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
 - **A `407 Proxy Authentication Required` response**, or any status you list in `retry_statuses`: retried for any method.
 
+A proxy whose `protocols` lists only `http` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy.
+
 Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried. Deciding that a response means your proxy is blocked is up to you, for example:
 
 ```py
