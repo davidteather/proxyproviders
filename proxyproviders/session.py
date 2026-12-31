@@ -32,6 +32,21 @@ class _RotatedProxyURL(str):
     pass
 
 
+def _refuse_direct(request: requests.PreparedRequest, proxies: Dict[str, str]) -> None:
+    url = request.url or ""
+    scheme = urlsplit(url).scheme
+    rotated = [k for k, v in proxies.items() if isinstance(v, _RotatedProxyURL)]
+    if rotated and scheme in TARGET_SCHEMES and select_proxy(url, proxies) is None:
+        raise requests.exceptions.InvalidSchema(
+            f"The proxy picked for this request lists {rotated} in its protocols, not "
+            f"'{scheme}', so this {scheme} URL was not requested. If it came from a "
+            f"redirect, the request before it was sent. If the proxy can carry {scheme}, "
+            f"add '{scheme}' to its protocols or leave them unset. Otherwise use proxies "
+            f"that list '{scheme}'.",
+            request=request,
+        )
+
+
 def _never_sent(error: BaseException) -> bool:
     """Whether a failed request is known not to have reached the target.
 
@@ -91,14 +106,17 @@ class RotatingSession(requests.Session):
     response means "banned" is left to you: list statuses in ``retry_statuses`` or call
     ``report_failure`` yourself.
 
-    A proxy whose ``protocols`` lists only ``http`` cannot carry an ``https`` URL, and
-    the other way round. When such a proxy is picked, the request or redirect raises
-    ``requests.exceptions.InvalidSchema`` instead of going out without a proxy. The proxy
-    is not reported and no other proxy is tried. :meth:`request` still uses a proxy for
-    that scheme from ``session.proxies`` or the environment if there is one.
+    A proxy whose ``protocols`` lists ``http`` but not ``https`` cannot carry an
+    ``https`` URL, and the other way round. When such a proxy is picked, the request or
+    redirect raises ``requests.exceptions.InvalidSchema`` instead of going out without a
+    proxy. The proxy is not reported and no other one is tried. A proxy for that scheme
+    in ``session.proxies`` or the environment is used instead where ``requests`` looks for
+    one, which :meth:`send` does not do for its first request.
 
     A request made with an explicit ``proxies=`` argument is sent as given, with no
-    rotation. Requests that upload files or stream their body are sent once and never
+    rotation. In :meth:`request`, a map that is empty or has only ``None`` values counts
+    as not given, so the request is rotated. Use ``{"http": "", "https": ""}`` to send one
+    without a proxy. Requests that upload files or stream their body are sent once and never
     retried, since the body cannot be read twice.
 
     :param provider: Where proxies come from
@@ -170,29 +188,38 @@ class RotatingSession(requests.Session):
         self, request: requests.PreparedRequest, **kwargs: Any
     ) -> requests.Response:
         """Send a prepared request. Rotates like :meth:`request` unless ``proxies`` is given."""
-        given = kwargs.get("proxies")
-        if given:
-            url = request.url or ""
-            scheme = urlsplit(url).scheme
-            rotated = [k for k, v in given.items() if isinstance(v, _RotatedProxyURL)]
-            if (
-                rotated
-                and scheme in TARGET_SCHEMES
-                and select_proxy(url, given) is None
-            ):
-                raise requests.exceptions.InvalidSchema(
-                    f"The proxy picked for this {scheme} URL lists {rotated} in its "
-                    f"protocols, not '{scheme}', so the request was not sent. If the "
-                    f"proxy can carry {scheme}, add '{scheme}' to its protocols or "
-                    f"leave them unset. Otherwise use proxies that list '{scheme}'."
-                )
+        if kwargs.get("proxies"):
+            _refuse_direct(request, kwargs["proxies"])
             return super().send(request, **kwargs)
 
         def attempt(proxies: Dict[str, str]) -> requests.Response:
-            return RotatingSession.send(self, request, **{**kwargs, "proxies": proxies})
+            _refuse_direct(request, proxies)
+            return requests.Session.send(
+                self, request, **{**kwargs, "proxies": proxies}
+            )
 
         replayable = request.body is None or isinstance(request.body, (str, bytes))
         return self._rotate((request.method or "GET").upper(), replayable, attempt)
+
+    def merge_environment_settings(
+        self, url: Any, proxies: Any, stream: Any, verify: Any, cert: Any
+    ) -> Any:
+        given = any(value is not None for value in (proxies or {}).values())
+        settings = super().merge_environment_settings(
+            url, proxies, stream, verify, cert
+        )
+        if not given:
+            settings["proxies"] = {}
+        return settings
+
+    def rebuild_proxies(
+        self, prepared_request: requests.PreparedRequest, proxies: Any
+    ) -> Any:
+        rebuilt = super().rebuild_proxies(  # type: ignore[no-untyped-call]  # untyped in types-requests
+            prepared_request, proxies
+        )
+        prepared_request.headers.pop("Proxy-Authorization", None)
+        return rebuilt
 
     def _rotate(
         self,

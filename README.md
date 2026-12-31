@@ -312,7 +312,7 @@ It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it 
 - **Any other connection error or timeout**, such as a proxy that drops the connection or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
 - **A `407 Proxy Authentication Required` response**, or any status you list in `retry_statuses`: retried for any method.
 
-A proxy whose `protocols` lists only `http` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy.
+A proxy whose `protocols` lists `http` but not `https` cannot carry an `https` URL, and the other way round. If such a proxy is picked and `requests` has no other one set for the URL, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy.
 
 Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried. Deciding that a response means your proxy is blocked is up to you, for example:
 
@@ -424,6 +424,8 @@ A proxy whose `protocols` only lists a SOCKS scheme, e.g. `["socks5"]`, is forma
 proxy.format(ProxyFormat.REQUESTS)
 # {'http': 'socks5://user:pass@host:1080', 'https': 'socks5://user:pass@host:1080'}
 ```
+
+In requests and curl, `socks5://` looks up the site's name on your machine, while `socks5h://` leaves that to the proxy.
 
 Your HTTP client needs SOCKS support for this to work. For requests, install it with:
 
