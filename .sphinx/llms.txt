@@ -12,6 +12,7 @@ Core API, all importable from `proxyproviders`:
 - `RotatingTransport` and `AsyncRotatingTransport` in `proxyproviders.httpx_transport` do the same for httpx: `httpx.AsyncClient(transport=AsyncRotatingTransport(provider))`. Needs `pip install "proxyproviders[httpx]"` (httpx 0.26 or newer).
 - `provider.report_failure(proxy)` makes `get_proxy()` avoid a proxy for `ProxyConfig.failure_cooldown` seconds. `provider.report_success(proxy)` undoes it.
 - `ProxyConfig(refresh_interval=600, timeout=30, refresh_retry_delay=30, failure_cooldown=60)` is passed as `config=` to any provider.
+- Errors from a vendor's API are subclasses of `ProxyProviderException`. `ProxyFetchException.status_code` is the HTTP status, or `None` if the vendor did not answer.
 - Selection algorithms in `proxyproviders.algorithms`: `RoundRobin`, `Random`, `First`, or subclass `Algorithm` and implement `select(proxies)`.
 
 Formats and where each one goes:
@@ -44,6 +45,7 @@ Common mistakes:
 - The Webshare option is `search_params=`, not `params=`.
 - `ProxyFormat.HTTPX` is a string for `proxy=`, which needs httpx 0.26 or newer. httpx removed the `proxies=` argument.
 - `list_proxies()` and `get_proxy()` are not coroutines; do not `await` them.
+- `Proxy.from_string` needs square brackets around an IPv6 host. It reads `user:123:abc@gw.example.com:8080` as `host:port:user:pass`, so write that one as a URL. With an IP address after the `@` it reads `user:pass@host:port`. Its `ValueError` never repeats the text, and `ProxyList` adds the position of the bad entry.
 - SOCKS proxies need `pip install "proxyproviders[socks]"` for requests, or `httpx[socks]` for httpx.
 
 ## Docs

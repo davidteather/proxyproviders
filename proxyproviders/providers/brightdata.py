@@ -1,8 +1,13 @@
+from functools import partial
 from typing import Any, Dict, List, Optional
 
 import requests
 
-from ..exceptions import ProxyFetchException, ProxyInvalidResponseException
+from ..exceptions import (
+    ProxyConversionException,
+    ProxyFetchException,
+    ProxyInvalidResponseException,
+)
 from ..models.proxy import Proxy
 from ..proxy_provider import ProxyConfig, ProxyProvider
 
@@ -64,6 +69,10 @@ class BrightData(ProxyProvider):
             username += self.username_suffix
 
         passwords = self.get_zone_passwords(self.zone)
+        try:
+            password = passwords["passwords"][0]
+        except (IndexError, KeyError, TypeError) as e:
+            raise ProxyInvalidResponseException("no password for the zone") from e
 
         if self.use_super_proxy:
             # Let the super proxy handle the IP rotation
@@ -71,10 +80,10 @@ class BrightData(ProxyProvider):
                 Proxy(
                     id="super",
                     username=username,
-                    password=passwords["passwords"][0],
+                    password=password,
                     proxy_address=self._SUPER_PROXY_ADDRESS,
                     port=self._SUPER_PROXY_PORT,
-                    protocols=self._PROTOCOLS,
+                    protocols=list(self._PROTOCOLS),
                 )
             ]
 
@@ -84,20 +93,25 @@ class BrightData(ProxyProvider):
         # Brightdata doesn't let us target directly so we tell the superproxy what to do
         ips = self.list_all_ips_in_zone(self.zone)
 
-        for ip in ips:
-            ip_targeted_username = username + f"-ip-{ip['ip']}"
+        try:
+            for ip in ips:
+                ip_targeted_username = username + f"-ip-{ip['ip']}"
 
-            proxies.append(
-                Proxy(
-                    id=ip["ip"],
-                    username=ip_targeted_username,
-                    password=passwords["passwords"][0],
-                    proxy_address=self._SUPER_PROXY_ADDRESS,
-                    port=self._SUPER_PROXY_PORT,
-                    country_code=ip["country"],
-                    protocols=self._PROTOCOLS,
+                proxies.append(
+                    Proxy(
+                        id=ip["ip"],
+                        username=ip_targeted_username,
+                        password=password,
+                        proxy_address=self._SUPER_PROXY_ADDRESS,
+                        port=self._SUPER_PROXY_PORT,
+                        country_code=ip["country"],
+                        protocols=list(self._PROTOCOLS),
+                    )
                 )
-            )
+        except (KeyError, TypeError) as e:
+            raise ProxyConversionException(
+                f"Failed to convert proxy data: {str(e)}"
+            ) from e
 
         return proxies
 
@@ -128,7 +142,7 @@ class BrightData(ProxyProvider):
 
         data = self._make_request("/status", "GET", params={"zone": zone})
 
-        customer = data.get("customer")
+        customer = data.get("customer") if isinstance(data, dict) else None
         if not customer:
             raise ProxyInvalidResponseException("Failed to fetch customer data")
 
@@ -194,28 +208,25 @@ class BrightData(ProxyProvider):
         :param json: Optional JSON data to include in the request
         """
 
-        headers = {
-            "Authorization": f"Bearer {self.api_key}",
-        }
-
         url = f"{self._BASE_URL}{path}"
         try:
-            response = requests.request(
-                method,
+            response = self._send_with_api_key(
+                partial(requests.request, method),
                 url,
-                headers=headers,
+                f"Bearer {self.api_key}",
                 params=params,
                 json=json,
-                timeout=self.config.timeout,
             )
         except requests.exceptions.RequestException as e:
             raise ProxyFetchException(
-                f"Failed to fetch from BrightData: {str(e)}"
+                f"Failed to fetch from BrightData: {str(e)}",
+                status_code=None if e.response is None else e.response.status_code,
             ) from e
 
         if response.status_code != 200:
             raise ProxyFetchException(
-                f"Failed to fetch from BrightData, got status code {response.status_code}, text: {response.text}"
+                f"Failed to fetch from BrightData, got status code {response.status_code}, text: {response.text}",
+                status_code=response.status_code,
             )
 
         try:
