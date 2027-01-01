@@ -116,7 +116,9 @@
 <span class="w">    </span><span class="sd">"""URL string for the ``proxy=`` argument of aiohttp requests and sessions"""</span>
 
     <span class="n">PLAYWRIGHT</span> <span class="o">=</span> <span class="s2">"playwright"</span>
-<span class="w">    </span><span class="sd">"""``{"server", "username", "password"}`` for the ``proxy=`` option of Playwright"""</span>
+<span class="w">    </span><span class="sd">"""``{"server", "username", "password"}`` for the ``proxy=`` option of Playwright.</span>
+<span class="sd">    An HTTP proxy keeps a login that is only a username or only a password.</span>
+<span class="sd">    ``socks5h`` without a full login becomes ``socks5``."""</span>
 
     <span class="n">URL</span> <span class="o">=</span> <span class="s2">"url"</span>
 <span class="w">    </span><span class="sd">"""``scheme://username:password@host:port`` URL string"""</span>
@@ -181,13 +183,17 @@
     <span class="k">if</span> <span class="n">proxy</span><span class="o">.</span><span class="n">protocols</span> <span class="ow">and</span> <span class="n">protocol</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">proxy</span><span class="o">.</span><span class="n">protocols</span><span class="p">:</span>
         <span class="c1"># The requested protocol is not one the proxy supports, so use its first</span>
         <span class="n">protocol</span> <span class="o">=</span> <span class="n">proxy</span><span class="o">.</span><span class="n">protocols</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">protocol</span> <span class="o">==</span> <span class="s2">"socks5h"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">proxy</span><span class="o">.</span><span class="n">username</span> <span class="ow">and</span> <span class="n">proxy</span><span class="o">.</span><span class="n">password</span><span class="p">):</span>
+        <span class="n">protocol</span> <span class="o">=</span> <span class="s2">"socks5"</span>
 
     <span class="n">host</span> <span class="o">=</span> <span class="n">host_for_url</span><span class="p">(</span><span class="n">proxy</span><span class="o">.</span><span class="n">proxy_address</span><span class="p">)</span>
     <span class="n">playwright_proxy</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"server"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">protocol</span><span class="si">}</span><span class="s2">://</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">proxy</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span><span class="p">}</span>
 
-    <span class="k">if</span> <span class="n">proxy</span><span class="o">.</span><span class="n">username</span> <span class="ow">and</span> <span class="n">proxy</span><span class="o">.</span><span class="n">password</span><span class="p">:</span>
-        <span class="n">playwright_proxy</span><span class="p">[</span><span class="s2">"username"</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy</span><span class="o">.</span><span class="n">username</span>
-        <span class="n">playwright_proxy</span><span class="p">[</span><span class="s2">"password"</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy</span><span class="o">.</span><span class="n">password</span>
+    <span class="k">if</span> <span class="p">(</span><span class="n">proxy</span><span class="o">.</span><span class="n">username</span> <span class="ow">and</span> <span class="n">proxy</span><span class="o">.</span><span class="n">password</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span>
+        <span class="n">protocol</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">)</span> <span class="ow">and</span> <span class="p">(</span><span class="n">proxy</span><span class="o">.</span><span class="n">username</span> <span class="ow">or</span> <span class="n">proxy</span><span class="o">.</span><span class="n">password</span><span class="p">)</span>
+    <span class="p">):</span>
+        <span class="n">playwright_proxy</span><span class="p">[</span><span class="s2">"username"</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy</span><span class="o">.</span><span class="n">username</span> <span class="ow">or</span> <span class="s2">""</span>
+        <span class="n">playwright_proxy</span><span class="p">[</span><span class="s2">"password"</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy</span><span class="o">.</span><span class="n">password</span> <span class="ow">or</span> <span class="s2">""</span>
 
     <span class="k">return</span> <span class="n">playwright_proxy</span>
 

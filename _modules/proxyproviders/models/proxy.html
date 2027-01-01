@@ -261,7 +261,9 @@
 
 <span class="sd">        A SOCKS-only proxy (``protocols=["socks5"]``) is formatted with its SOCKS scheme.</span>
 <span class="sd">        Your HTTP client needs SOCKS support for that: ``requests[socks]`` or</span>
-<span class="sd">        ``httpx[socks]``. aiohttp and Scrapy have no built-in SOCKS support.</span>
+<span class="sd">        ``httpx[socks]``. httpx takes SOCKS5 only, and ``socks5h`` needs httpx 0.28.</span>
+<span class="sd">        Playwright takes a SOCKS proxy only if it has no login. aiohttp, Crawlee, urllib</span>
+<span class="sd">        and Scrapy's default downloader have no built-in SOCKS support.</span>
 
 <span class="sd">        :param format_type: Output format (default: URL string). See :class:`ProxyFormat`</span>
 <span class="sd">            for every format and what it is passed to.</span>

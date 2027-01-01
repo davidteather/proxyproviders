@@ -269,7 +269,9 @@ points. A proxy with no username and no password gives
 <dd><p>Format proxy for different HTTP clients and tools.</p>
 <p>A SOCKS-only proxy (<code class="docutils literal notranslate"><span class="pre">protocols=[&quot;socks5&quot;]</span></code>) is formatted with its SOCKS scheme.
 Your HTTP client needs SOCKS support for that: <code class="docutils literal notranslate"><span class="pre">requests[socks]</span></code> or
-<code class="docutils literal notranslate"><span class="pre">httpx[socks]</span></code>. aiohttp and Scrapy have no built-in SOCKS support.</p>
+<code class="docutils literal notranslate"><span class="pre">httpx[socks]</span></code>. httpx takes SOCKS5 only, and <code class="docutils literal notranslate"><span class="pre">socks5h</span></code> needs httpx 0.28.
+Playwright takes a SOCKS proxy only if it has no login. aiohttp, Crawlee, urllib
+and Scrapy’s default downloader have no built-in SOCKS support.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -344,7 +346,9 @@ for every format and what it is passed to.</p></li>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="proxyproviders.models.proxy.ProxyFormat.PLAYWRIGHT">
 <span class="sig-name descname"><span class="pre">PLAYWRIGHT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'playwright'</span></span><a class="headerlink" href="#proxyproviders.models.proxy.ProxyFormat.PLAYWRIGHT" title="Link to this definition"></a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">{&quot;server&quot;,</span> <span class="pre">&quot;username&quot;,</span> <span class="pre">&quot;password&quot;}</span></code> for the <code class="docutils literal notranslate"><span class="pre">proxy=</span></code> option of Playwright</p>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{&quot;server&quot;,</span> <span class="pre">&quot;username&quot;,</span> <span class="pre">&quot;password&quot;}</span></code> for the <code class="docutils literal notranslate"><span class="pre">proxy=</span></code> option of Playwright.
+An HTTP proxy keeps a login that is only a username or only a password.
+<code class="docutils literal notranslate"><span class="pre">socks5h</span></code> without a full login becomes <code class="docutils literal notranslate"><span class="pre">socks5</span></code>.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -420,7 +424,9 @@ Parsing the other way (text to proxy fields) lives in <a class="reference intern
 <dl class="py attribute">
 <dt class="sig sig-object py" id="proxyproviders.models.formats.ProxyFormat.PLAYWRIGHT">
 <span class="sig-name descname"><span class="pre">PLAYWRIGHT</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'playwright'</span></span><a class="headerlink" href="#proxyproviders.models.formats.ProxyFormat.PLAYWRIGHT" title="Link to this definition"></a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">{&quot;server&quot;,</span> <span class="pre">&quot;username&quot;,</span> <span class="pre">&quot;password&quot;}</span></code> for the <code class="docutils literal notranslate"><span class="pre">proxy=</span></code> option of Playwright</p>
+<dd><p><code class="docutils literal notranslate"><span class="pre">{&quot;server&quot;,</span> <span class="pre">&quot;username&quot;,</span> <span class="pre">&quot;password&quot;}</span></code> for the <code class="docutils literal notranslate"><span class="pre">proxy=</span></code> option of Playwright.
+An HTTP proxy keeps a login that is only a username or only a password.
+<code class="docutils literal notranslate"><span class="pre">socks5h</span></code> without a full login becomes <code class="docutils literal notranslate"><span class="pre">socks5</span></code>.</p>
 </dd></dl>
 
 <dl class="py attribute">
