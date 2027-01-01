@@ -1,12 +1,14 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
+import traceback
+
 import pytest
 import requests
 import responses
 
 from proxyproviders import Proxy, ProxyList, RotatingSession
 from proxyproviders.algorithms import First
-from tests.local_servers import BODY, dead_proxy
+from tests.local_servers import BIG_BODY, BODY, dead_proxy
 
 
 def session_for(proxies, **kwargs):
@@ -662,3 +664,71 @@ def test_socks_login_is_not_sent_to_the_target_after_a_redirect(http_proxy):
 
     assert len(responses.calls) == 2
     assert "Proxy-Authorization" not in responses.calls[1].request.headers
+
+
+def test_idle_connections_are_closed_beyond_the_last_100_proxies(keep_alive_proxy):
+    session = session_for(keep_alive_proxy.proxies(130))
+
+    responses = [session.get("http://site.invalid/", timeout=10) for _ in range(130)]
+
+    assert {response.content for response in responses} == {BODY}
+    assert keep_alive_proxy.wait_until_open(100) == 100
+
+
+def test_connections_to_100_proxies_are_all_reused(keep_alive_proxy):
+    session = session_for(keep_alive_proxy.proxies(100))
+
+    for _ in range(200):
+        session.get("http://site.invalid/", timeout=10)
+
+    assert len(keep_alive_proxy.connections) == 100
+
+
+def test_a_response_being_read_outlives_its_proxy_being_released(keep_alive_proxy):
+    session = session_for(keep_alive_proxy.proxies(130))
+
+    with session.get("http://site.invalid/big", stream=True, timeout=10) as response:
+        for _ in range(129):
+            session.get("http://site.invalid/", timeout=10)
+        assert response.content == BIG_BODY
+
+
+@pytest.mark.parametrize("explicit", [False, True])
+def test_a_proxy_is_not_released_when_a_request_is_about_to_use_it(
+    keep_alive_proxy, explicit
+):
+    first, *others = keep_alive_proxy.proxies(130)
+    session = session_for([first])
+
+    class Adapter(requests.adapters.HTTPAdapter):
+        def add_headers(self, request, **kwargs):
+            if request.url.endswith("/interrupted"):
+                session.provider = ProxyList(others)
+                for _ in others:
+                    session.get("http://site.invalid/", timeout=10)
+
+    session.mount("http://", Adapter())
+    session.get("http://site.invalid/", timeout=10)
+    proxies = first.format("requests") if explicit else None
+
+    response = session.post(
+        "http://site.invalid/interrupted", proxies=proxies, timeout=10
+    )
+
+    assert response.content == BODY
+
+
+@pytest.mark.parametrize("url", ["http://site.invalid/", "https://site.invalid/"])
+def test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error(url):
+    proxy = Proxy(
+        id="1",
+        username="secret-user",
+        password="secret-pass",
+        proxy_address="127.0.0.1",
+        port=70000,
+    )
+
+    with pytest.raises(requests.exceptions.InvalidURL, match="70000") as caught:
+        session_for([proxy]).get(url, timeout=10)
+
+    assert "secret" not in "".join(traceback.format_exception(caught.value))

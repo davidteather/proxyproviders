@@ -40,6 +40,8 @@ _PROXY_FAULTS = (
 # 407 Proxy Authentication Required can only come from the proxy, never the target
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
 
+_MAX_PROXIES_KEPT_CONNECTED = 100
+
 
 class _Rotation:
     """What the sync and async transports share: settings and the retry decision."""
@@ -82,6 +84,17 @@ class _Rotation:
             proxy.password,
         )
 
+    def _options_for_new_transport(self, existing: int) -> Dict[str, Any]:
+        if existing < _MAX_PROXIES_KEPT_CONNECTED:
+            return self._transport_options
+        limits = self._transport_options.get(
+            "limits", httpx.Limits(max_connections=100)
+        )
+        without_idle = httpx.Limits(
+            max_connections=limits.max_connections, max_keepalive_connections=0
+        )
+        return {**self._transport_options, "limits": without_idle}
+
 
 class RotatingTransport(_Rotation, httpx.BaseTransport):
     """An httpx transport that routes each request through a proxy from a provider.
@@ -102,8 +115,10 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
 
     Anything else is returned or raised exactly as httpx would. httpx reports a failed
     TLS handshake with the target as a connect error, so that also counts against the
-    proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are
-    reused when a proxy comes round again.
+    proxy. Requests with a streamed or multipart body are sent once and not retried.
+    One connection pool is kept per proxy used. The first 100 proxies keep their
+    connections open, so they are reused when a proxy comes round again. Later ones,
+    such as new logins in a long-lived client, close each connection after its response.
 
     :param provider: Where proxies come from
     :param algorithm: Selection algorithm, as for ``provider.get_proxy()``
@@ -136,7 +151,8 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
             key = self._key(proxy)
             if key not in self._transports:
                 self._transports[key] = httpx.HTTPTransport(
-                    proxy=proxy.to_url(), **self._transport_options
+                    proxy=proxy.to_url(),
+                    **self._options_for_new_transport(len(self._transports)),
                 )
             return self._transports[key]
 
@@ -210,7 +226,8 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
             key = self._key(proxy)
             if key not in self._transports:
                 self._transports[key] = httpx.AsyncHTTPTransport(
-                    proxy=proxy.to_url(), **self._transport_options
+                    proxy=proxy.to_url(),
+                    **self._options_for_new_transport(len(self._transports)),
                 )
             return self._transports[key]
 

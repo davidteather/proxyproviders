@@ -5,12 +5,30 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
-from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
+import threading
+from collections import Counter
+from contextlib import contextmanager, suppress
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Collection,
+    Dict,
+    Iterator,
+    Optional,
+    Union,
+)
 from urllib.parse import urlsplit
 
 import requests
-from requests.utils import select_proxy
-from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
+from requests.utils import prepend_scheme_if_needed, select_proxy
+from urllib3 import PoolManager
+from urllib3.exceptions import (
+    ConnectTimeoutError,
+    LocationParseError,
+    NewConnectionError,
+)
+from urllib3.util import parse_url
 
 from .models.formats import TARGET_SCHEMES
 from .models.proxy import Proxy, ProxyFormat
@@ -24,6 +42,11 @@ _IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # 407 Proxy Authentication Required can only come from the proxy, never the target
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
+
+_MAX_PROXIES_KEPT_CONNECTED = 100
+
+_sending: "Counter[str]" = Counter()
+_sending_lock = threading.RLock()
 
 _REQUEST_SIGNATURE = inspect.signature(requests.Session.request)
 
@@ -86,6 +109,29 @@ def _never_sent(error: BaseException) -> bool:
     return False
 
 
+@contextmanager
+def _marked_as_sending(proxies: Dict[str, str]) -> Iterator[None]:
+    urls = list(proxies.values())
+    with _sending_lock:
+        _sending.update(urls)
+    try:
+        yield
+    finally:
+        with _sending_lock:
+            _sending.subtract(urls)
+            for url in urls:
+                if not _sending[url]:
+                    del _sending[url]
+
+
+def _close_pools(manager: PoolManager) -> None:
+    for key in manager.pools.keys():
+        pool = manager.pools.get(key)
+        if pool is not None:
+            pool.close()
+    manager.clear()
+
+
 class RotatingSession(requests.Session):
     """A ``requests.Session`` that routes each request through a proxy from a provider.
 
@@ -104,6 +150,12 @@ class RotatingSession(requests.Session):
       methods may already have been acted on, so the error is raised instead.
     * A ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method.
+
+    A ``POST`` can still be sent more than once after the target has answered it. If
+    following its redirect, or a request made by a response hook, then fails because a
+    proxy cannot be reached, the ``POST`` is sent again.
+
+    Connections are kept open for reuse for the 100 proxies used last.
 
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
     raised exactly as ``requests`` would. A TLS error is raised without blaming the
@@ -198,7 +250,8 @@ class RotatingSession(requests.Session):
         """Send a prepared request. Rotates like :meth:`request` unless ``proxies`` is given."""
         if kwargs.get("proxies"):
             _refuse_direct(request, kwargs["proxies"])
-            return super().send(request, **kwargs)
+            with _marked_as_sending(kwargs["proxies"]):
+                return super().send(request, **kwargs)
 
         def attempt(proxies: Dict[str, str]) -> requests.Response:
             _refuse_direct(request, proxies)
@@ -244,7 +297,10 @@ class RotatingSession(requests.Session):
 
             proxies = proxy.format(ProxyFormat.REQUESTS)
             try:
-                response = attempt({k: _RotatedProxyURL(v) for k, v in proxies.items()})
+                with _marked_as_sending(proxies):
+                    response = attempt(
+                        {k: _RotatedProxyURL(v) for k, v in proxies.items()}
+                    )
             except requests.exceptions.SSLError:
                 raise
             except (
@@ -258,6 +314,19 @@ class RotatingSession(requests.Session):
                 if is_last or not safe_to_resend:
                     raise
                 continue
+            except requests.exceptions.InvalidURL as error:
+                try:
+                    for url in proxies.values():
+                        parse_url(url)
+                except LocationParseError:
+                    raise requests.exceptions.InvalidURL(
+                        f"The proxy picked for this request has an address or a port "
+                        f"that is not valid. Its port is {proxy.port}.",
+                        request=error.request,
+                    ) from None
+                raise
+            finally:
+                self._close_connections_of_older_proxies(proxies.values())
 
             if response.status_code in self.retry_statuses:
                 self.provider.report_failure(proxy)
@@ -272,6 +341,23 @@ class RotatingSession(requests.Session):
         raise AssertionError(
             "unreachable: the loop returns or raises"
         )  # pragma: no cover
+
+    def _close_connections_of_older_proxies(self, used: Collection[str]) -> None:
+        recent: Dict[str, None] = self.__dict__.setdefault("_recent_proxies", {})
+        with _sending_lock:
+            for url in used:
+                recent.pop(url, None)
+                recent[url] = None
+            for url in list(recent)[:-_MAX_PROXIES_KEPT_CONNECTED]:
+                if url in _sending:
+                    continue
+                del recent[url]
+                with suppress(Exception):
+                    key = prepend_scheme_if_needed(url, "http")  # type: ignore[no-untyped-call]  # untyped in types-requests
+                    for adapter in list(self.adapters.values()):
+                        manager = getattr(adapter, "proxy_manager", {}).get(key)
+                        if isinstance(manager, PoolManager):
+                            _close_pools(manager)
 
     @staticmethod
     def _replayable(options: Dict[str, Any]) -> bool:

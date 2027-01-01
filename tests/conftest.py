@@ -49,6 +49,16 @@ def http_proxy():
 
 
 @pytest.fixture
+def keep_alive_proxy():
+    """A local proxy that keeps connections open and counts them."""
+    from tests.local_servers import KeepAliveProxyServer
+
+    server = KeepAliveProxyServer()
+    yield server
+    server.close()
+
+
+@pytest.fixture
 def make_http_proxy():
     """Factory for extra local proxies, all closed at the end of the test."""
     from tests.local_servers import HttpProxyServer
