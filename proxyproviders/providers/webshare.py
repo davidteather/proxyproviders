@@ -102,7 +102,7 @@ class Webshare(ProxyProvider):
             if not isinstance(proxy_data, list):
                 raise ProxyInvalidResponseException("'results' is not a list")
 
-            answer = data if proxy_data else []
+            answer = str(data) if proxy_data else ""
             if answer == previous:
                 break
             previous = answer

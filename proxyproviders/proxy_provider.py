@@ -1,4 +1,5 @@
 import logging
+import re
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -200,7 +201,7 @@ class ProxyProvider(ABC):
         headers = {"Authorization": authorization}
         cookies = RequestsCookieJar()
         for _ in range(31):
-            invalid = None
+            invalid: Optional[Exception] = None
             try:
                 response = send(
                     url,
@@ -211,16 +212,27 @@ class ProxyProvider(ABC):
                     allow_redirects=False,
                     **kwargs,
                 )
-            except ValueError as e:
-                if not getproxies() or type(e) not in (
+            except (ValueError, requests.exceptions.RequestException) as e:
+                proxies = [url for kind, url in getproxies().items() if kind != "no"]
+                error_holds_proxy = type(e) in (
                     ValueError,
+                    UnicodeEncodeError,
                     requests.exceptions.InvalidURL,
-                ):
+                )
+                login_read_as_host = any(
+                    re.match(r"(\w+://)?[^/?#\\]*[/?#\\].*@", proxy)
+                    for proxy in proxies
+                )
+                if not proxies or not (error_holds_proxy or login_read_as_host):
                     raise
-                invalid = type(e)(
+                message = (
                     "The URL, the timeout, or the proxy in HTTPS_PROXY, HTTP_PROXY or "
                     "ALL_PROXY is not valid"
                 )
+                if isinstance(e, UnicodeEncodeError):
+                    invalid = UnicodeEncodeError(e.encoding, "?", 0, 1, message)
+                else:
+                    invalid = type(e)(message)
             if invalid is not None:
                 raise invalid
             target = getattr(getattr(response, "next", None), "url", None)

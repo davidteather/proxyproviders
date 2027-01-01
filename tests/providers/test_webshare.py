@@ -1,5 +1,6 @@
 import json
 import os
+from unittest.mock import Mock
 
 import pytest
 import responses
@@ -440,3 +441,16 @@ def test_paging_goes_on_when_the_list_moved_or_one_page_is_empty(mock_webshare):
         )
 
     assert [proxy.id for proxy in mock_webshare.list_proxies()] == ["1", "1", "2"]
+
+
+def test_paging_reads_a_fake_that_changes_one_answer(mock_webshare, monkeypatch):
+    answer = {"results": [dict(WEBSHARE_PROXY)]}
+
+    def get(url, params, **kwargs):
+        answer["results"][0]["id"] = params["page"]
+        answer["next"] = None if params["page"] == 3 else "more"
+        return Mock(json=lambda: answer)
+
+    monkeypatch.setattr("proxyproviders.providers.webshare.requests.get", get)
+
+    assert [proxy.id for proxy in mock_webshare.list_proxies()] == [1, 2, 3]

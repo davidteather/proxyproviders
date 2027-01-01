@@ -184,8 +184,10 @@ def test_malformed_redirect_from_another_host_is_a_fetch_error(
     [
         ("http://user:s3cret#@127.0.0.1:1", ProxyFetchException),
         ("http://user:s3cret@127.0.0.1:99999", ProxyFetchException),
+        ("http://127.0.0.1:1#s3cret@127.0.0.1:1", ProxyFetchException),
         ("socks://user:s3cret@127.0.0.1:1", ValueError),
         ("http://user\uff1as3cret@127.0.0.1:1", ValueError),
+        ("http://user:s3cret\u20ac@127.0.0.1:1", UnicodeEncodeError),
     ],
 )
 def test_malformed_proxy_in_the_environment_is_not_repeated(
@@ -199,6 +201,7 @@ def test_malformed_proxy_in_the_environment_is_not_repeated(
         fetch("key")
 
     assert "s3cret" not in "".join(traceback.format_exception(caught.value))
+    assert "s3cret" not in repr(caught.value)
     assert (caught.value.__cause__ or caught.value).__context__ is None
 
 
@@ -214,11 +217,18 @@ def test_other_errors_keep_their_message_with_a_proxy_in_the_environment(
         fetch("key")
 
 
-@pytest.mark.parametrize("proxies", [{}, {"https": "http://127.0.0.1:1"}])
-def test_error_about_the_timeout_names_it(proxies, monkeypatch):
+@pytest.mark.parametrize(
+    "proxies, message",
+    [
+        ({}, "connect timeout to 0"),
+        ({"no": "localhost"}, "connect timeout to 0"),
+        ({"https": "http://127.0.0.1:1"}, "the timeout"),
+    ],
+)
+def test_error_about_the_timeout_names_it(proxies, message, monkeypatch):
     monkeypatch.setattr(proxy_provider, "getproxies", lambda: proxies)
 
-    with pytest.raises(ValueError, match="timeout"):
+    with pytest.raises(ValueError, match=message):
         Webshare(api_key="key", config=ProxyConfig(timeout=0)).list_proxies()
 
 
