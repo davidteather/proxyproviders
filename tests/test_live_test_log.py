@@ -44,7 +44,7 @@ def test_failing_live_test_hides_the_login_on_github(
     assert "made-up-login" in pytester.runpytest().stdout.str()
 
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
-    log = pytester.runpytest().stdout.str()
+    log = pytester.runpytest("-v").stdout.str()
     assert "made-up-login" not in log
     assert "test_vendor.py::test_live" in log
     assert "Error" in log

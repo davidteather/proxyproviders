@@ -239,7 +239,8 @@ Then:
 - Keep the test in `tests/integration/` and call the API only inside tests and fixtures.
   The log on `main` is public, so `tests/integration/conftest.py` cuts a failure there
   down to the error type and the source lines that led to it. It does not cover code that
-  runs at import, or a login used in a skip reason or the name of a test or subtest.
+  runs at import, a thread or task that outlives its test, or a login used in a skip
+  reason or the name of a test or subtest.
 - Prefer checks that call the vendor's API over ones that send traffic through a proxy.
   Proxy traffic costs money on every push to `main`. If a request through the proxy is
   the only meaningful check, make one small request.
