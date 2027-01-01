@@ -2,8 +2,9 @@
 
 import pytest
 import requests
+import responses
 
-from proxyproviders import ProxyList, RotatingSession
+from proxyproviders import Proxy, ProxyList, RotatingSession
 from proxyproviders.algorithms import First
 from tests.local_servers import BODY, dead_proxy
 
@@ -330,3 +331,334 @@ def test_post_is_not_resent_when_made_while_handling_another_error(
 
     assert target.hits == [("POST", "/")]  # exactly once
     assert good.requests == []
+
+
+def test_prepared_request_sent_from_a_hook_is_rotated(make_http_proxy, target):
+    first, second = make_http_proxy(), make_http_proxy()
+    session = session_for([first.proxy(), second.proxy()])
+    follow_up_url = target.url + "second"
+
+    def follow_up(response, **kwargs):
+        session.send(requests.Request("GET", follow_up_url).prepare(), timeout=10)
+
+    session.get(target.url, hooks={"response": follow_up}, timeout=10)
+
+    assert first.requests == [("GET", target.url)]
+    assert second.requests == [("GET", follow_up_url)]
+
+
+def send_with_request(session, url):
+    return session.get(url, timeout=10)
+
+
+def send_with_send(session, url):
+    return session.send(requests.Request("GET", url).prepare(), timeout=10)
+
+
+def send_with_merged_settings(session, url, proxies=None):
+    prepared = session.prepare_request(requests.Request("GET", url))
+    settings = session.merge_environment_settings(
+        prepared.url, {} if proxies is None else proxies, None, None, None
+    )
+    return session.send(prepared, timeout=10, **settings)
+
+
+@pytest.mark.parametrize("send", [send_with_request, send_with_send])
+@pytest.mark.parametrize("listed, missing", [("https", "http"), ("http", "https")])
+def test_url_scheme_the_proxy_does_not_list_is_refused(
+    http_proxy, target, send, listed, missing
+):
+    proxy = http_proxy.proxy(protocols=[listed], password="hunter2")
+    session = session_for([proxy, http_proxy.proxy()])
+
+    with pytest.raises(requests.exceptions.InvalidSchema) as refused:
+        send(session, target.url.replace("http", missing))
+
+    assert f"'{listed}'" in str(refused.value)
+    assert f"add '{missing}' to its protocols" in str(refused.value)
+    assert "hunter2" not in str(refused.value)
+    assert proxy.proxy_address not in str(refused.value)
+    assert target.hits == http_proxy.requests == http_proxy.rejected == []
+    assert session.last_proxy == proxy
+    assert len(session.provider.available_proxies()) == 2
+
+
+@responses.activate
+@pytest.mark.parametrize("send", [send_with_request, send_with_send])
+def test_redirect_to_a_scheme_the_proxy_does_not_list_is_refused(http_proxy, send):
+    responses.get(
+        "http://example.com/", status=302, headers={"Location": "https://example.com/"}
+    )
+    responses.get("https://example.com/")
+    session = session_for([http_proxy.proxy(protocols=["http"])])
+
+    with pytest.raises(requests.exceptions.InvalidSchema) as refused:
+        send(session, "http://example.com/")
+
+    assert refused.value.request.url == "https://example.com/"
+    assert "redirected had already been sent" in str(refused.value)
+
+    assert [call.request.url for call in responses.calls] == ["http://example.com/"]
+    assert len(session.provider.available_proxies()) == 1
+
+
+@responses.activate
+def test_hook_that_forwards_its_proxies_does_not_send_directly(http_proxy):
+    responses.get("http://example.com/")
+    responses.get("https://example.com/")
+    session = session_for([http_proxy.proxy(protocols=["http"])])
+
+    def follow_up(response, **kwargs):
+        session.send(
+            requests.Request("GET", "https://example.com/").prepare(), **kwargs
+        )
+
+    with pytest.raises(requests.exceptions.InvalidSchema):
+        session.get("http://example.com/", hooks={"response": follow_up})
+
+    assert [call.request.url for call in responses.calls] == ["http://example.com/"]
+
+
+@pytest.mark.parametrize("send_name", ["request", "send"])
+def test_explicit_map_without_the_url_scheme_is_sent_as_given_from_a_hook(
+    http_proxy, target, send_name
+):
+    session = session_for([http_proxy.proxy()])
+    explicit = {"https": "http://127.0.0.1:9"}
+
+    def follow_up(response, **kwargs):
+        if send_name == "request":
+            session.get(target.url + "second", proxies=explicit, timeout=10)
+        else:
+            prepared = requests.Request("GET", target.url + "second").prepare()
+            session.send(prepared, proxies=explicit, timeout=10)
+
+    session.get(target.url, hooks={"response": follow_up}, timeout=10)
+
+    assert http_proxy.requests == [("GET", target.url)]
+    assert target.hits == [("GET", "/"), ("GET", "/second")]
+
+
+def test_map_with_only_none_values_is_rotated_from_a_hook_too(make_http_proxy, target):
+    first, second = make_http_proxy(), make_http_proxy()
+    session = session_for([first.proxy(), second.proxy()])
+    nones = {"http": None, "https": None}
+    follow_up_url = target.url + "second"
+
+    def follow_up(response, **kwargs):
+        if response.url == target.url:
+            session.get(follow_up_url, proxies=nones, timeout=10)
+
+    session.get(target.url, proxies=nones, hooks={"response": follow_up}, timeout=10)
+
+    assert first.requests == [("GET", target.url)]
+    assert second.requests == [("GET", follow_up_url)]
+
+
+def test_map_with_empty_strings_is_sent_without_a_proxy(http_proxy, target):
+    session = session_for([http_proxy.proxy()])
+
+    session.get(target.url, proxies={"http": "", "https": ""}, timeout=10)
+
+    assert target.hits == [("GET", "/")]
+    assert http_proxy.requests == []
+
+
+def test_url_with_its_own_mounted_adapter_needs_no_proxy(http_proxy):
+    class LocalAdapter(requests.adapters.BaseAdapter):
+        def send(self, request, **kwargs):
+            response = requests.Response()
+            response.status_code = 200
+            response.raw = None
+            response._content = BODY
+            return response
+
+    session = session_for([http_proxy.proxy()])
+    session.mount("local://", LocalAdapter())
+
+    assert session.get("local://example").content == BODY
+
+
+@pytest.mark.parametrize("key", ["http", "all"])
+def test_session_proxies_can_cover_a_scheme_the_proxy_does_not_list(
+    make_http_proxy, target, key
+):
+    rotating, fallback = make_http_proxy(), make_http_proxy()
+    session = session_for([rotating.proxy(protocols=["https"])])
+    session.proxies = {key: fallback.proxy().to_url()}
+
+    assert session.get(target.url, timeout=10).content == BODY
+    assert fallback.requests == [("GET", target.url)]
+
+
+@pytest.fixture
+def clean_environment(monkeypatch):
+    for name in ("http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.upper(), raising=False)
+    return monkeypatch
+
+
+@pytest.mark.parametrize("proxies", [None, {"http": None, "https": None}])
+def test_environment_can_cover_a_scheme_the_proxy_does_not_list(
+    make_http_proxy, target, clean_environment, proxies
+):
+    rotating, fallback = make_http_proxy(), make_http_proxy()
+    clean_environment.setenv("http_proxy", fallback.proxy().to_url())
+    session = RotatingSession(ProxyList([rotating.proxy(protocols=["https"])]))
+
+    assert session.get(target.url, proxies=proxies, timeout=10).content == BODY
+    assert fallback.requests == [("GET", target.url)]
+
+
+@pytest.mark.parametrize("name", ["no_proxy", "http_proxy", "https_proxy"])
+@pytest.mark.parametrize("proxies", [{}, {"http": None, "https": None}])
+def test_environment_settings_merged_for_send_do_not_replace_rotation(
+    http_proxy, target, clean_environment, name, proxies
+):
+    clean_environment.setenv(name, "http://127.0.0.1:9")
+    session = RotatingSession(ProxyList([http_proxy.proxy()]))
+    reused = dict(proxies)
+
+    for _ in range(2):
+        assert send_with_merged_settings(session, target.url, reused).content == BODY
+        assert session.get(target.url, proxies=reused, timeout=10).content == BODY
+
+    assert http_proxy.requests == [("GET", target.url)] * 4
+
+
+def test_none_values_turn_off_session_proxies_in_merged_settings(
+    http_proxy, target, clean_environment
+):
+    clean_environment.setenv("no_proxy", "internal.example")
+    session = RotatingSession(ProxyList([http_proxy.proxy()]))
+    session.proxies = {"http": "http://127.0.0.1:9"}
+
+    send_with_merged_settings(session, target.url, {"http": None})
+
+    assert http_proxy.requests == [("GET", target.url)]
+
+
+def test_session_proxies_for_the_other_scheme_do_not_replace_rotation(
+    http_proxy, target
+):
+    session = session_for([http_proxy.proxy()])
+    session.proxies = {"https": "http://127.0.0.1:9"}
+
+    send_with_merged_settings(session, target.url)
+
+    assert http_proxy.requests == [("GET", target.url)]
+
+
+def test_merging_without_a_map_gives_requests_none_rather_than_an_empty_map(
+    monkeypatch,
+):
+    received = []
+
+    def merge(self, url, proxies, *rest):
+        received.append(proxies)
+        return {"proxies": {}}
+
+    monkeypatch.setattr(requests.Session, "merge_environment_settings", merge)
+    session = RotatingSession(ProxyList(["203.0.113.1:8080"]))
+
+    session.merge_environment_settings("http://example.com/", None, None, None, None)
+
+    assert received == [None]
+
+
+@responses.activate
+def test_send_with_only_none_values_is_sent_as_given(http_proxy):
+    responses.get("http://example.com/")
+    session = session_for([http_proxy.proxy()])
+    nones = {"http": None, "https": None}
+
+    session.send(
+        requests.Request("GET", "http://example.com/").prepare(), proxies=nones
+    )
+
+    assert responses.calls[0].request.req_kwargs["proxies"] == nones
+    assert session.last_proxy is None
+
+
+def test_proxy_that_formats_to_an_empty_map_does_not_recurse(target):
+    class Unproxied(Proxy):
+        def format(self, *args, **kwargs):
+            return {}
+
+    session = session_for([Unproxied.from_string("203.0.113.1:8080")])
+
+    assert send_with_send(session, target.url).content == BODY
+
+
+def test_merged_settings_keep_everything_but_the_proxies(clean_environment):
+    clean_environment.setenv("http_proxy", "http://127.0.0.1:9")
+    session = RotatingSession(ProxyList(["203.0.113.1:8080"]))
+
+    settings = session.merge_environment_settings(
+        "http://example.com/", {}, True, False, "client.pem"
+    )
+
+    assert settings == {
+        "proxies": {},
+        "stream": True,
+        "verify": False,
+        "cert": "client.pem",
+    }
+
+
+@pytest.mark.parametrize("send", [send_with_request, send_with_merged_settings])
+@pytest.mark.parametrize("key", ["http", "http://127.0.0.1"])
+def test_session_proxies_can_exempt_a_url_the_proxy_does_not_list(
+    http_proxy, target, send, key
+):
+    session = session_for([http_proxy.proxy(protocols=["https"])])
+    session.proxies = {key: ""}
+
+    assert send(session, target.url).content == BODY
+    assert http_proxy.requests == []
+
+
+@responses.activate
+@pytest.mark.parametrize("send", [send_with_request, send_with_send])
+def test_environment_can_cover_a_redirect_to_a_scheme_the_proxy_does_not_list(
+    http_proxy, clean_environment, send
+):
+    clean_environment.setenv("https_proxy", "http://203.0.113.1:8080")
+    responses.get(
+        "http://example.com/", status=302, headers={"Location": "https://example.com/"}
+    )
+    responses.get("https://example.com/")
+    session = RotatingSession(ProxyList([http_proxy.proxy(protocols=["http"])]))
+
+    send(session, "http://example.com/")
+
+    redirected = responses.calls[1].request
+    assert redirected.url == "https://example.com/"
+    assert redirected.req_kwargs["proxies"]["https"] == "http://203.0.113.1:8080"
+
+
+def test_proxy_login_is_not_kept_on_a_redirected_request(http_proxy, target):
+    session = session_for([http_proxy.proxy()])
+
+    response = session.get(target.url + "redirect", timeout=10)
+
+    assert response.content == BODY
+    assert "Proxy-Authorization" not in response.request.headers
+    assert http_proxy.requests == [
+        ("GET", target.url + "redirect"),
+        ("GET", target.url),
+    ]
+    assert http_proxy.rejected == []
+
+
+@responses.activate
+def test_socks_login_is_not_sent_to_the_target_after_a_redirect(http_proxy):
+    responses.get("http://example.com/", status=302, headers={"Location": "/next"})
+    responses.get("http://example.com/next")
+    session = session_for([http_proxy.proxy(protocols=["socks5"])])
+
+    session.get("http://example.com/")
+
+    assert len(responses.calls) == 2
+    assert "Proxy-Authorization" not in responses.calls[1].request.headers
