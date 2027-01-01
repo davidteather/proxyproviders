@@ -52,7 +52,7 @@ Run all four before saying a change is finished.
 | `proxyproviders/httpx_transport.py` | Opt-in rotating transports for httpx, sync and async. The only module that imports httpx |
 | `proxyproviders/exceptions.py` | The exception hierarchy under `ProxyProviderException` |
 | `tests/` | Unit tests. `tests/local_servers.py` has a local target server and proxy for end-to-end tests |
-| `tests/integration/` | Tests that call real vendor APIs. Skipped unless credentials are set |
+| `tests/integration/` | Tests that call real vendor APIs. Skipped unless credentials are set. In GitHub Actions, where the log is public, its `conftest.py` cuts a failure down to the error type and source lines |
 | `.sphinx/` | Documentation source, including `llms.txt` |
 | `examples/` | Runnable examples |
 

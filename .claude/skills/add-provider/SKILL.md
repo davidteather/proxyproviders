@@ -235,6 +235,11 @@ Then:
   the maintainer has added the secret, so this is safe to merge first.
 - Run it locally with a real key and keep the output for the pull request:
   `RUN_INTEGRATION_TESTS=1 YOURVENDOR_API_KEY=... uv run pytest tests/integration/test_<vendor>_integration.py -v`
+  A failure on your machine can show proxy logins, so check the output before pasting it.
+- Keep the test in `tests/integration/` and call the API only inside tests and fixtures.
+  The log on `main` is public, so `tests/integration/conftest.py` cuts a failure there
+  down to the error type and the source lines that led to it. It does not cover code that
+  runs at import, or a login used in a test's name or skip reason.
 - Prefer checks that call the vendor's API over ones that send traffic through a proxy.
   Proxy traffic costs money on every push to `main`. If a request through the proxy is
   the only meaningful check, make one small request.
