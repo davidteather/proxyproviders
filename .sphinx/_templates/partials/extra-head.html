@@ -1,1 +1,4 @@
 {{ metatags }}
+{%- if pagename == root_doc %}
+<script type="application/ld+json">{{ structured_data|tojson }}</script>
+{%- endif %}

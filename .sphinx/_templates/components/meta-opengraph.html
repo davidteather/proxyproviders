@@ -1,0 +1,4 @@
+{%- if pagename in search_titles -%}
+{%- set title = search_titles[pagename] ~ " - " ~ project -%}
+{%- endif -%}
+{%- include "!components/meta-opengraph.html" -%}

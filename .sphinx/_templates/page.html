@@ -1,0 +1,8 @@
+{%- extends "!page.html" -%}
+{%- block htmltitle -%}
+{%- if pagename in search_titles -%}
+<title>{{ search_titles[pagename]|e }} - {{ project }}</title>
+{%- else -%}
+{{ super() }}
+{%- endif -%}
+{%- endblock -%}
