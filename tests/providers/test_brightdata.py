@@ -331,10 +331,10 @@ def test_picked_proxy_has_the_shape_a_client_expects(
 
     proxy = brightdata_provider.get_proxy()
 
-    url = f"http://{username}:pass123@brd.superproxy.io:33335"
+    url = f"http://{username}:pass123@brd.superproxy.io:44445"
     assert proxy.format(ProxyFormat.REQUESTS) == {"http": url, "https": url}
     assert proxy.format(ProxyFormat.PLAYWRIGHT) == {
-        "server": "http://brd.superproxy.io:33335",
+        "server": "http://brd.superproxy.io:44445",
         "username": username,
         "password": "pass123",
     }
