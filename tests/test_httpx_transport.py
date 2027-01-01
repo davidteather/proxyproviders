@@ -320,6 +320,19 @@ class TestProxyFaultClassification:
         assert transport.provider.available_proxies() == [good.proxy()]
 
 
+def test_async_body_cannot_be_read_synchronously(http_proxy, target):
+    transport = AsyncRotatingTransport(ProxyList([http_proxy.proxy()]))
+
+    async def run():
+        request = httpx.Request("GET", target.url)
+        response = await transport.handle_async_request(request)
+        with pytest.raises(RuntimeError):
+            response.read()
+        await response.aclose()
+
+    asyncio.run(run())
+
+
 def test_multipart_upload_is_not_retried(http_proxy, target):
     transport = RotatingTransport(ProxyList([dead_proxy(), http_proxy.proxy()]))
 

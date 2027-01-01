@@ -2,12 +2,14 @@
 
 import copy
 import gc
+import pickle
 import weakref
 from unittest.mock import Mock
 
 import pytest
 import requests
 import responses
+from requests.auth import HTTPDigestAuth
 
 from proxyproviders import Proxy, ProxyList, RotatingSession
 from proxyproviders.algorithms import First
@@ -742,6 +744,45 @@ def test_failed_request_of_an_auth_handler_counts_against_the_proxy(
 
 
 @pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
+def test_failed_request_that_a_hook_sent_through_the_proxy_counts_against_it(
+    make_http_proxy, target, method, sent
+):
+    session = session_for(
+        [make_http_proxy().proxy(), make_http_proxy().proxy()], max_retries=1
+    )
+
+    def follow_up(response, **kwargs):
+        prepared = requests.Request("GET", "https://example.invalid/").prepare()
+        session.send(prepared, **kwargs)
+
+    with pytest.raises(requests.exceptions.ProxyError):
+        session.request(method, target.url, hooks={"response": follow_up}, timeout=10)
+
+    assert target.hits == [(method, "/")] * sent
+    assert len(session.provider.available_proxies()) == 2 - sent
+
+
+@pytest.mark.parametrize("through_session", [False, True])
+def test_post_is_resent_when_a_hook_could_not_send_the_same_post_again(
+    make_http_proxy, target, through_session
+):
+    closing, working = make_http_proxy(), make_http_proxy()
+    session = session_for([closing.proxy(), working.proxy()])
+
+    def authenticate(response, **kwargs):
+        closing.close()
+        again = response.request.copy()
+        again.hooks = {}
+        sender = session if through_session else response.connection
+        return sender.send(again, **kwargs)
+
+    session.post(target.url, hooks={"response": authenticate}, timeout=10)
+
+    assert target.hits == [("POST", "/")] * 3
+    assert session.provider.available_proxies() == [working.proxy()]
+
+
+@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
 def test_only_a_get_is_resent_for_the_status_of_a_redirected_page(
     make_http_proxy, target, method, sent
 ):
@@ -841,6 +882,90 @@ def test_sent_request_is_not_kept_in_memory(http_proxy, target):
     assert reference() is None
 
 
+def test_requests_sent_with_kept_proxies_are_not_kept_in_memory(http_proxy, target):
+    session = session_for([http_proxy.proxy()])
+    kept, references = {}, []
+    session.get(
+        target.url,
+        hooks={"response": lambda response, **kwargs: kept.update(kwargs["proxies"])},
+        timeout=10,
+    )
+
+    for _ in range(3):
+        response = session.post(target.url, proxies=kept, timeout=10)
+        references.append(weakref.ref(response.request))
+    del response
+    gc.collect()
+
+    assert [reference() for reference in references] == [None] * 3
+
+
+@pytest.mark.parametrize(
+    "duplicate",
+    [copy.copy, copy.deepcopy, lambda value: pickle.loads(pickle.dumps(value))],
+)
+def test_proxies_given_to_a_hook_can_be_copied(http_proxy, target, duplicate):
+    session = session_for([http_proxy.proxy()])
+    copies = []
+
+    def keep(response, **kwargs):
+        copies.append((kwargs["proxies"], duplicate(kwargs["proxies"])))
+
+    session.get(
+        target.url,
+        auth=HTTPDigestAuth("user", "secret"),
+        hooks={"response": keep},
+        timeout=10,
+    )
+
+    [(given, copied)] = copies
+    assert copied == given
+    assert list(map(type, copied.values())) == list(map(type, given.values()))
+
+
+@responses.activate
+@pytest.mark.parametrize("hooks", [None, {"response": lambda response, **kwargs: None}])
+@pytest.mark.parametrize("first_method", ["GET", "POST"])
+def test_post_is_resent_when_a_subclass_first_sends_another_request(
+    make_http_proxy, first_method, hooks
+):
+    class LoggingIn(RotatingSession):
+        def send(self, request, **kwargs):
+            login = requests.Request(first_method, "http://example.com/login")
+            super().send(login.prepare(), **kwargs)
+            return super().send(request, **kwargs)
+
+    responses.add(first_method, "http://example.com/login")
+    responses.post("http://example.com/order", status=403)
+    responses.post("http://example.com/order")
+    blocked, working = make_http_proxy().proxy(), make_http_proxy().proxy()
+    session = LoggingIn(ProxyList([blocked, working]), retry_statuses={403})
+
+    assert session.post("http://example.com/order", hooks=hooks).status_code == 200
+    assert session.provider.available_proxies() == [working]
+
+
+@responses.activate
+def test_redirected_post_is_not_resent_when_a_subclass_replaces_the_response(
+    make_http_proxy,
+):
+    class Replacing(RotatingSession):
+        def send(self, request, **kwargs):
+            return copy.copy(super().send(request, **kwargs))
+
+    responses.post(
+        "http://example.com/order", status=302, headers={"Location": "/home"}
+    )
+    responses.get("http://example.com/home", status=429)
+    session = Replacing(
+        ProxyList([make_http_proxy().proxy(), make_http_proxy().proxy()]),
+        retry_statuses={429},
+    )
+
+    assert session.post("http://example.com/order").status_code == 429
+    assert [call.request.method for call in responses.calls] == ["POST", "GET"]
+
+
 @responses.activate
 def test_post_redirected_to_its_own_url_is_not_resent(make_http_proxy):
     url = "http://example.com/order"
@@ -872,11 +997,14 @@ def test_mocked_response_with_a_retry_status_is_retried(monkeypatch, patched):
     assert session.provider.available_proxies() == []
 
 
+@pytest.mark.parametrize("changes_a_copy", [False, True])
 def test_post_is_resent_for_a_retry_status_when_its_adapter_changes_the_url(
-    make_http_proxy, target
+    make_http_proxy, target, changes_a_copy
 ):
     class KeyAdapter(requests.adapters.HTTPAdapter):
         def send(self, request, **kwargs):
+            if changes_a_copy:
+                request = request.copy()
             request.url += "?key=1"
             return super().send(request, **kwargs)
 
@@ -886,6 +1014,16 @@ def test_post_is_resent_for_a_retry_status_when_its_adapter_changes_the_url(
 
     assert session.post(target.url, timeout=10).content == BODY
     assert session.provider.available_proxies() == [working.proxy()]
+
+
+def test_error_from_an_adapter_for_another_scheme_is_a_failed_proxy():
+    session = session_for([dead_proxy(), dead_proxy()], max_retries=1)
+    session.mount("mock://", Mock(send=Mock(side_effect=requests.ConnectionError)))
+
+    with pytest.raises(requests.exceptions.ConnectionError):
+        session.get("mock://example/")
+
+    assert session.provider.available_proxies() == []
 
 
 def test_post_answered_directly_with_a_retry_status_is_resent(make_http_proxy, target):

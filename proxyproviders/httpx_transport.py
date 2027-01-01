@@ -52,7 +52,7 @@ _PROXY_FAULTS = (
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
 
 
-class _ReportingStream(httpx.SyncByteStream, httpx.AsyncByteStream):
+class _ReportingStream(httpx.SyncByteStream):
     def __init__(self, stream: Any, report_cut_off: Callable[[], None]):
         self._stream = stream
         self._report_cut_off = report_cut_off
@@ -64,6 +64,15 @@ class _ReportingStream(httpx.SyncByteStream, httpx.AsyncByteStream):
             self._report_cut_off()
             raise
 
+    def close(self) -> None:
+        self._stream.close()
+
+
+class _AsyncReportingStream(httpx.AsyncByteStream):
+    def __init__(self, stream: Any, report_cut_off: Callable[[], None]):
+        self._stream = stream
+        self._report_cut_off = report_cut_off
+
     async def __aiter__(self) -> AsyncIterator[bytes]:
         try:
             async for chunk in self._stream:
@@ -71,9 +80,6 @@ class _ReportingStream(httpx.SyncByteStream, httpx.AsyncByteStream):
         except (httpx.ReadError, httpx.RemoteProtocolError):
             self._report_cut_off()
             raise
-
-    def close(self) -> None:
-        self._stream.close()
 
     async def aclose(self) -> None:
         await self._stream.aclose()
@@ -301,7 +307,7 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
                 continue
 
             self.provider.report_success(proxy)
-            response.stream = _ReportingStream(
+            response.stream = _AsyncReportingStream(
                 response.stream, partial(self.provider.report_failure, proxy)
             )
             return response
