@@ -57,6 +57,10 @@ The proxy did not accept the login. In requests it can also look like `Tunnel co
 
 If it also says `407`, see above. Otherwise the proxy is down, or its address or port is wrong. [Report it](failed-proxies.md) to get another one next time, or let [`RotatingSession`](rotation.md) do that.
 
+## CERTIFICATE_VERIFY_FAILED
+
+With Bright Data, you may need [its certificate](#brightdata-certificate).
+
 ## Proxy 3 in the list: ...
 
 The third entry of your `ProxyList` cannot be read. See the [accepted forms](proxy-list.md#accepted-forms). Blank lines and comments in a file are not counted.
