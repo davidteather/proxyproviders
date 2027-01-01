@@ -134,12 +134,12 @@ class RotatingSession(requests.Session):
       target. Unless you list 407, it does not count against the proxy and is retried
       for ``GET``, ``HEAD`` and ``OPTIONS`` only.
 
-    Once the target has answered a ``POST``, a failure to follow its redirect, or of a
-    request that a response hook makes, counts against the proxy but does not send the
-    ``POST`` again. The exception is a hook or auth handler that sends the same ``POST``
-    once more, as digest login does: if that one could not be sent, the ``POST`` starts
-    over on the next proxy. A status you listed is retried even if it is that of a page
-    the ``POST`` redirected to or that a hook returned.
+    Once the target has answered a ``POST``, a connection error or timeout in following
+    its redirect, or in a request that a response hook makes, counts against the proxy but
+    does not send the ``POST`` again. The exception is a hook or auth handler that sends
+    the same ``POST`` once more, as digest login does: if that one could not be sent, the
+    ``POST`` starts over on the next proxy. A status you listed is retried even if it is
+    that of a page the ``POST`` redirected to or that a hook returned.
 
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
     raised exactly as ``requests`` would. A TLS error is raised without blaming the
