@@ -6,7 +6,7 @@ myst:
 
 # Proxies in youtube-transcript-api
 
-[youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api) takes one proxy and keeps it. ProxyProviders gets your proxies from a vendor or a list, hands you the next one and leaves out the ones you report. The loop that tries again is yours to write, and there is one to copy below.
+[youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api) takes one proxy and keeps it. ProxyProviders gets your proxies from a vendor or a list, hands you the next one and [skips the ones you report](failed-proxies.md) as long as others are left. The loop that tries again is yours to write, and there is one to copy below.
 
 Tested with youtube-transcript-api 1.2.6.
 
@@ -39,6 +39,7 @@ def fetch_transcript(video_id, tries=5):
     for attempt in range(1, tries + 1):
         proxy = provider.get_proxy()
         session = requests.Session()
+        session.trust_env = False
         session.request = partial(session.request, timeout=10)
         api = YouTubeTranscriptApi(
             proxy_config=GenericProxyConfig(http_url=proxy.to_url()),
@@ -67,6 +68,7 @@ For another vendor or your own list, [change the `provider` line](get-a-proxy.md
 ## Good to know
 
 - **The library sets no timeout.** Without the `partial(...)` line, a proxy that stops answering blocks your script for good.
+- **`trust_env = False` keeps your proxy in use.** Without it, requests prefers a proxy from `HTTPS_PROXY` or from your system settings. It also ignores `REQUESTS_CA_BUNDLE`, so put a certificate of your own into `session.verify`.
 - **A block has two names.** `except RequestBlocked` catches `IpBlocked` too. A dead proxy or a wrong login raises an error of requests instead.
 - **Use one `YouTubeTranscriptApi` per thread.** It is not thread-safe. The `provider` is, so share that one.
 
@@ -87,4 +89,4 @@ transcript = api.fetch("dQw4w9WgXcQ")
 This is enough when your proxies only die now and then. It does not replace the loop when YouTube blocks you:
 
 - YouTube can say "Sign in to confirm you're not a bot" in a normal `200` answer. The session cannot see that, so you still get `RequestBlocked`.
-- One transcript takes three requests, and the second one is a `POST`. If a proxy stops answering there, [you get the error](rotation.md#when-a-request-is-sent-again) and no second try.
+- One transcript usually takes three requests, and one of them is a `POST`. If a proxy stops answering there, [you get the error](rotation.md#when-a-request-is-sent-again) and no second try.

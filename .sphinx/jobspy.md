@@ -29,6 +29,8 @@ from proxyproviders import Webshare
 provider = Webshare(api_key=os.environ["WEBSHARE_API_KEY"])
 
 proxies = [proxy.to_url() for proxy in provider.list_proxies()]
+if not proxies:
+    raise RuntimeError("The provider has no proxies")
 random.shuffle(proxies)
 
 jobs = scrape_jobs(
@@ -44,16 +46,16 @@ print(jobs.attrs["errors"])
 
 For another vendor or your own list, [change the `provider` line](get-a-proxy.md#create-the-provider).
 
-`proxies=` takes a list of URLs. Do not use `ProxyFormat.HOST_PORT_USER_PASS`, because JobSpy cannot read it and its error shows the login.
+`proxies=` takes a list of URLs. With an empty list, JobSpy connects from your own address, so the example stops first. Do not use `ProxyFormat.HOST_PORT_USER_PASS`, because JobSpy cannot read it and its error shows the login.
 
 ## What is left for you
 
 - **Shuffle the list before every search.** Each call of `scrape_jobs` starts at the first proxy again. Without `random.shuffle`, many small searches all go through the same one.
-- **Read `jobs.attrs["errors"]`.** A blocked board or a dead proxy raises no error. You get fewer rows or none, and the reason is there.
+- **Read `jobs.attrs["errors"]`.** When a board still fails after all tries, no error is raised. You get fewer rows or none, and the reason is there.
 
 ## When a proxy fails
 
-After a `403`, a `429` or a failed connection, JobSpy takes the next proxy, up to 4 tries for each request. Two cases get no second try, so that board stops with an error:
+After a `403`, a `429` or a failed connection, JobSpy takes the next proxy, up to 4 tries for each request. Some failures get no second try, and that board stops with an error. For example:
 
 - The proxy connects and then stops answering. JobSpy waits 15 seconds.
 - A SOCKS proxy is down, on LinkedIn, Indeed and BDJobs.

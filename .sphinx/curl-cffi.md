@@ -6,7 +6,7 @@ myst:
 
 # Proxies in curl_cffi
 
-[curl_cffi](https://curl-cffi.readthedocs.io) takes one proxy for each request and does not choose it for you. ProxyProviders gets your proxies from a vendor or a list, hands you the next one and leaves out the ones you report. The retry loop is yours to write, and there is one to copy below.
+[curl_cffi](https://curl-cffi.readthedocs.io) takes one proxy for each request and does not choose it for you. ProxyProviders gets your proxies from a vendor or a list, hands you the next one and [skips the ones you report](failed-proxies.md) as long as others are left. The retry loop is yours to write, and there is one to copy below.
 
 Tested with curl_cffi 0.18.0.
 
@@ -80,5 +80,5 @@ print(get("https://httpbin.org/ip").json())
 
 - **The errors are curl_cffi's own.** `except requests.exceptions.ConnectionError` does not catch them. A `ProxyError` is not a `ConnectionError` here, so name both.
 - **[`RotatingSession`](rotation.md) does not work with curl_cffi.** It is a session of requests, so a website would see Python and not Chrome.
-- **`NO_PROXY` wins over `proxy=`.** If this environment variable covers the website, curl_cffi connects without the proxy and shows your own address. Use `curl_cffi.Session(trust_env=False)` to ignore it.
+- **`NO_PROXY` wins over `proxy=`.** If this environment variable covers the website, curl_cffi connects without the proxy and shows your own address. Use `curl_cffi.Session(trust_env=False)` to ignore it. That also ignores `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`, so pass a certificate of your own as `verify=`.
 - **[Bright Data's certificate](#brightdata-certificate)** goes into `verify="brightdata_root_ca_44445.crt"`, if you need it.
