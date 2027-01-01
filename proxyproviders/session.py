@@ -32,17 +32,23 @@ class _RotatedProxyURL(str):
     pass
 
 
+def _has_proxies(proxies: Any) -> bool:
+    return any(value is not None for value in (proxies or {}).values())
+
+
 def _refuse_direct(request: requests.PreparedRequest, proxies: Dict[str, str]) -> None:
+    rotated = [k for k, v in proxies.items() if isinstance(v, _RotatedProxyURL)]
+    if not rotated:
+        return
     url = request.url or ""
     scheme = urlsplit(url).scheme
-    rotated = [k for k, v in proxies.items() if isinstance(v, _RotatedProxyURL)]
-    if rotated and scheme in TARGET_SCHEMES and select_proxy(url, proxies) is None:
+    if scheme in TARGET_SCHEMES and select_proxy(url, proxies) is None:
         raise requests.exceptions.InvalidSchema(
             f"The proxy picked for this request lists {rotated} in its protocols, not "
             f"'{scheme}', so this {scheme} URL was not requested. If it came from a "
-            f"redirect, the request before it was sent. If the proxy can carry {scheme}, "
-            f"add '{scheme}' to its protocols or leave them unset. Otherwise use proxies "
-            f"that list '{scheme}'.",
+            f"redirect, the request that was redirected had already been sent. If the "
+            f"proxy can carry {scheme}, add '{scheme}' to its protocols or leave them "
+            f"unset. Otherwise use proxies that list '{scheme}'.",
             request=request,
         )
 
@@ -109,9 +115,9 @@ class RotatingSession(requests.Session):
     A proxy whose ``protocols`` lists ``http`` but not ``https`` cannot carry an
     ``https`` URL, and the other way round. When such a proxy is picked, the request or
     redirect raises ``requests.exceptions.InvalidSchema`` instead of going out without a
-    proxy. The proxy is not reported and no other one is tried. A proxy for that scheme
-    in ``session.proxies`` or the environment is used instead where ``requests`` looks for
-    one, which :meth:`send` does not do for its first request.
+    proxy. The proxy is not reported and no other one is tried. :meth:`request` uses a
+    proxy for that scheme from ``session.proxies`` or the environment instead, if there is
+    one. :meth:`send` uses only one from the environment, and only after a redirect.
 
     A request made with an explicit ``proxies=`` argument is sent as given, with no
     rotation. In :meth:`request`, a map that is empty or has only ``None`` values counts
@@ -170,7 +176,7 @@ class RotatingSession(requests.Session):
         for name in ("self", "method", "url"):
             options.pop(name)
 
-        if options.get("proxies"):
+        if _has_proxies(options.get("proxies")):
             return requests.Session.request(self, method, url, **options)
 
         method_name = (
@@ -204,11 +210,11 @@ class RotatingSession(requests.Session):
     def merge_environment_settings(
         self, url: Any, proxies: Any, stream: Any, verify: Any, cert: Any
     ) -> Any:
-        given = any(value is not None for value in (proxies or {}).values())
-        settings = super().merge_environment_settings(
-            url, proxies, stream, verify, cert
-        )
-        if not given:
+        given = dict(proxies or {})
+        own = {k: v for k, v in (self.proxies or {}).items() if k not in given}
+        keep = _has_proxies(given) or select_proxy(url, own) is not None
+        settings = super().merge_environment_settings(url, given, stream, verify, cert)
+        if not keep:
             settings["proxies"] = {}
         return settings
 
