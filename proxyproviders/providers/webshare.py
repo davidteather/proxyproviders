@@ -62,8 +62,6 @@ class Webshare(ProxyProvider):
 
     def _fetch_proxies(self) -> List[Proxy]:
         """Fetches proxies from Webshare API and converts them to the standardized Proxy format."""
-        headers = {"Authorization": f"Token {self.api_key}"}
-
         all_proxies: List[Proxy] = []
         page = 0
 
@@ -77,21 +75,31 @@ class Webshare(ProxyProvider):
 
             params = {**default_params, **self.search_params}
             try:
-                response = requests.get(
+                response = self._send_with_api_key(
+                    requests.get,
                     f"{self._BASE_URL}/proxy/list",
+                    f"Token {self.api_key}",
                     params=params,
-                    headers=headers,
-                    timeout=self.config.timeout,
                 )
                 response.raise_for_status()  # Raises HTTPError for bad responses
             except requests.exceptions.RequestException as e:
-                raise ProxyFetchException(f"Failed to fetch proxies: {str(e)}") from e
+                raise ProxyFetchException(
+                    f"Failed to fetch proxies: {str(e)}",
+                    status_code=None if e.response is None else e.response.status_code,
+                ) from e
 
-            data = response.json()
+            try:
+                data = response.json()
+            except ValueError:
+                data = None
+            if not isinstance(data, dict):
+                raise ProxyInvalidResponseException("not a JSON object")
 
             proxy_data = data.get("results")
             if proxy_data is None:
                 raise ProxyInvalidResponseException(response.text)
+            if not isinstance(proxy_data, list):
+                raise ProxyInvalidResponseException("'results' is not a list")
 
             all_proxies.extend([self._convert_to_proxy(proxy) for proxy in proxy_data])
 
@@ -112,9 +120,9 @@ class Webshare(ProxyProvider):
                 country_code=data.get("country_code"),
                 city_name=data.get("city_name"),
                 created_at=self._parse_timestamp(data.get("created_at")),
-                protocols=self._PROTOCOLS,
+                protocols=list(self._PROTOCOLS),
             )
-        except (KeyError, ValueError) as e:
+        except (KeyError, TypeError, ValueError) as e:
             raise ProxyConversionException(
                 f"Failed to convert proxy data: {str(e)}"
             ) from e

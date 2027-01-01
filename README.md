@@ -291,7 +291,7 @@ provider = ProxyList(
 provider = ProxyList.from_file("proxies.txt")
 ```
 
-A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`.
+A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`. An IPv6 host needs square brackets, as in `[2001:db8::1]:8080`. A line such as `user:123:abc@gw.example.com:8080` fits two forms and is read as `host:port:user:pass`. If you mean the other one, write it as a URL: `http://user:123:abc@gw.example.com:8080`. With an IP address after the `@`, it is read as `user:pass@host:port`.
 
 ## Automatic Rotation and Retries
 

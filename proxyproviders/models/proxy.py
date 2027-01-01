@@ -58,6 +58,10 @@ class Proxy:
         * ``user:pass@host:port`` and ``host:port`` (treated as http)
         * ``host:port:user:pass``, the line format many providers export
 
+        An IPv6 host needs square brackets, e.g. ``[2001:db8::1]:8080``. A line that fits
+        both forms with a login is read as ``host:port:user:pass``, unless an IP address
+        follows the ``@``.
+
         :param text: The proxy to parse
         :param id: Identifier for the proxy. Defaults to ``host:port``.
         :param fields: Any other :class:`Proxy` fields to set, e.g. ``country_code="US"``

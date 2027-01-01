@@ -3,8 +3,12 @@ import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
 
+import requests
+from requests.cookies import RequestsCookieJar, extract_cookies_to_jar
+
+from .exceptions import ProxyFetchException
 from .models.proxy import Proxy
 
 if TYPE_CHECKING:
@@ -63,7 +67,7 @@ class ProxyProvider(ABC):
         self._last_refresh: Optional[datetime] = None
         self._retry_refresh_after: Optional[datetime] = None
         # Proxies reported as failing, and when each may be handed out again
-        self._cooldowns: Dict[Tuple[str, int, str], datetime] = {}
+        self._cooldowns: Dict[Tuple[str, int, str, str], datetime] = {}
         # Guards the cached proxies and timestamps
         self._lock = threading.Lock()
         # Held while fetching, so concurrent callers trigger one fetch instead of one each
@@ -180,10 +184,45 @@ class ProxyProvider(ABC):
         """
         pass
 
+    def _send_with_api_key(
+        self,
+        send: Callable[..., requests.Response],
+        url: str,
+        authorization: str,
+        **kwargs: Any,
+    ) -> requests.Response:
+        if not authorization.isascii() or {"\r", "\n"} & set(authorization):
+            raise ProxyFetchException(
+                "The API key has a line break or a non-ASCII character in it"
+            )
+
+        headers = {"Authorization": authorization}
+        cookies = RequestsCookieJar()
+        for _ in range(31):
+            response = send(
+                url,
+                headers=headers,
+                cookies=cookies,
+                auth=lambda request: request,
+                timeout=self.config.timeout,
+                allow_redirects=False,
+                **kwargs,
+            )
+            target = getattr(getattr(response, "next", None), "url", None)
+            if not isinstance(target, str):
+                return response
+            if cast(Any, requests.Session()).should_strip_auth(url, target):
+                headers = {}
+            cast(Any, extract_cookies_to_jar)(cookies, response.request, response.raw)
+            url, kwargs = target, {**kwargs, "params": None}
+        raise requests.exceptions.TooManyRedirects(
+            "Exceeded 30 redirects.", response=response
+        )
+
     @staticmethod
-    def _health_key(proxy: Proxy) -> Tuple[str, int, str]:
-        # Not Proxy.id: gateway providers reuse one address with a username per exit
-        return (proxy.proxy_address, proxy.port, proxy.username)
+    def _health_key(proxy: Proxy) -> Tuple[str, int, str, str]:
+        # Not Proxy.id: gateway providers reuse one address with a login per exit
+        return (proxy.proxy_address, proxy.port, proxy.username, proxy.password)
 
     def _without_cooling_down(self, proxies: List[Proxy]) -> List[Proxy]:
         now = datetime.now()

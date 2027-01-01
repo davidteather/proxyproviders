@@ -1,3 +1,5 @@
+import traceback
+
 import pytest
 
 from proxyproviders import Proxy, ProxyFormat, ProxyList
@@ -58,7 +60,7 @@ def test_from_file_skips_blank_lines_and_comments(tmp_path):
 
 
 def test_bad_entry_is_reported_up_front():
-    with pytest.raises(ValueError, match="not-a-proxy"):
+    with pytest.raises(ValueError, match="Proxy 2 in the list: Cannot parse"):
         ProxyList(["203.0.113.7:8080", "not-a-proxy"])
 
 
@@ -93,3 +95,13 @@ def test_password_with_at_sign_in_a_file(tmp_path):
 
     proxy = ProxyList.from_file(path).list_proxies()[0]
     assert (proxy.proxy_address, proxy.password) == ("203.0.113.7", "p@ss")
+
+
+def test_bad_line_in_a_file_is_reported_without_its_text(tmp_path):
+    path = tmp_path / "proxies.txt"
+    path.write_text("# mine\n203.0.113.7:8080\n\n203.0.113.8;8080;user;s3cret\n")
+
+    with pytest.raises(ValueError, match="Proxy 2 in the list") as caught:
+        ProxyList.from_file(path)
+
+    assert "s3cret" not in "".join(traceback.format_exception(caught.value))

@@ -95,20 +95,23 @@ class YourVendor(ProxyProvider):
 
     def _fetch_proxies(self) -> List[Proxy]:
         try:
-            response = requests.get(
-                f"{self._BASE_URL}/proxies",
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                timeout=self.config.timeout,
+            response = self._send_with_api_key(
+                requests.get, f"{self._BASE_URL}/proxies", f"Bearer {self.api_key}"
             )
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
-            raise ProxyFetchException(f"Failed to fetch proxies: {str(e)}") from e
+            raise ProxyFetchException(
+                f"Failed to fetch proxies: {str(e)}",
+                status_code=None if e.response is None else e.response.status_code,
+            ) from e
 
         try:
             results = response.json()["results"]
-        except (ValueError, KeyError, TypeError) as e:
+        except (ValueError, KeyError, TypeError):
             # Not JSON, or JSON without the list we expect
-            raise ProxyInvalidResponseException(response.text) from e
+            results = None
+        if not isinstance(results, list):
+            raise ProxyInvalidResponseException("'results' is not a list")
 
         return [self._convert_to_proxy(item) for item in results]
 
@@ -123,7 +126,7 @@ class YourVendor(ProxyProvider):
                 country_code=data.get("country_code"),
                 protocols=["http", "https"],
             )
-        except (KeyError, ValueError) as e:
+        except (KeyError, TypeError, ValueError) as e:
             raise ProxyConversionException(
                 f"Failed to convert proxy data: {str(e)}"
             ) from e
@@ -131,12 +134,16 @@ class YourVendor(ProxyProvider):
 
 What to get right, and why:
 
-- **Pass `timeout=self.config.timeout` to every HTTP call.** Without it a stalled
+- **Send a key in the `Authorization` header with `_send_with_api_key`.** requests alone
+  would replace it with a login from the user's `~/.netrc`, and would quote a key it
+  cannot send in its error. The method also passes the timeout.
+- **Pass `timeout=self.config.timeout` to every other HTTP call.** Without it a stalled
   connection hangs the user's program forever.
 - **Raise the package's exceptions, not raw ones.** Users catch `ProxyProviderException`
   to handle any vendor the same way. Wrap `requests` errors in `ProxyFetchException`,
   unexpected response shapes in `ProxyInvalidResponseException`, and bad fields in
-  `ProxyConversionException`.
+  `ProxyConversionException`. Give `ProxyFetchException` the `status_code` when there is
+  one.
 - **Set `protocols` honestly, as a new list per proxy.** `["http", "https"]` for an HTTP
   proxy. For a SOCKS endpoint use `["socks5"]` on its own, which makes every output
   format use `socks5://`. Sharing one list object between proxies lets a change to one
@@ -150,7 +157,7 @@ What to get right, and why:
   that changes each time is not sticky. Validate anything that gets concatenated into
   the username, so a stray value cannot inject extra parameters.
 - **Never log or print credentials.** `Proxy` already hides its password from `repr()`;
-  keep API keys out of exception messages too.
+  keep API keys and response bodies out of exception messages too.
 - **Type everything.** `uv run mypy` runs in strict mode in CI.
 
 Do not add retries, ban detection or health checks to a provider. Those live in
@@ -170,7 +177,7 @@ Cover at least:
 
 - a successful fetch converts every field correctly
 - pagination, if the API paginates
-- an HTTP error status raises `ProxyFetchException`
+- an HTTP error status raises `ProxyFetchException` with that `status_code`
 - a timeout or connection error raises `ProxyFetchException`
 - a response missing the expected key raises `ProxyInvalidResponseException`
 - an entry missing a required field raises `ProxyConversionException`

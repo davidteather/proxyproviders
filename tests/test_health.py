@@ -123,3 +123,19 @@ def test_same_gateway_with_different_usernames_is_tracked_separately():
     session_a, session_b = provider.list_proxies()
     provider.report_failure(session_a)
     assert provider.available_proxies() == [session_b]
+
+
+def test_same_login_with_different_passwords_is_tracked_separately():
+    provider = ProxyList(
+        [
+            f"http://user:pass_session-{session}@gate.example.com:8080"
+            for session in ("a", "b", "c")
+        ]
+    )
+    session_a, session_b, session_c = provider.list_proxies()
+    provider.report_failure(session_a)
+    assert provider.available_proxies() == [session_b, session_c]
+    assert session_a not in [provider.get_proxy() for _ in range(4)]
+
+    provider.report_success(session_a)
+    assert provider.available_proxies() == [session_a, session_b, session_c]
