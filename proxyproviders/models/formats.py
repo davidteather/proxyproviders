@@ -6,7 +6,9 @@ means adding a :class:`ProxyFormat` member and a function here; nothing else cha
 Parsing the other way (text to proxy fields) lives in :func:`parse_proxy_string`.
 """
 
+import re
 from enum import Enum
+from ipaddress import IPv6Address
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
 from urllib.parse import unquote, urlsplit
 
@@ -20,6 +22,11 @@ FormattedProxy = Union[str, Dict[str, str], List[str]]
 SOCKS_SCHEMES = ("socks5", "socks5h", "socks4", "socks4a")
 # URL schemes of the *target* request that HTTP clients key their proxy maps on.
 TARGET_SCHEMES = ("http", "https")
+
+_COULD_BE_USER_PASS_AT_HOST_PORT = re.compile(
+    r"(?:[^.:@]+:\d+:[^:]*@(?:.*@)?(?:[^:@]+|\[.+\])"
+    r"|[^:@]+:\d+:[^:@]*@(?:[\d.]+|\[.+\])):\d{1,5}/?"
+)
 
 
 class ProxyFormat(Enum):
@@ -179,23 +186,27 @@ def _protocols_for_scheme(scheme: str) -> List[str]:
             "model. Proxies that carry HTTPS traffic are normally written 'http://'."
         )
     raise ValueError(
-        f"Unsupported proxy scheme '{scheme}'. Use http or one of {list(SOCKS_SCHEMES)}."
+        f"Unsupported proxy scheme. Use http or one of {list(SOCKS_SCHEMES)}."
     )
 
 
-def _parse_port(text: str, source: str) -> int:
+def _parse_port(text: str) -> int:
     try:
         port = int(text)
     except ValueError:
-        raise ValueError(f"Invalid port '{text}' in proxy '{source}'") from None
+        port = 0
     if not 0 < port < 65536:
-        raise ValueError(f"Port {port} is out of range in proxy '{source}'")
+        raise ValueError("Invalid port in proxy: it must be from 1 to 65535")
     return port
 
 
-def _check_host(host: str, source: str) -> str:
-    if not host or any(character.isspace() for character in host):
-        raise ValueError(f"Invalid host in proxy '{source}'")
+def _check_host(host: str) -> str:
+    if not host or any(
+        character.isspace() or character in "/\\?#@[]" for character in host
+    ):
+        raise ValueError(
+            "Invalid host in proxy: it is empty or has a character no host can have"
+        )
     return host
 
 
@@ -204,6 +215,9 @@ def _split_host_port_line(text: str) -> Optional[List[str]]:
 
     The host may be a bracketed IPv6 address. The password is everything after the third
     separator, so it may contain ``:`` and ``@``.
+
+    :raises ValueError: if the host is an IPv6 address without brackets, or the text
+        reads equally well as ``user:pass@host:port``
     """
     if text.startswith("["):
         host, bracket, rest = text[1:].partition("]")
@@ -213,8 +227,24 @@ def _split_host_port_line(text: str) -> Optional[List[str]]:
     else:
         pieces = text.split(":", 3)
 
-    if len(pieces) not in (2, 4) or not pieces[1].isdigit():
+    if len(pieces) not in (2, 4) or not pieces[1].isdigit() or "@" in pieces[0]:
         return None
+    if text.startswith("["):
+        return pieces
+
+    for colons in range(text.count(":")):
+        try:
+            IPv6Address(text.rsplit(":", colons)[0])
+        except ValueError:
+            continue
+        raise ValueError(
+            "An IPv6 proxy address needs square brackets, e.g. '[2001:db8::1]:8080'"
+        )
+    if _COULD_BE_USER_PASS_AT_HOST_PORT.fullmatch(text):
+        raise ValueError(
+            "Cannot tell whether the proxy is 'host:port:username:password' or "
+            "'username:password@host:port'. Write it as a URL, starting with http://"
+        )
     return pieces
 
 
@@ -231,9 +261,9 @@ def parse_proxy_string(text: str) -> Dict[str, Any]:
     password is everything after the third colon, so it may itself contain ``:`` or
     ``@``. An IPv6 host is written in square brackets, e.g. ``[2001:db8::1]:8080``.
 
-    :raises ValueError: if the text is not one of these forms
+    :raises ValueError: if the text is not one of these forms, or fits two of them. The
+        message never repeats the text, which can hold a password.
     """
-    source = text
     text = text.strip()
     if not text:
         raise ValueError("Cannot parse an empty proxy string")
@@ -243,34 +273,40 @@ def parse_proxy_string(text: str) -> Dict[str, Any]:
         pieces = _split_host_port_line(text)
         if pieces is not None:
             return {
-                "proxy_address": _check_host(pieces[0], source),
-                "port": _parse_port(pieces[1], source),
+                "proxy_address": _check_host(pieces[0]),
+                "port": _parse_port(pieces[1]),
                 "username": pieces[2] if len(pieces) == 4 else "",
                 "password": pieces[3] if len(pieces) == 4 else "",
                 "protocols": list(TARGET_SCHEMES),
             }
         if "@" not in text:
             raise ValueError(
-                f"Cannot parse proxy '{source}'. Expected a URL, 'host:port' or "
+                "Cannot parse the proxy. Expected a URL, 'host:port' or "
                 "'host:port:username:password'."
             )
 
     url = text if "://" in text else f"http://{text}"
-    parts = urlsplit(url)
+    if any(character in "\t\r\n" for character in url):
+        raise ValueError("A proxy URL cannot contain a tab or a line break")
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        raise ValueError("Cannot parse the proxy: its host is malformed") from None
     protocols = _protocols_for_scheme(parts.scheme)
     try:
         port = parts.port
     except ValueError:
-        raise ValueError(f"Invalid port in proxy '{source}'") from None
+        raise ValueError("Invalid port in proxy: it must be from 1 to 65535") from None
     if not parts.hostname or port is None:
-        raise ValueError(f"Proxy '{source}' needs both a host and a port")
+        raise ValueError("The proxy needs both a host and a port")
     if parts.path not in ("", "/") or parts.query or parts.fragment:
         raise ValueError(
-            f"Proxy '{source}' has a path or query, which a proxy address cannot have"
+            "The proxy has a path or query, which a proxy address cannot have. "
+            "Percent-encode '/', '?' and '#' in a username or password."
         )
     return {
-        "proxy_address": _check_host(parts.hostname, source),
-        "port": _parse_port(str(port), source),
+        "proxy_address": _check_host(parts.hostname),
+        "port": _parse_port(str(port)),
         "username": unquote(parts.username or ""),
         "password": unquote(parts.password or ""),
         "protocols": protocols,

@@ -1,5 +1,7 @@
 """Tests for the output formats added alongside the originals, and for parsing text."""
 
+import traceback
+
 import pytest
 
 from proxyproviders import Proxy, ProxyFormat
@@ -226,3 +228,146 @@ class TestIPv6:
     def test_unbracketed_ipv6_is_rejected(self):
         with pytest.raises(ValueError):
             Proxy.from_string("2001:db8::1:8080")
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "2001:470:1f0b:9::2:8080",
+            "2001:470:1f0b:9::2",
+            "2001:470:1f0b:9::2:8080:user:pass",
+            "2001:470:1f0b:9::2:8080:user:pa:ss@word",
+            "2001:470:1:2:3:4:5:6:8080",
+            "fe80:1::2%eth0:8080",
+        ],
+    )
+    def test_unbracketed_ipv6_is_not_read_as_host_and_port(self, text):
+        with pytest.raises(ValueError, match="square brackets"):
+            Proxy.from_string(text)
+
+    @pytest.mark.parametrize(
+        "username, password",
+        [("user", "pa::ss"), ("me@mail.com", "1::2"), ("me@mail.com", "pass")],
+    )
+    def test_short_host_name_still_parses(self, username, password):
+        proxy = Proxy.from_string(f"cafe:8080:{username}:{password}")
+        assert (proxy.proxy_address, proxy.port) == ("cafe", 8080)
+        assert (proxy.username, proxy.password) == (username, password)
+
+
+class TestErrorsNeverRepeatTheText:
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "s3cret",
+            "host;80;user;s3cret",
+            "user:s3cret",
+            "user:s3cret:host:80",
+            "host:80:s3cret",
+            "ho st:80:user:s3cret",
+            "host:0:user:s3cret",
+            "host:\u00b2:user:s3cret",
+            "http://user:s3cret@host",
+            "http://user:s3cret@host:0",
+            "http://user:s3cret@host:abc",
+            "http://user:s3cret@host:99999",
+            "http://user:s3cret@host:80/path",
+            "http://user:s3cret@ho st:80",
+            "http://user:pa/s3cret@host:80",
+            "http://user:s3cret\t@host:80",
+            "http://user:s3cret\u2100@host:80",
+            "http://user:[s3cret]@[host:80",
+            "https://user:s3cret@host:80",
+            "ftp://user:s3cret@host:80",
+            "s3cret:pa://ss@host:80",
+            "user:123:s3cret@host:80",
+            "2001:470::2:8080:user:s3cret",
+        ],
+    )
+    def test_message(self, text):
+        with pytest.raises(ValueError) as caught:
+            Proxy.from_string(text)
+        assert "s3cret" not in "".join(traceback.format_exception(caught.value))
+
+    @pytest.mark.parametrize(
+        "text", ["user:12345678:host:80", "http://user:pass@host:12345678"]
+    )
+    def test_port_is_not_repeated(self, text):
+        with pytest.raises(ValueError, match="must be from 1 to 65535") as caught:
+            Proxy.from_string(text)
+        assert "12345678" not in str(caught.value)
+
+
+class TestTextThatParsedToTheWrongProxy:
+    @pytest.mark.parametrize(
+        "text, username, password",
+        [
+            ("token@203.0.113.7:8080", "token", ""),
+            ("me@mail.com:123:abc@203.0.113.7:8080", "me@mail.com", "123:abc"),
+        ],
+    )
+    def test_login_before_the_host(self, text, username, password):
+        proxy = Proxy.from_string(text)
+        assert (proxy.proxy_address, proxy.port) == ("203.0.113.7", 8080)
+        assert (proxy.username, proxy.password) == (username, password)
+
+    @pytest.mark.parametrize("username", ["", "abc", "user"])
+    def test_login_with_colons_before_the_host_is_unchanged(self, username):
+        proxy = Proxy.from_string(f"{username}:::x@203.0.113.7:8080")
+        assert (proxy.proxy_address, proxy.port) == ("203.0.113.7", 8080)
+        assert (proxy.username, proxy.password) == (username, "::x")
+
+    def test_login_before_a_bracketed_ipv6_host(self):
+        proxy = Proxy.from_string("token@[2001:470:1f0b::2]:8080")
+        assert (proxy.proxy_address, proxy.port) == ("2001:470:1f0b::2", 8080)
+        assert (proxy.username, proxy.password) == ("token", "")
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "user:123:abc@203.0.113.7:8080",
+            "user:123:abc@203.0.113.7:8080/",
+            "user:123:abc@proxy.example.com:8080",
+            "user:123:abc@[2001:470::2]:8080",
+            "user:123:a@b:c@203.0.113.7:8080",
+            "first.last:123:abc@203.0.113.7:8080",
+            "first.last:123:abc@[2001:470::2]:8080",
+        ],
+    )
+    def test_two_possible_meanings_are_refused(self, text):
+        with pytest.raises(ValueError, match="Write it as a URL"):
+            Proxy.from_string(text)
+        proxy = Proxy.from_string(f"http://{text}")
+        assert proxy.port == 8080
+        assert proxy.username == text.split(":")[0]
+
+    @pytest.mark.parametrize(
+        "username, password",
+        [
+            ("me@mail.com", "pass"),
+            ("me@mail.com", "1234"),
+            ("me@mail.com", "1::2"),
+            ("me@mail.com", "pass@203.0.113.9:9000"),
+            ("user", "x@203.0.113.9:9000"),
+            ("", "pass"),
+        ],
+    )
+    @pytest.mark.parametrize(
+        "host", ["proxy.example.com", "203.0.113.7", "[2001:470::2]"]
+    )
+    def test_colon_form_with_at_signs_is_unchanged(self, host, username, password):
+        proxy = Proxy.from_string(f"{host}:8080:{username}:{password}")
+        assert (proxy.proxy_address, proxy.port) == (host.strip("[]"), 8080)
+        assert (proxy.username, proxy.password) == (username, password)
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "http//203.0.113.7:8080",
+            "http//203.0.113.7:8080:user:pass",
+            "http://203.0.113.7:80\t25",
+            "user:pass@203.0.113.7:80\n25",
+        ],
+    )
+    def test_typos_are_refused(self, text):
+        with pytest.raises(ValueError):
+            Proxy.from_string(text)

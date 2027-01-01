@@ -63,7 +63,7 @@ class ProxyProvider(ABC):
         self._last_refresh: Optional[datetime] = None
         self._retry_refresh_after: Optional[datetime] = None
         # Proxies reported as failing, and when each may be handed out again
-        self._cooldowns: Dict[Tuple[str, int, str], datetime] = {}
+        self._cooldowns: Dict[Tuple[str, int, str, str], datetime] = {}
         # Guards the cached proxies and timestamps
         self._lock = threading.Lock()
         # Held while fetching, so concurrent callers trigger one fetch instead of one each
@@ -181,9 +181,9 @@ class ProxyProvider(ABC):
         pass
 
     @staticmethod
-    def _health_key(proxy: Proxy) -> Tuple[str, int, str]:
-        # Not Proxy.id: gateway providers reuse one address with a username per exit
-        return (proxy.proxy_address, proxy.port, proxy.username)
+    def _health_key(proxy: Proxy) -> Tuple[str, int, str, str]:
+        # Not Proxy.id: gateway providers reuse one address with a login per exit
+        return (proxy.proxy_address, proxy.port, proxy.username, proxy.password)
 
     def _without_cooling_down(self, proxies: List[Proxy]) -> List[Proxy]:
         now = datetime.now()

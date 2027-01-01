@@ -58,7 +58,7 @@ def test_from_file_skips_blank_lines_and_comments(tmp_path):
 
 
 def test_bad_entry_is_reported_up_front():
-    with pytest.raises(ValueError, match="not-a-proxy"):
+    with pytest.raises(ValueError, match="Cannot parse the proxy"):
         ProxyList(["203.0.113.7:8080", "not-a-proxy"])
 
 

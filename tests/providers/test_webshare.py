@@ -320,3 +320,73 @@ def test_documented_search_params_example_works():
 
     provider = Webshare(api_key="key", search_params={"country_code_in": "US"})
     assert provider.search_params == {"country_code_in": "US"}
+
+
+WEBSHARE_PROXY = {
+    "id": "1",
+    "username": "user1",
+    "password": "s3cret",
+    "proxy_address": "192.168.1.1",
+    "port": 8080,
+    "created_at": "2023-05-10T12:34:56",
+}
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "<html>s3cret</html>",
+        '["s3cret"]',
+        '"s3cret"',
+        "null",
+        '{"results": 5}',
+        '{"results": {"password": "s3cret"}}',
+    ],
+)
+@responses.activate
+def test_unexpected_body_raises_without_repeating_it(mock_webshare, body):
+    responses.get("https://proxy.webshare.io/api/v2/proxy/list", body=body)
+
+    with pytest.raises(ProxyInvalidResponseException) as caught:
+        mock_webshare.list_proxies()
+
+    assert "s3cret" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {**WEBSHARE_PROXY, "port": None},
+        {**WEBSHARE_PROXY, "created_at": 1683722096},
+        "s3cret",
+        None,
+    ],
+)
+@responses.activate
+def test_unexpected_entry_raises_without_repeating_it(mock_webshare, entry):
+    responses.get(
+        "https://proxy.webshare.io/api/v2/proxy/list",
+        json={"results": [entry], "next": None},
+    )
+
+    with pytest.raises(ProxyConversionException) as caught:
+        mock_webshare.list_proxies()
+
+    assert "s3cret" not in str(caught.value)
+
+
+@responses.activate
+def test_proxies_do_not_share_a_protocols_list(mock_webshare):
+    responses.get(
+        "https://proxy.webshare.io/api/v2/proxy/list",
+        json={"results": [WEBSHARE_PROXY, WEBSHARE_PROXY], "next": None},
+    )
+
+    first, second = mock_webshare.list_proxies()
+    first.protocols.remove("https")
+
+    assert second.protocols == ["http", "https"]
+    assert mock_webshare.list_proxies(force_refresh=True)[0].protocols == [
+        "http",
+        "https",
+    ]
