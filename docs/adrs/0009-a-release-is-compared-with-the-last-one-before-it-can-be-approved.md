@@ -38,14 +38,15 @@ changes that a user can notice.
 
 **Good**
 
-- The job summary answers one question: does code that works with the last release still
-  work?
+- The first line of the job summary says whether the checks found anything that works with
+  the last release and breaks with the new files.
 
 **Bad, and known limits**
 
 - It sees what `scripts/public_api_program.py`, the old tests and TikTokApi's tests use.
   Timing, memory and real vendors are not covered.
-- A pull request can fail because PyPI or GitHub is down, or because of TikTokApi.
+- A pull request can fail because PyPI or GitHub is down, or because of TikTokApi. So the
+  checks are not required for merging, only for an upload.
 - Changed type annotations show only where the program uses them.
 
 ## Security and operations

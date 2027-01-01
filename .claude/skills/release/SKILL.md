@@ -42,7 +42,9 @@ about a minute and without keys or real proxies:
 uv run scripts/verify_release.py
 ```
 
-The first line says whether code that works with the last release still works.
+The first line says whether the checks found anything that works with the last release and
+breaks with this build. They see only what they try, see
+[decision 0009](../../../docs/adrs/0009-a-release-is-compared-with-the-last-one-before-it-can-be-approved.md).
 
 | Result | What to do |
 |---|---|

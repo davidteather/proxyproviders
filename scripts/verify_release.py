@@ -337,10 +337,12 @@ def report(results, last, new):
         answer = f"❌ Code that works with {last} may not work with this build. "
         answer += "Changes on purpose belong in scripts/changed-on-purpose.toml."
     else:
-        answer = f"✅ Code that works with {last} still works with this build"
-        answer += ", except where it changed on purpose" if "purpose" in table else ""
-        answer += f". Code written for this build behaves the same on {last}"
-        answer += " where both have the feature."
+        answer = (
+            f"✅ These checks found nothing that works with {last} and breaks with "
+        )
+        answer += "this build, and nothing in both that behaves differently"
+        answer += ", except what changed on purpose." if "purpose" in table else "."
+        answer += " Some tests cannot tell, see below." if "⚠️" in table else ""
     head = f"| Check | {last} on PyPI | {new}, this build | Result |\n|---|---|---|---|"
     return f"{answer}\n\n{head}\n{table}\n"
 
