@@ -1,11 +1,9 @@
 import logging
-import re
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
-from urllib.request import getproxies
 
 import requests
 from requests.cookies import RequestsCookieJar, extract_cookies_to_jar
@@ -201,41 +199,15 @@ class ProxyProvider(ABC):
         headers = {"Authorization": authorization}
         cookies = RequestsCookieJar()
         for _ in range(31):
-            try:
-                response = send(
-                    url,
-                    headers=headers,
-                    cookies=cookies,
-                    auth=lambda request: request,
-                    timeout=self.config.timeout,
-                    allow_redirects=False,
-                    **kwargs,
-                )
-            except (ValueError, requests.exceptions.RequestException) as e:
-                proxies = [
-                    proxy
-                    for kind, proxy in getproxies().items()
-                    if kind in ("http", "https", "all")
-                ]
-                error_holds_proxy = type(e) in (
-                    ValueError,
-                    UnicodeEncodeError,
-                    requests.exceptions.InvalidURL,
-                )
-                login_read_as_host = any(
-                    re.search(r"[/?#\\].*@", re.sub(r"^\w+://", "", proxy), re.S)
-                    for proxy in proxies
-                )
-                if proxies and (error_holds_proxy or login_read_as_host):
-                    e.args = (
-                        "The URL, the timeout, or the proxy in HTTPS_PROXY, HTTP_PROXY "
-                        "or ALL_PROXY is not valid",
-                    )
-                    if isinstance(e, UnicodeEncodeError):
-                        e.object, e.start, e.end, e.reason = "?", 0, 1, e.args[0]
-                        e.args = (e.encoding, e.object, e.start, e.end, e.reason)
-                    e.__cause__ = e.__context__ = None
-                raise
+            response = send(
+                url,
+                headers=headers,
+                cookies=cookies,
+                auth=lambda request: request,
+                timeout=self.config.timeout,
+                allow_redirects=False,
+                **kwargs,
+            )
             target = getattr(getattr(response, "next", None), "url", None)
             if not isinstance(target, str):
                 return response

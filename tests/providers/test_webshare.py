@@ -1,4 +1,3 @@
-import json
 import os
 from unittest.mock import Mock
 
@@ -360,6 +359,7 @@ def test_unexpected_body_raises_without_repeating_it(mock_webshare, body):
     "entry",
     [
         {**WEBSHARE_PROXY, "port": None},
+        {**WEBSHARE_PROXY, "port": float("inf")},
         {**WEBSHARE_PROXY, "created_at": 1683722096},
         "s3cret",
         None,
@@ -395,62 +395,26 @@ def test_proxies_do_not_share_a_protocols_list(mock_webshare):
     ]
 
 
-@pytest.mark.parametrize("port", ["Infinity", "1e999"])
-@responses.activate
-def test_infinite_port_is_a_conversion_error(mock_webshare, port):
-    body = json.dumps({"results": [{**WEBSHARE_PROXY, "port": "PORT"}]})
-    responses.get(
-        "https://proxy.webshare.io/api/v2/proxy/list",
-        body=body.replace('"PORT"', port),
-    )
-
-    with pytest.raises(ProxyConversionException):
-        mock_webshare.list_proxies()
-
-
 @pytest.mark.parametrize(
-    "stuck",
+    "pages, ids",
     [
-        [{"results": [], "next": f"page={page}"} for page in (3, 4, 5)],
-        [{"results": [WEBSHARE_PROXY], "next": "page=2"}] * 3,
+        pytest.param([("1", 2), ("", 3), ("", 4)], "1", id="empty pages"),
+        pytest.param([("1", 2), ("1", 2)], "1", id="same answer"),
+        pytest.param([("1", 2), ("", 3), ("2", None)], "12", id="one empty page"),
+        pytest.param([("1", 2), ("1", 3), ("2", None)], "112", id="list moved"),
     ],
-    ids=["empty pages", "same page"],
 )
-@responses.activate
-def test_paging_ends_when_the_vendor_keeps_sending_next(mock_webshare, stuck):
-    url = "https://proxy.webshare.io/api/v2/proxy/list"
-    first = {"results": [WEBSHARE_PROXY], "next": "page=2"}
-    for answer in [first, *stuck, {"results": [], "next": None}]:
-        responses.get(url, json=answer)
+def test_paging_ends_only_when_the_vendor_is_stuck(
+    mock_webshare, monkeypatch, pages, ids
+):
+    answer = {}
+    pages = iter(pages)
 
-    assert len(mock_webshare.list_proxies()) == 1
-    assert len(responses.calls) < 5
-
-
-@responses.activate
-def test_paging_goes_on_when_the_list_moved_or_one_page_is_empty(mock_webshare):
-    for results, following in [
-        ([WEBSHARE_PROXY], "page=2"),
-        ([WEBSHARE_PROXY], "page=3"),
-        ([], "page=4"),
-        ([{**WEBSHARE_PROXY, "id": "2"}], None),
-    ]:
-        responses.get(
-            "https://proxy.webshare.io/api/v2/proxy/list",
-            json={"results": results, "next": following},
-        )
-
-    assert [proxy.id for proxy in mock_webshare.list_proxies()] == ["1", "1", "2"]
-
-
-def test_paging_reads_a_fake_that_changes_one_answer(mock_webshare, monkeypatch):
-    answer = {"results": [dict(WEBSHARE_PROXY)]}
-
-    def get(url, params, **kwargs):
-        answer["results"][0]["id"] = params["page"]
-        answer["next"] = None if params["page"] == 3 else "more"
+    def get(url, **kwargs):
+        results, answer["next"] = next(pages)
+        answer["results"] = [{**WEBSHARE_PROXY, "id": i} for i in results]
         return Mock(json=lambda: answer)
 
     monkeypatch.setattr("proxyproviders.providers.webshare.requests.get", get)
 
-    assert [proxy.id for proxy in mock_webshare.list_proxies()] == [1, 2, 3]
+    assert "".join(proxy.id for proxy in mock_webshare.list_proxies()) == ids

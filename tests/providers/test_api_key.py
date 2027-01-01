@@ -6,13 +6,7 @@ from urllib.parse import urlsplit
 import pytest
 import responses
 
-from proxyproviders import (
-    BrightData,
-    ProxyConfig,
-    ProxyFetchException,
-    Webshare,
-    proxy_provider,
-)
+from proxyproviders import BrightData, ProxyFetchException, Webshare
 from proxyproviders.providers import brightdata, webshare
 
 WEBSHARE_URL = "https://proxy.webshare.io/api/v2/proxy/list"
@@ -168,68 +162,17 @@ def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
 @both_vendors
 @responses.activate
 def test_malformed_redirect_from_another_host_is_a_fetch_error(
-    fetch, url, authorization
+    fetch, url, authorization, monkeypatch
 ):
+    for name in ("http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.upper(), raising=False)
     other = "https://other.example"
     responses.get(url, status=302, headers={"Location": f"{other}/"})
     responses.get(f"{other}/", status=302, headers={"Location": f"{other}:port/"})
 
     with pytest.raises(ProxyFetchException):
-        fetch("key")
-
-
-@both_vendors
-@pytest.mark.parametrize(
-    "proxy, error",
-    [
-        ("http://user:s3cret#@127.0.0.1:1", ProxyFetchException),
-        ("http://user:s3cret@127.0.0.1:99999", ProxyFetchException),
-        ("http://127.0.0.1:1#s3cret@127.0.0.1:1", ProxyFetchException),
-        ("socks://user:s3cret@127.0.0.1:1", ValueError),
-        ("http://user\uff1as3cret@127.0.0.1:1", ValueError),
-        ("http://user:s3cret\u20ac@127.0.0.1:1", UnicodeEncodeError),
-    ],
-)
-def test_malformed_proxy_in_the_environment_is_not_repeated(
-    fetch, url, authorization, proxy, error, monkeypatch
-):
-    for name, value in {"https_proxy": proxy, "no_proxy": ""}.items():
-        monkeypatch.setenv(name, value)
-        monkeypatch.setenv(name.upper(), value)
-
-    with pytest.raises(error, match="not valid") as caught:
-        fetch("key")
-
-    assert "s3cret" not in "".join(traceback.format_exception(caught.value))
-    assert "s3cret" not in repr(caught.value)
-    assert (caught.value.__cause__ or caught.value).__context__ is None
-
-
-@both_vendors
-@responses.activate
-def test_other_errors_keep_their_message_with_a_proxy_in_the_environment(
-    fetch, url, authorization, monkeypatch
-):
-    monkeypatch.setenv("https_proxy", "http://user:pass@127.0.0.1:1")
-    responses.get(url, status=302, headers={"Location": "ftp://other.example/"})
-
-    with pytest.raises(ProxyFetchException, match="ftp://other.example/"):
-        fetch("key")
-
-
-@pytest.mark.parametrize(
-    "proxies, message",
-    [
-        ({}, "connect timeout to 0"),
-        ({"no": "localhost", "ftp": "ftp://a/b@c"}, "connect timeout to 0"),
-        ({"https": "http://127.0.0.1:1"}, "the timeout"),
-    ],
-)
-def test_error_about_the_timeout_names_it(proxies, message, monkeypatch):
-    monkeypatch.setattr(proxy_provider, "getproxies", lambda: proxies)
-
-    with pytest.raises(ValueError, match=message):
-        Webshare(api_key="key", config=ProxyConfig(timeout=0)).list_proxies()
+        fetch("s3cret")
 
 
 @both_vendors
