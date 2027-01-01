@@ -64,6 +64,7 @@ class Webshare(ProxyProvider):
         """Fetches proxies from Webshare API and converts them to the standardized Proxy format."""
         all_proxies: List[Proxy] = []
         page = 0
+        previous = None
 
         while True:
             page += 1
@@ -101,9 +102,17 @@ class Webshare(ProxyProvider):
             if not isinstance(proxy_data, list):
                 raise ProxyInvalidResponseException("'results' is not a list")
 
+            if data == previous:
+                break
+            previous = data
+
             all_proxies.extend([self._convert_to_proxy(proxy) for proxy in proxy_data])
 
-            if "page" in self.search_params or data.get("next") is None:
+            if (
+                "page" in self.search_params
+                or not proxy_data
+                or data.get("next") is None
+            ):
                 break
 
         return all_proxies
@@ -122,7 +131,7 @@ class Webshare(ProxyProvider):
                 created_at=self._parse_timestamp(data.get("created_at")),
                 protocols=list(self._PROTOCOLS),
             )
-        except (KeyError, TypeError, ValueError) as e:
+        except (KeyError, OverflowError, TypeError, ValueError) as e:
             raise ProxyConversionException(
                 f"Failed to convert proxy data: {str(e)}"
             ) from e

@@ -199,19 +199,30 @@ class ProxyProvider(ABC):
         headers = {"Authorization": authorization}
         cookies = RequestsCookieJar()
         for _ in range(31):
-            response = send(
-                url,
-                headers=headers,
-                cookies=cookies,
-                auth=lambda request: request,
-                timeout=self.config.timeout,
-                allow_redirects=False,
-                **kwargs,
-            )
+            malformed = None
+            try:
+                response = send(
+                    url,
+                    headers=headers,
+                    cookies=cookies,
+                    auth=lambda request: request,
+                    timeout=self.config.timeout,
+                    allow_redirects=False,
+                    **kwargs,
+                )
+            except ValueError as e:
+                if type(e) not in (ValueError, requests.exceptions.InvalidURL):
+                    raise
+                malformed = type(e)(
+                    "The URL, or the proxy in HTTPS_PROXY, HTTP_PROXY or ALL_PROXY, "
+                    "is malformed"
+                )
+            if malformed is not None:
+                raise malformed
             target = getattr(getattr(response, "next", None), "url", None)
             if not isinstance(target, str):
                 return response
-            if cast(Any, requests.Session()).should_strip_auth(url, target):
+            if headers and cast(Any, requests.Session()).should_strip_auth(url, target):
                 headers = {}
             cast(Any, extract_cookies_to_jar)(cookies, response.request, response.raw)
             url, kwargs = target, {**kwargs, "params": None}

@@ -1,3 +1,4 @@
+import json
 import os
 
 import pytest
@@ -391,3 +392,29 @@ def test_proxies_do_not_share_a_protocols_list(mock_webshare):
         "http",
         "https",
     ]
+
+
+@pytest.mark.parametrize("port", ["Infinity", "1e999"])
+@responses.activate
+def test_infinite_port_is_a_conversion_error(mock_webshare, port):
+    body = json.dumps({"results": [{**WEBSHARE_PROXY, "port": "PORT"}]})
+    responses.get(
+        "https://proxy.webshare.io/api/v2/proxy/list",
+        body=body.replace('"PORT"', port),
+    )
+
+    with pytest.raises(ProxyConversionException):
+        mock_webshare.list_proxies()
+
+
+@pytest.mark.parametrize("stuck", [[], [WEBSHARE_PROXY]])
+@responses.activate
+def test_paging_ends_when_the_vendor_keeps_sending_next(mock_webshare, stuck):
+    url = "https://proxy.webshare.io/api/v2/proxy/list"
+    responses.get(url, json={"results": [WEBSHARE_PROXY], "next": "more"})
+    for _ in range(3):
+        responses.get(url, json={"results": stuck, "next": "more"})
+    responses.get(url, json={"results": [], "next": None})
+
+    assert len(mock_webshare.list_proxies()) == 1
+    assert len(responses.calls) == 2

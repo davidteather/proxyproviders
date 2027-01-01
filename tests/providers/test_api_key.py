@@ -118,7 +118,8 @@ def test_next_page_gets_the_key_after_a_redirect_to_another_host():
         WEBSHARE_URL, status=302, headers={"Location": "https://other.example/"}
     )
     responses.get(WEBSHARE_URL, json={"results": [], "next": None})
-    responses.get("https://other.example/", json={"results": [], "next": "more"})
+    entry = {"id": "1", "username": "", "password": "", "proxy_address": "", "port": 1}
+    responses.get("https://other.example/", json={"results": [entry], "next": "more"})
 
     fetch_from_webshare("s3cret")
 
@@ -157,6 +158,43 @@ def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
 
     assert caught.value.status_code == 302
     assert len(responses.calls) == 31
+
+
+@both_vendors
+@responses.activate
+def test_malformed_redirect_from_another_host_is_a_fetch_error(
+    fetch, url, authorization
+):
+    other = "https://other.example"
+    responses.get(url, status=302, headers={"Location": f"{other}/"})
+    responses.get(f"{other}/", status=302, headers={"Location": f"{other}:port/"})
+
+    with pytest.raises(ProxyFetchException):
+        fetch("key")
+
+
+@both_vendors
+@pytest.mark.parametrize(
+    "proxy, error",
+    [
+        ("http://user:s3cret#@127.0.0.1:1", ProxyFetchException),
+        ("http://user:s3cret@127.0.0.1:99999", ProxyFetchException),
+        ("socks://user:s3cret@127.0.0.1:1", ValueError),
+        ("http://user\uff1as3cret@127.0.0.1:1", ValueError),
+    ],
+)
+def test_malformed_proxy_in_the_environment_is_not_repeated(
+    fetch, url, authorization, proxy, error, monkeypatch
+):
+    for name, value in {"https_proxy": proxy, "no_proxy": ""}.items():
+        monkeypatch.setenv(name, value)
+        monkeypatch.setenv(name.upper(), value)
+
+    with pytest.raises(error, match="malformed") as caught:
+        fetch("key")
+
+    assert "s3cret" not in "".join(traceback.format_exception(caught.value))
+    assert (caught.value.__cause__ or caught.value).__context__ is None
 
 
 @both_vendors
