@@ -1,354 +1,464 @@
-
-
 <!DOCTYPE html>
-<html class="writer-html5" lang="en" data-content_root="../../../">
+<html lang="en" data-accent-color="blue" data-content_root="../../../">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>proxyproviders.providers.brightdata &mdash; ProxyProviders 0.3.1 documentation</title>
-      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
-      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>proxyproviders.providers.brightdata - ProxyProviders</title><link rel="index" title="Index" href="../../../genindex.html" /><link rel="search" title="Search" href="../../../search.html" />
+      <link rel="canonical" href="https://davidteather.github.io/proxyproviders/_modules/proxyproviders/providers/brightdata.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/custom.css?v=14ede088" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://davidteather.github.io/proxyproviders/_modules/proxyproviders/providers/brightdata.html"/>
+  <meta property="og:title" content="proxyproviders.providers.brightdata"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../../index.html">
+      
+      
+      <strong>ProxyProviders</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../../../quickstart.html">Quick start</a></li><li class="link"><a href="../../../clients.html">HTTP clients</a></li><li class="link"><a href="../../../api.html">API reference</a></li><li class="link"><a href="../../../troubleshooting.html">Troubleshooting</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/davidteather/proxyproviders" aria-label="GitHub">
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12c0 5.303 3.438 9.8 8.205 11.385c.6.113.82-.258.82-.577c0-.285-.01-1.04-.015-2.04c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729c1.205.084 1.838 1.236 1.838 1.236c1.07 1.835 2.809 1.305 3.495.998c.108-.776.417-1.305.76-1.605c-2.665-.3-5.466-1.332-5.466-5.93c0-1.31.465-2.38 1.235-3.22c-.135-.303-.54-1.523.105-3.176c0 0 1.005-.322 3.3 1.23c.96-.267 1.98-.399 3-.405c1.02.006 2.04.138 3 .405c2.28-1.552 3.285-1.23 3.285-1.23c.645 1.653.24 2.873.12 3.176c.765.84 1.23 1.91 1.23 3.22c0 4.61-2.805 5.625-5.475 5.92c.42.36.81 1.096.81 2.22c0 1.606-.015 2.896-.015 3.286c0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+  </a>
+  <a href="https://go.dteather.com/discord?src=proxyproviders&placement=docs" aria-label="Discord">
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M20.317 4.37a19.8 19.8 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.3 18.3 0 0 0-5.487 0a13 13 0 0 0-.617-1.25a.08.08 0 0 0-.079-.037A19.7 19.7 0 0 0 3.677 4.37a.1.1 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.08.08 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.08.08 0 0 0 .084-.028a14 14 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13 13 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10 10 0 0 0 .372-.292a.07.07 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.07.07 0 0 1 .078.01q.181.149.373.292a.077.077 0 0 1-.006.127a12.3 12.3 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.08.08 0 0 0 .084.028a19.8 19.8 0 0 0 6.002-3.03a.08.08 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.03M8.02 15.33c-1.182 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418m7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418"/></svg>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><p class="caption" role="heading" aria-level="3"><span class="caption-text">Get started</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../install.html">Install</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../quickstart.html">Quick start</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../get-a-proxy.html">Get a proxy</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Guides</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../clients.html">Use with your HTTP client</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../proxy-list.html">Your own proxy list</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../rotation.html">Rotation and retries</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../failed-proxies.html">Failed proxies</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../choosing-a-proxy.html">Choosing a proxy</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../configuration.html">Configuration</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../socks.html">SOCKS proxies</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../in-your-package.html">Use it in your package</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../write-a-provider.html">Write a provider</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">API reference</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../api.html">Overview</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../proxyproviders.html">Providers</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../providers/webshare.html">Webshare</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../providers/brightdata.html">Bright Data</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../providers/proxy_monster.html">proxy.monster</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../providers/proxy_list.html">ProxyList</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../proxyprovider.html">ProxyProvider and ProxyConfig</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../models.html">Proxy and formats</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../session.html">Sessions and transports</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../algorithms.html">Algorithms</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../../exceptions.html">Errors</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/davidteather/proxyproviders"
+  data-type="github" data-user="davidteather" data-repo="proxyproviders">
+  <span class="w-8 flex items-center justify-around shrink-0 text-3xl">
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12c0 5.303 3.438 9.8 8.205 11.385c.6.113.82-.258.82-.577c0-.285-.01-1.04-.015-2.04c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729c1.205.084 1.838 1.236 1.838 1.236c1.07 1.835 2.809 1.305 3.495.998c.108-.776.417-1.305.76-1.605c-2.665-.3-5.466-1.332-5.466-5.93c0-1.31.465-2.38 1.235-3.22c-.135-.303-.54-1.523.105-3.176c0 0 1.005-.322 3.3 1.23c.96-.267 1.98-.399 3-.405c1.02.006 2.04.138 3 .405c2.28-1.552 3.285-1.23 3.285-1.23c.645 1.653.24 2.873.12 3.176c.765.84 1.23 1.91 1.23 3.22c0 4.61-2.805 5.625-5.475 5.92c.42.36.81 1.096.81 2.22c0 1.606-.015 2.896-.015 3.286c0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+  </span>
+  <span class="flex-grow px-2 break-all">
+    
+    
+      <span>proxyproviders</span>
+    
+    <span class="flex text-sm repo-stats-count">
+      <span class="flex items-center pr-3">
+        <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/></svg>
+        <strong class="js-repo-stars ml-1"></strong>
+      </span>
+      <span class="flex items-center">
+        <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><circle cx="12" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><path d="M18 9v2c0 .6-.4 1-1 1H7c-.6 0-1-.4-1-1V9m6 3v3"/></g></svg>
+        <strong class="js-repo-forks ml-1"></strong>
+      </span>
+    </span>
+  </span>
+</a><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../../index.html"><span itemprop="name">ProxyProviders</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">Module code</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">proxyproviders.providers.brightdata</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12"><article class="yue" role="main">
+          <h1>Source code for proxyproviders.providers.brightdata</h1><div class="highlight"><pre>
+<span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="kn">from</span><span class="w"> </span><span class="nn">..exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+</span><span data-line="7">    <span class="n">ProxyConversionException</span><span class="p">,</span>
+</span><span data-line="8">    <span class="n">ProxyFetchException</span><span class="p">,</span>
+</span><span data-line="9">    <span class="n">ProxyInvalidResponseException</span><span class="p">,</span>
+</span><span data-line="10"><span class="p">)</span>
+</span><span data-line="11"><span class="kn">from</span><span class="w"> </span><span class="nn">..models.proxy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proxy</span>
+</span><span data-line="12"><span class="kn">from</span><span class="w"> </span><span class="nn">..proxy_provider</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProxyConfig</span><span class="p">,</span> <span class="n">ProxyProvider</span>
+</span><span data-line="13">
+</span><span data-line="14">
+<div class="viewcode-block" id="BrightData">
+<a class="viewcode-back" href="../../../providers/brightdata.html#proxyproviders.providers.brightdata.BrightData">[docs]</a>
+</span><span data-line="15"><span class="k">class</span><span class="w"> </span><span class="nc">BrightData</span><span class="p">(</span><span class="n">ProxyProvider</span><span class="p">):</span>
+</span><span data-line="16"><span class="w">    </span><span class="sd">"""BrightData (formerly luminati) is a proxy provider that offers residential and datacenter proxies.</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="sd">    Create an account `here &lt;https://go.dteather.com/brightdata?src=proxyproviders&amp;placement=docstring&gt;`__ (affiliate link).</span>
+</span><span data-line="19">
+</span><span data-line="20"><span class="sd">    You can find your API key in the account settings `here &lt;https://brightdata.com/cp/setting/users&gt;`__ then create "add token" with scope "limit" (`BrightData article &lt;https://docs.brightdata.com/general/account/api-token&gt;`_ for more info)</span>
+</span><span data-line="21">
+</span><span data-line="22"><span class="sd">    The BrightData API documentation is `here &lt;https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open&gt;`__</span>
+</span><span data-line="23">
+</span><span data-line="24"><span class="sd">    :param api_key: Your BrightData API key</span>
+</span><span data-line="25"><span class="sd">    :param zone: The zone ID/name to fetch proxies for (you can get this from the BrightData dashboard)</span>
+</span><span data-line="26"><span class="sd">    :param username_suffix: Optional suffix to append to the username `more info &lt;https://docs.brightdata.com/proxy-networks/config-options&gt;`_ allows you to target region, city, etc. (requires use_super_proxy=True)</span>
+</span><span data-line="27"><span class="sd">    :param use_super_proxy: Optional flag to use super proxy instead of targeting specific IPs, this is enabled by default. If you want to target specific IPs or have consistent IPs for a session, set this to False.</span>
+</span><span data-line="28"><span class="sd">    :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.</span>
+</span><span data-line="29">
+</span><span data-line="30"><span class="sd">    Example:</span>
+</span><span data-line="31">
+</span><span data-line="32"><span class="sd">    .. code-block:: python</span>
+</span><span data-line="33">
+</span><span data-line="34"><span class="sd">        from proxyproviders import BrightData</span>
+</span><span data-line="35">
+</span><span data-line="36"><span class="sd">        # Initialize the BrightData API client with an API key and a zone</span>
+</span><span data-line="37"><span class="sd">        proxy_provider = BrightData(api_key="your-api-key", zone="my_zone")</span>
+</span><span data-line="38">
+</span><span data-line="39"><span class="sd">        # Fetch proxies</span>
+</span><span data-line="40"><span class="sd">        proxies = proxy_provider.list_proxies() # returns one proxy for super proxy by default</span>
+</span><span data-line="41">
+</span><span data-line="42"><span class="sd">        # If you want to manage specific IPs</span>
+</span><span data-line="43"><span class="sd">        proxy_provider = BrightData(api_key="your-api-key", zone="my_zone", use_super_proxy=False)</span>
+</span><span data-line="44"><span class="sd">        proxies = proxy_provider.list_proxies() # returns multiple proxies for each IP in the zone (potentially thousands)</span>
+</span><span data-line="45"><span class="sd">    """</span>
+</span><span data-line="46">
+</span><span data-line="47">    <span class="n">_BASE_URL</span> <span class="o">=</span> <span class="s2">"https://api.brightdata.com"</span>
+</span><span data-line="48">    <span class="n">_SUPER_PROXY_ADDRESS</span> <span class="o">=</span> <span class="s2">"brd.superproxy.io"</span>
+</span><span data-line="49">    <span class="n">_SUPER_PROXY_PORT</span> <span class="o">=</span> <span class="mi">33335</span>
+</span><span data-line="50">    <span class="n">_PROTOCOLS</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">]</span>  <span class="c1"># BrightData supports both HTTP and HTTPS</span>
+</span><span data-line="51">
+</span><span data-line="52">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="53">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="54">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="55">        <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="56">        <span class="n">username_suffix</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="57">        <span class="n">use_super_proxy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
+</span><span data-line="58">        <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="59">    <span class="p">):</span>
+</span><span data-line="60">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+</span><span data-line="61">        <span class="bp">self</span><span class="o">.</span><span class="n">api_key</span> <span class="o">=</span> <span class="n">api_key</span>
+</span><span data-line="62">        <span class="bp">self</span><span class="o">.</span><span class="n">zone</span> <span class="o">=</span> <span class="n">zone</span>
+</span><span data-line="63">        <span class="bp">self</span><span class="o">.</span><span class="n">username_suffix</span> <span class="o">=</span> <span class="n">username_suffix</span>
+</span><span data-line="64">        <span class="bp">self</span><span class="o">.</span><span class="n">use_super_proxy</span> <span class="o">=</span> <span class="n">use_super_proxy</span>
+</span><span data-line="65">
+</span><span data-line="66">    <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_proxies</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]:</span>
+</span><span data-line="67">        <span class="n">username</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_zone_username</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">)</span>
+</span><span data-line="68">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">username_suffix</span><span class="p">:</span>
+</span><span data-line="69">            <span class="n">username</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">username_suffix</span>
+</span><span data-line="70">
+</span><span data-line="71">        <span class="n">passwords</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_zone_passwords</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">)</span>
+</span><span data-line="72">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="73">            <span class="n">password</span> <span class="o">=</span> <span class="n">passwords</span><span class="p">[</span><span class="s2">"passwords"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="74">        <span class="k">except</span> <span class="p">(</span><span class="ne">IndexError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="75">            <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"no password for the zone"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span data-line="76">
+</span><span data-line="77">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_super_proxy</span><span class="p">:</span>
+</span><span data-line="78">            <span class="c1"># Let the super proxy handle the IP rotation</span>
+</span><span data-line="79">            <span class="k">return</span> <span class="p">[</span>
+</span><span data-line="80">                <span class="n">Proxy</span><span class="p">(</span>
+</span><span data-line="81">                    <span class="nb">id</span><span class="o">=</span><span class="s2">"super"</span><span class="p">,</span>
+</span><span data-line="82">                    <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span>
+</span><span data-line="83">                    <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+</span><span data-line="84">                    <span class="n">proxy_address</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_ADDRESS</span><span class="p">,</span>
+</span><span data-line="85">                    <span class="n">port</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_PORT</span><span class="p">,</span>
+</span><span data-line="86">                    <span class="n">protocols</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_PROTOCOLS</span><span class="p">),</span>
+</span><span data-line="87">                <span class="p">)</span>
+</span><span data-line="88">            <span class="p">]</span>
+</span><span data-line="89">
+</span><span data-line="90">        <span class="n">proxies</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="91">
+</span><span data-line="92">        <span class="c1"># Fetch all IPs in the zone, and create a proxy for each</span>
+</span><span data-line="93">        <span class="c1"># Brightdata doesn't let us target directly so we tell the superproxy what to do</span>
+</span><span data-line="94">        <span class="n">ips</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">list_all_ips_in_zone</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">)</span>
+</span><span data-line="95">
+</span><span data-line="96">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="97">            <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">ips</span><span class="p">:</span>
+</span><span data-line="98">                <span class="n">ip_targeted_username</span> <span class="o">=</span> <span class="n">username</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"-ip-</span><span class="si">{</span><span class="n">ip</span><span class="p">[</span><span class="s1">'ip'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="99">
+</span><span data-line="100">                <span class="n">proxies</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+</span><span data-line="101">                    <span class="n">Proxy</span><span class="p">(</span>
+</span><span data-line="102">                        <span class="nb">id</span><span class="o">=</span><span class="n">ip</span><span class="p">[</span><span class="s2">"ip"</span><span class="p">],</span>
+</span><span data-line="103">                        <span class="n">username</span><span class="o">=</span><span class="n">ip_targeted_username</span><span class="p">,</span>
+</span><span data-line="104">                        <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
+</span><span data-line="105">                        <span class="n">proxy_address</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_ADDRESS</span><span class="p">,</span>
+</span><span data-line="106">                        <span class="n">port</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_PORT</span><span class="p">,</span>
+</span><span data-line="107">                        <span class="n">country_code</span><span class="o">=</span><span class="n">ip</span><span class="p">[</span><span class="s2">"country"</span><span class="p">],</span>
+</span><span data-line="108">                        <span class="n">protocols</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_PROTOCOLS</span><span class="p">),</span>
+</span><span data-line="109">                    <span class="p">)</span>
+</span><span data-line="110">                <span class="p">)</span>
+</span><span data-line="111">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="112">            <span class="k">raise</span> <span class="n">ProxyConversionException</span><span class="p">(</span>
+</span><span data-line="113">                <span class="sa">f</span><span class="s2">"Failed to convert proxy data: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="114">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span data-line="115">
+</span><span data-line="116">        <span class="k">return</span> <span class="n">proxies</span>
+</span><span data-line="117">
+<div class="viewcode-block" id="BrightData.get_active_zones">
+<a class="viewcode-back" href="../../../providers/brightdata.html#proxyproviders.providers.brightdata.BrightData.get_active_zones">[docs]</a>
+</span><span data-line="118">    <span class="k">def</span><span class="w"> </span><span class="nf">get_active_zones</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="119"><span class="w">        </span><span class="sd">"""Fetches active zones from BrightData API.</span>
+</span><span data-line="120">
+</span><span data-line="121"><span class="sd">        Response:</span>
+</span><span data-line="122">
+</span><span data-line="123"><span class="sd">        .. code-block:: json</span>
+</span><span data-line="124">
+</span><span data-line="125"><span class="sd">            [</span>
+</span><span data-line="126"><span class="sd">                {</span>
+</span><span data-line="127"><span class="sd">                    "name": "zone1",</span>
+</span><span data-line="128"><span class="sd">                    "type": "dc",</span>
+</span><span data-line="129"><span class="sd">                }</span>
+</span><span data-line="130"><span class="sd">            ]</span>
+</span><span data-line="131">
+</span><span data-line="132"><span class="sd">        """</span>
+</span><span data-line="133">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span><span class="s2">"/zone/get_active_zones"</span><span class="p">,</span> <span class="s2">"GET"</span><span class="p">)</span></div>
 
+</span><span data-line="134">
+<div class="viewcode-block" id="BrightData.get_zone_username">
+<a class="viewcode-back" href="../../../providers/brightdata.html#proxyproviders.providers.brightdata.BrightData.get_zone_username">[docs]</a>
+</span><span data-line="135">    <span class="k">def</span><span class="w"> </span><span class="nf">get_zone_username</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="136"><span class="w">        </span><span class="sd">"""Fetches zone username for the given zone ID from BrightData API.</span>
+</span><span data-line="137">
+</span><span data-line="138"><span class="sd">        Note: this isn't directly an API endpoint, I'm sort of reconstructing some things here and it seems to behave a little weird.</span>
+</span><span data-line="139">
+</span><span data-line="140"><span class="sd">        :param zone: The zone ID to fetch username for</span>
+</span><span data-line="141"><span class="sd">        """</span>
+</span><span data-line="142">
+</span><span data-line="143">        <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span><span class="s2">"/status"</span><span class="p">,</span> <span class="s2">"GET"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"zone"</span><span class="p">:</span> <span class="n">zone</span><span class="p">})</span>
+</span><span data-line="144">
+</span><span data-line="145">        <span class="n">customer</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"customer"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+</span><span data-line="146">        <span class="k">if</span> <span class="ow">not</span> <span class="n">customer</span><span class="p">:</span>
+</span><span data-line="147">            <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"Failed to fetch customer data"</span><span class="p">)</span>
+</span><span data-line="148">
+</span><span data-line="149">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"brd-customer-</span><span class="si">{</span><span class="n">customer</span><span class="si">}</span><span class="s2">-zone-</span><span class="si">{</span><span class="n">zone</span><span class="si">}</span><span class="s2">"</span></div>
+
+</span><span data-line="150">
+<div class="viewcode-block" id="BrightData.get_zone_passwords">
+<a class="viewcode-back" href="../../../providers/brightdata.html#proxyproviders.providers.brightdata.BrightData.get_zone_passwords">[docs]</a>
+</span><span data-line="151">    <span class="k">def</span><span class="w"> </span><span class="nf">get_zone_passwords</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="152"><span class="w">        </span><span class="sd">"""Fetches zone passwords from BrightData API.</span>
+</span><span data-line="153">
+</span><span data-line="154"><span class="sd">        :param zone: The zone ID to fetch passwords for</span>
+</span><span data-line="155">
+</span><span data-line="156"><span class="sd">        Response:</span>
+</span><span data-line="157">
+</span><span data-line="158">
+</span><span data-line="159"><span class="sd">        .. code-block:: json</span>
+</span><span data-line="160">
+</span><span data-line="161"><span class="sd">            {</span>
+</span><span data-line="162"><span class="sd">                "passwords": [</span>
+</span><span data-line="163"><span class="sd">                    "password1",</span>
+</span><span data-line="164"><span class="sd">                    "password2",</span>
+</span><span data-line="165"><span class="sd">                ]</span>
+</span><span data-line="166"><span class="sd">            }</span>
+</span><span data-line="167">
+</span><span data-line="168"><span class="sd">        """</span>
+</span><span data-line="169">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span><span class="s2">"/zone/passwords"</span><span class="p">,</span> <span class="s2">"GET"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"zone"</span><span class="p">:</span> <span class="n">zone</span><span class="p">})</span></div>
+
+</span><span data-line="170">
+<div class="viewcode-block" id="BrightData.list_all_ips_in_zone">
+<a class="viewcode-back" href="../../../providers/brightdata.html#proxyproviders.providers.brightdata.BrightData.list_all_ips_in_zone">[docs]</a>
+</span><span data-line="171">    <span class="k">def</span><span class="w"> </span><span class="nf">list_all_ips_in_zone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">country</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="172"><span class="w">        </span><span class="sd">"""Fetches all IPs in a zone from BrightData API.</span>
+</span><span data-line="173">
+</span><span data-line="174"><span class="sd">        :param zone: The zone ID to fetch IPs for</span>
+</span><span data-line="175"><span class="sd">        :param country: Optional 2-letter country code to filter IPs by</span>
+</span><span data-line="176">
+</span><span data-line="177"><span class="sd">        Response:</span>
+</span><span data-line="178">
+</span><span data-line="179">
+</span><span data-line="180"><span class="sd">        .. code-block:: json</span>
+</span><span data-line="181">
+</span><span data-line="182"><span class="sd">            [</span>
+</span><span data-line="183"><span class="sd">                {</span>
+</span><span data-line="184"><span class="sd">                    "ip": "192.168.1.1",</span>
+</span><span data-line="185"><span class="sd">                    "country": "US",</span>
+</span><span data-line="186"><span class="sd">                }</span>
+</span><span data-line="187"><span class="sd">            ]</span>
+</span><span data-line="188">
+</span><span data-line="189"><span class="sd">        """</span>
+</span><span data-line="190">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span>
+</span><span data-line="191">            <span class="s2">"/zone/route_ips"</span><span class="p">,</span>
+</span><span data-line="192">            <span class="s2">"GET"</span><span class="p">,</span>
+</span><span data-line="193">            <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"zone"</span><span class="p">:</span> <span class="n">zone</span><span class="p">,</span> <span class="s2">"list_countries"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"country"</span><span class="p">:</span> <span class="n">country</span><span class="p">},</span>
+</span><span data-line="194">        <span class="p">)</span></div>
+
+</span><span data-line="195">
+</span><span data-line="196">    <span class="k">def</span><span class="w"> </span><span class="nf">_make_request</span><span class="p">(</span>
+</span><span data-line="197">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="198">        <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="199">        <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="200">        <span class="n">params</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="201">        <span class="n">json</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="202">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="203"><span class="w">        </span><span class="sd">"""Makes a request to the BrightData API.</span>
+</span><span data-line="204">
+</span><span data-line="205"><span class="sd">        :param path: The path to the endpoint</span>
+</span><span data-line="206"><span class="sd">        :param method: The HTTP method to use</span>
+</span><span data-line="207"><span class="sd">        :param params: Optional parameters to include in the request</span>
+</span><span data-line="208"><span class="sd">        :param json: Optional JSON data to include in the request</span>
+</span><span data-line="209"><span class="sd">        """</span>
+</span><span data-line="210">
+</span><span data-line="211">        <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_BASE_URL</span><span class="si">}{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="212">        <span class="n">authorization</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="213">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="214">            <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_with_api_key</span><span class="p">(</span>
+</span><span data-line="215">                <span class="n">partial</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">request</span><span class="p">,</span> <span class="n">method</span><span class="p">),</span>
+</span><span data-line="216">                <span class="n">url</span><span class="p">,</span>
+</span><span data-line="217">                <span class="n">authorization</span><span class="p">,</span>
+</span><span data-line="218">                <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+</span><span data-line="219">                <span class="n">json</span><span class="o">=</span><span class="n">json</span><span class="p">,</span>
+</span><span data-line="220">            <span class="p">)</span>
+</span><span data-line="221">        <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">RequestException</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="222">            <span class="k">raise</span> <span class="n">ProxyFetchException</span><span class="p">(</span>
+</span><span data-line="223">                <span class="sa">f</span><span class="s2">"Failed to fetch from BrightData: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="224">                <span class="n">status_code</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span>
+</span><span data-line="225">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span data-line="226">
+</span><span data-line="227">        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
+</span><span data-line="228">            <span class="n">key</span> <span class="o">=</span> <span class="n">authorization</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"Bearer "</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+</span><span data-line="229">            <span class="n">text</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"&lt;api_key&gt;"</span><span class="p">)</span> <span class="k">if</span> <span class="n">key</span> <span class="k">else</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
+</span><span data-line="230">            <span class="k">raise</span> <span class="n">ProxyFetchException</span><span class="p">(</span>
+</span><span data-line="231">                <span class="sa">f</span><span class="s2">"Failed to fetch from BrightData, got status code </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">, text: </span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="232">                <span class="n">status_code</span><span class="o">=</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span>
+</span><span data-line="233">            <span class="p">)</span>
+</span><span data-line="234">
+</span><span data-line="235">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="236">            <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+</span><span data-line="237">        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="238">            <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span>
+</span><span data-line="239">                <span class="sa">f</span><span class="s2">"Failed to parse response: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="240">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span></div>
+
+</span></pre></div>
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2025, <a href="https://dteather.com">David Teather</a></p>
   
-    <link rel="canonical" href="https://davidteather.github.io/proxyproviders/_modules/proxyproviders/providers/brightdata.html" />
-      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
-      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      <div class="sy-foot-socials">
+  <a href="https://github.com/davidteather/proxyproviders" aria-label="GitHub">
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .297c-6.63 0-12 5.373-12 12c0 5.303 3.438 9.8 8.205 11.385c.6.113.82-.258.82-.577c0-.285-.01-1.04-.015-2.04c-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729c1.205.084 1.838 1.236 1.838 1.236c1.07 1.835 2.809 1.305 3.495.998c.108-.776.417-1.305.76-1.605c-2.665-.3-5.466-1.332-5.466-5.93c0-1.31.465-2.38 1.235-3.22c-.135-.303-.54-1.523.105-3.176c0 0 1.005-.322 3.3 1.23c.96-.267 1.98-.399 3-.405c1.02.006 2.04.138 3 .405c2.28-1.552 3.285-1.23 3.285-1.23c.645 1.653.24 2.873.12 3.176c.765.84 1.23 1.91 1.23 3.22c0 4.61-2.805 5.625-5.475 5.92c.42.36.81 1.096.81 2.22c0 1.606-.015 2.896-.015 3.286c0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+  </a>
+  <a href="https://go.dteather.com/discord?src=proxyproviders&placement=docs" aria-label="Discord">
+    <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 24 24"><path fill="currentColor" d="M20.317 4.37a19.8 19.8 0 0 0-4.885-1.515a.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.3 18.3 0 0 0-5.487 0a13 13 0 0 0-.617-1.25a.08.08 0 0 0-.079-.037A19.7 19.7 0 0 0 3.677 4.37a.1.1 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.08.08 0 0 0 .031.057a19.9 19.9 0 0 0 5.993 3.03a.08.08 0 0 0 .084-.028a14 14 0 0 0 1.226-1.994a.076.076 0 0 0-.041-.106a13 13 0 0 1-1.872-.892a.077.077 0 0 1-.008-.128a10 10 0 0 0 .372-.292a.07.07 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.07.07 0 0 1 .078.01q.181.149.373.292a.077.077 0 0 1-.006.127a12.3 12.3 0 0 1-1.873.892a.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.08.08 0 0 0 .084.028a19.8 19.8 0 0 0 6.002-3.03a.08.08 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.06.06 0 0 0-.031-.03M8.02 15.33c-1.182 0-2.157-1.085-2.157-2.419c0-1.333.956-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.956 2.418-2.157 2.418m7.975 0c-1.183 0-2.157-1.085-2.157-2.419c0-1.333.955-2.419 2.157-2.419c1.21 0 2.176 1.096 2.157 2.42c0 1.333-.946 2.418-2.157 2.418"/></svg>
+  </a></div>
+    </div>
+  </div>
+</footer>
       <script src="../../../_static/documentation_options.js?v=4621528c"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
-    <script src="../../../_static/js/theme.js"></script>
-    <link rel="index" title="Index" href="../../../genindex.html" />
-    <link rel="search" title="Search" href="../../../search.html" /> 
-</head>
-
-<body class="wy-body-for-nav"> 
-  <div class="wy-grid-for-nav">
-    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
-      <div class="wy-side-scroll">
-        <div class="wy-side-nav-search" >
-
-          
-          
-          <a href="../../../index.html" class="icon icon-home">
-            ProxyProviders
-          </a>
-<div role="search">
-  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
-    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
-    <input type="hidden" name="check_keywords" value="yes" />
-    <input type="hidden" name="area" value="default" />
-  </form>
-</div>
-        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
-              <!-- Local TOC -->
-              <div class="local-toc"></div>
-        </div>
-      </div>
-    </nav>
-
-    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
-          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
-          <a href="../../../index.html">ProxyProviders</a>
-      </nav>
-
-      <div class="wy-nav-content">
-        <div class="rst-content">
-          <div role="navigation" aria-label="Page navigation">
-  <ul class="wy-breadcrumbs">
-      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
-          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
-      <li class="breadcrumb-item active">proxyproviders.providers.brightdata</li>
-      <li class="wy-breadcrumbs-aside">
-      </li>
-  </ul>
-  <hr/>
-</div>
-          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
-           <div itemprop="articleBody">
-             
-  <h1>Source code for proxyproviders.providers.brightdata</h1><div class="highlight"><pre>
-<span></span><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
-
-<span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
-
-<span class="kn">from</span><span class="w"> </span><span class="nn">..exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-    <span class="n">ProxyConversionException</span><span class="p">,</span>
-    <span class="n">ProxyFetchException</span><span class="p">,</span>
-    <span class="n">ProxyInvalidResponseException</span><span class="p">,</span>
-<span class="p">)</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..models.proxy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proxy</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">..proxy_provider</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProxyConfig</span><span class="p">,</span> <span class="n">ProxyProvider</span>
-
-
-<div class="viewcode-block" id="BrightData">
-<a class="viewcode-back" href="../../../proxyproviders.html#proxyproviders.providers.brightdata.BrightData">[docs]</a>
-<span class="k">class</span><span class="w"> </span><span class="nc">BrightData</span><span class="p">(</span><span class="n">ProxyProvider</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">"""BrightData (formerly luminati) is a proxy provider that offers residential and datacenter proxies.</span>
-
-<span class="sd">    Create an account `here &lt;https://go.dteather.com/brightdata?src=proxyproviders&amp;placement=docstring&gt;`_ (affiliate link).</span>
-
-<span class="sd">    You can find your API key in the account settings `here &lt;https://brightdata.com/cp/setting/users&gt;`_ then create "add token" with scope "limit" (`BrightData article &lt;https://docs.brightdata.com/general/account/api-token&gt;`_ for more info)</span>
-
-<span class="sd">    The BrightData API documentation is `here &lt;https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open&gt;`_</span>
-
-<span class="sd">    :param api_key: Your BrightData API key</span>
-<span class="sd">    :param zone: The zone ID/name to fetch proxies for (you can get this from the BrightData dashboard)</span>
-<span class="sd">    :param username_suffix: Optional suffix to append to the username `more info &lt;https://docs.brightdata.com/proxy-networks/config-options&gt;`_ allows you to target region, city, etc. (requires use_super_proxy=True)</span>
-<span class="sd">    :param use_super_proxy: Optional flag to use super proxy instead of targeting specific IPs, this is enabled by default. If you want to target specific IPs or have consistent IPs for a session, set this to False.</span>
-<span class="sd">    :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.</span>
-
-<span class="sd">    Example:</span>
-
-<span class="sd">    .. code-block:: python</span>
-
-<span class="sd">        from proxyproviders import BrightData</span>
-
-<span class="sd">        # Initialize the BrightData API client with an API key and a zone</span>
-<span class="sd">        proxy_provider = BrightData(api_key="your-api-key", zone="my_zone")</span>
-
-<span class="sd">        # Fetch proxies</span>
-<span class="sd">        proxies = proxy_provider.list_proxies() # returns one proxy for super proxy by default</span>
-
-<span class="sd">        # If you want to manage specific IPs</span>
-<span class="sd">        proxy_provider = BrightData(api_key="your-api-key", zone="my_zone", use_super_proxy=False)</span>
-<span class="sd">        proxies = proxy_provider.list_proxies() # returns multiple proxies for each IP in the zone (potentially thousands)</span>
-<span class="sd">    """</span>
-
-    <span class="n">_BASE_URL</span> <span class="o">=</span> <span class="s2">"https://api.brightdata.com"</span>
-    <span class="n">_SUPER_PROXY_ADDRESS</span> <span class="o">=</span> <span class="s2">"brd.superproxy.io"</span>
-    <span class="n">_SUPER_PROXY_PORT</span> <span class="o">=</span> <span class="mi">33335</span>
-    <span class="n">_PROTOCOLS</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">]</span>  <span class="c1"># BrightData supports both HTTP and HTTPS</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">username_suffix</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">use_super_proxy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span>
-        <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">):</span>
-        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">api_key</span> <span class="o">=</span> <span class="n">api_key</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">zone</span> <span class="o">=</span> <span class="n">zone</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">username_suffix</span> <span class="o">=</span> <span class="n">username_suffix</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">use_super_proxy</span> <span class="o">=</span> <span class="n">use_super_proxy</span>
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_proxies</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]:</span>
-        <span class="n">username</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_zone_username</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">)</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">username_suffix</span><span class="p">:</span>
-            <span class="n">username</span> <span class="o">+=</span> <span class="bp">self</span><span class="o">.</span><span class="n">username_suffix</span>
-
-        <span class="n">passwords</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">get_zone_passwords</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">)</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">password</span> <span class="o">=</span> <span class="n">passwords</span><span class="p">[</span><span class="s2">"passwords"</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
-        <span class="k">except</span> <span class="p">(</span><span class="ne">IndexError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"no password for the zone"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">use_super_proxy</span><span class="p">:</span>
-            <span class="c1"># Let the super proxy handle the IP rotation</span>
-            <span class="k">return</span> <span class="p">[</span>
-                <span class="n">Proxy</span><span class="p">(</span>
-                    <span class="nb">id</span><span class="o">=</span><span class="s2">"super"</span><span class="p">,</span>
-                    <span class="n">username</span><span class="o">=</span><span class="n">username</span><span class="p">,</span>
-                    <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
-                    <span class="n">proxy_address</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_ADDRESS</span><span class="p">,</span>
-                    <span class="n">port</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_PORT</span><span class="p">,</span>
-                    <span class="n">protocols</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_PROTOCOLS</span><span class="p">),</span>
-                <span class="p">)</span>
-            <span class="p">]</span>
-
-        <span class="n">proxies</span> <span class="o">=</span> <span class="p">[]</span>
-
-        <span class="c1"># Fetch all IPs in the zone, and create a proxy for each</span>
-        <span class="c1"># Brightdata doesn't let us target directly so we tell the superproxy what to do</span>
-        <span class="n">ips</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">list_all_ips_in_zone</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">zone</span><span class="p">)</span>
-
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">for</span> <span class="n">ip</span> <span class="ow">in</span> <span class="n">ips</span><span class="p">:</span>
-                <span class="n">ip_targeted_username</span> <span class="o">=</span> <span class="n">username</span> <span class="o">+</span> <span class="sa">f</span><span class="s2">"-ip-</span><span class="si">{</span><span class="n">ip</span><span class="p">[</span><span class="s1">'ip'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-
-                <span class="n">proxies</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
-                    <span class="n">Proxy</span><span class="p">(</span>
-                        <span class="nb">id</span><span class="o">=</span><span class="n">ip</span><span class="p">[</span><span class="s2">"ip"</span><span class="p">],</span>
-                        <span class="n">username</span><span class="o">=</span><span class="n">ip_targeted_username</span><span class="p">,</span>
-                        <span class="n">password</span><span class="o">=</span><span class="n">password</span><span class="p">,</span>
-                        <span class="n">proxy_address</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_ADDRESS</span><span class="p">,</span>
-                        <span class="n">port</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_SUPER_PROXY_PORT</span><span class="p">,</span>
-                        <span class="n">country_code</span><span class="o">=</span><span class="n">ip</span><span class="p">[</span><span class="s2">"country"</span><span class="p">],</span>
-                        <span class="n">protocols</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_PROTOCOLS</span><span class="p">),</span>
-                    <span class="p">)</span>
-                <span class="p">)</span>
-        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProxyConversionException</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Failed to convert proxy data: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-
-        <span class="k">return</span> <span class="n">proxies</span>
-
-<div class="viewcode-block" id="BrightData.get_active_zones">
-<a class="viewcode-back" href="../../../proxyproviders.html#proxyproviders.providers.brightdata.BrightData.get_active_zones">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_active_zones</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Fetches active zones from BrightData API.</span>
-
-<span class="sd">        Response:</span>
-
-<span class="sd">        .. code-block:: json</span>
-
-<span class="sd">            [</span>
-<span class="sd">                {</span>
-<span class="sd">                    "name": "zone1",</span>
-<span class="sd">                    "type": "dc",</span>
-<span class="sd">                }</span>
-<span class="sd">            ]</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span><span class="s2">"/zone/get_active_zones"</span><span class="p">,</span> <span class="s2">"GET"</span><span class="p">)</span></div>
-
-
-<div class="viewcode-block" id="BrightData.get_zone_username">
-<a class="viewcode-back" href="../../../proxyproviders.html#proxyproviders.providers.brightdata.BrightData.get_zone_username">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_zone_username</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Fetches zone username for the given zone ID from BrightData API.</span>
-
-<span class="sd">        Note: this isn't directly an API endpoint, I'm sort of reconstructing some things here and it seems to behave a little weird.</span>
-
-<span class="sd">        :param zone: The zone ID to fetch username for</span>
-<span class="sd">        """</span>
-
-        <span class="n">data</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span><span class="s2">"/status"</span><span class="p">,</span> <span class="s2">"GET"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"zone"</span><span class="p">:</span> <span class="n">zone</span><span class="p">})</span>
-
-        <span class="n">customer</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"customer"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">customer</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"Failed to fetch customer data"</span><span class="p">)</span>
-
-        <span class="k">return</span> <span class="sa">f</span><span class="s2">"brd-customer-</span><span class="si">{</span><span class="n">customer</span><span class="si">}</span><span class="s2">-zone-</span><span class="si">{</span><span class="n">zone</span><span class="si">}</span><span class="s2">"</span></div>
-
-
-<div class="viewcode-block" id="BrightData.get_zone_passwords">
-<a class="viewcode-back" href="../../../proxyproviders.html#proxyproviders.providers.brightdata.BrightData.get_zone_passwords">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">get_zone_passwords</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Fetches zone passwords from BrightData API.</span>
-
-<span class="sd">        :param zone: The zone ID to fetch passwords for</span>
-
-<span class="sd">        Response:</span>
-
-
-<span class="sd">        .. code-block:: json</span>
-
-<span class="sd">            {</span>
-<span class="sd">                "passwords": [</span>
-<span class="sd">                    "password1",</span>
-<span class="sd">                    "password2",</span>
-<span class="sd">                ]</span>
-<span class="sd">            }</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span><span class="s2">"/zone/passwords"</span><span class="p">,</span> <span class="s2">"GET"</span><span class="p">,</span> <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"zone"</span><span class="p">:</span> <span class="n">zone</span><span class="p">})</span></div>
-
-
-<div class="viewcode-block" id="BrightData.list_all_ips_in_zone">
-<a class="viewcode-back" href="../../../proxyproviders.html#proxyproviders.providers.brightdata.BrightData.list_all_ips_in_zone">[docs]</a>
-    <span class="k">def</span><span class="w"> </span><span class="nf">list_all_ips_in_zone</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">zone</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">country</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Fetches all IPs in a zone from BrightData API.</span>
-
-<span class="sd">        :param zone: The zone ID to fetch IPs for</span>
-<span class="sd">        :param country: Optional 2-letter country code to filter IPs by</span>
-
-<span class="sd">        Response:</span>
-
-
-<span class="sd">        .. code-block:: json</span>
-
-<span class="sd">            [</span>
-<span class="sd">                {</span>
-<span class="sd">                    "ip": "192.168.1.1",</span>
-<span class="sd">                    "country": "US",</span>
-<span class="sd">                }</span>
-<span class="sd">            ]</span>
-
-<span class="sd">        """</span>
-        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_make_request</span><span class="p">(</span>
-            <span class="s2">"/zone/route_ips"</span><span class="p">,</span>
-            <span class="s2">"GET"</span><span class="p">,</span>
-            <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">"zone"</span><span class="p">:</span> <span class="n">zone</span><span class="p">,</span> <span class="s2">"list_countries"</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s2">"country"</span><span class="p">:</span> <span class="n">country</span><span class="p">},</span>
-        <span class="p">)</span></div>
-
-
-    <span class="k">def</span><span class="w"> </span><span class="nf">_make_request</span><span class="p">(</span>
-        <span class="bp">self</span><span class="p">,</span>
-        <span class="n">path</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">method</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-        <span class="n">params</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-        <span class="n">json</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Makes a request to the BrightData API.</span>
-
-<span class="sd">        :param path: The path to the endpoint</span>
-<span class="sd">        :param method: The HTTP method to use</span>
-<span class="sd">        :param params: Optional parameters to include in the request</span>
-<span class="sd">        :param json: Optional JSON data to include in the request</span>
-<span class="sd">        """</span>
-
-        <span class="n">url</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_BASE_URL</span><span class="si">}{</span><span class="n">path</span><span class="si">}</span><span class="s2">"</span>
-        <span class="n">authorization</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"Bearer </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span>
-        <span class="k">try</span><span class="p">:</span>
-            <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_with_api_key</span><span class="p">(</span>
-                <span class="n">partial</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">request</span><span class="p">,</span> <span class="n">method</span><span class="p">),</span>
-                <span class="n">url</span><span class="p">,</span>
-                <span class="n">authorization</span><span class="p">,</span>
-                <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
-                <span class="n">json</span><span class="o">=</span><span class="n">json</span><span class="p">,</span>
-            <span class="p">)</span>
-        <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">RequestException</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProxyFetchException</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Failed to fetch from BrightData: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="n">status_code</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span>
-            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-
-        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="o">!=</span> <span class="mi">200</span><span class="p">:</span>
-            <span class="n">key</span> <span class="o">=</span> <span class="n">authorization</span><span class="p">[</span><span class="nb">len</span><span class="p">(</span><span class="s2">"Bearer "</span><span class="p">)</span> <span class="p">:]</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-            <span class="n">text</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="s2">"&lt;api_key&gt;"</span><span class="p">)</span> <span class="k">if</span> <span class="n">key</span> <span class="k">else</span> <span class="n">response</span><span class="o">.</span><span class="n">text</span>
-            <span class="k">raise</span> <span class="n">ProxyFetchException</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Failed to fetch from BrightData, got status code </span><span class="si">{</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="si">}</span><span class="s2">, text: </span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="n">status_code</span><span class="o">=</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span>
-            <span class="p">)</span>
-
-        <span class="k">try</span><span class="p">:</span>
-            <span class="k">return</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
-        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-            <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span>
-                <span class="sa">f</span><span class="s2">"Failed to parse response: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span></div>
-
-</pre></div>
-
-           </div>
-          </div>
-          <footer>
-
-  <hr/>
-
-  <div role="contentinfo">
-    <p>&#169; Copyright 2025, David Teather.</p>
-  </div>
-
-  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
-    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
-    provided by <a href="https://readthedocs.org">Read the Docs</a>.
-   
-
-</footer>
-        </div>
-      </div>
-    </section>
-  </div>
-  <script>
-      jQuery(function () {
-          SphinxRtdTheme.Navigation.enable(true);
-      });
-  </script> 
-
-</body>
+      <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../../_static/copybutton.js?v=f281be69"></script>
+      <script src="../../../_static/shibuya.js?v=50760d75"></script>
+      <script src="../../../_static/legacy-anchors.js?v=1bdd7040"></script>
+      <script src="../../../_static/a11y.js?v=0025323e"></script></body>
 </html>
