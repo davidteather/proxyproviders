@@ -1,7 +1,13 @@
+import json
+
 import pytest
 import responses
 
-from proxyproviders.exceptions import ProxyFetchException, ProxyInvalidResponseException
+from proxyproviders.exceptions import (
+    ProxyConversionException,
+    ProxyFetchException,
+    ProxyInvalidResponseException,
+)
 
 
 @responses.activate
@@ -213,3 +219,73 @@ def test_connection_errors_are_wrapped():
     ):
         with pytest.raises(ProxyFetchException, match="timed out"):
             BrightData(api_key="key", zone="zone").get_active_zones()
+
+
+def mock_zone(passwords, ips=None):
+    base = "https://api.brightdata.com"
+    responses.get(f"{base}/status", json={"customer": "customer123"})
+    responses.get(f"{base}/zone/passwords", body=json.dumps(passwords))
+    responses.get(f"{base}/zone/route_ips", body=json.dumps(ips))
+
+
+@pytest.mark.parametrize("use_super_proxy", [True, False])
+@pytest.mark.parametrize(
+    "passwords", [{}, {"passwords": []}, {"passwords": None}, ["s3cret"], None]
+)
+@responses.activate
+def test_missing_passwords_raise(brightdata_provider, passwords, use_super_proxy):
+    brightdata_provider.use_super_proxy = use_super_proxy
+    mock_zone(passwords, ips=[{"ip": "192.168.0.1", "country": "US"}])
+
+    with pytest.raises(ProxyInvalidResponseException) as caught:
+        brightdata_provider.list_proxies()
+
+    assert "s3cret" not in str(caught.value)
+
+
+@pytest.mark.parametrize(
+    "ips",
+    [
+        [{"ip": "192.168.0.1", "note": "s3cret"}],
+        [{"country": "US", "note": "s3cret"}],
+        ["s3cret"],
+        {"s3cret": 1},
+        None,
+    ],
+)
+@responses.activate
+def test_unexpected_ips_raise(brightdata_provider, ips):
+    brightdata_provider.use_super_proxy = False
+    mock_zone({"passwords": ["pass123"]}, ips=ips)
+
+    with pytest.raises(ProxyConversionException) as caught:
+        brightdata_provider.list_proxies()
+
+    assert "s3cret" not in str(caught.value)
+
+
+@responses.activate
+def test_status_that_is_not_an_object_raises(brightdata_provider):
+    responses.get("https://api.brightdata.com/status", json=["customer123"])
+
+    with pytest.raises(ProxyInvalidResponseException):
+        brightdata_provider.list_proxies()
+
+
+@responses.activate
+def test_proxies_do_not_share_a_protocols_list(brightdata_provider):
+    mock_zone(
+        {"passwords": ["pass123"]},
+        ips=[
+            {"ip": "192.168.0.1", "country": "US"},
+            {"ip": "192.168.0.2", "country": "CA"},
+        ],
+    )
+    brightdata_provider.list_proxies()[0].protocols.remove("https")
+
+    brightdata_provider.use_super_proxy = False
+    first, second = brightdata_provider.list_proxies(force_refresh=True)
+    assert first.protocols == ["http", "https"]
+
+    first.protocols.remove("https")
+    assert second.protocols == ["http", "https"]

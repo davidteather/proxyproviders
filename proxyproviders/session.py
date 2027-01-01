@@ -5,12 +5,19 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
-import threading
 from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
+from urllib.parse import urlsplit
 
 import requests
-from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
+from requests.utils import select_proxy
+from urllib3.exceptions import (
+    ConnectTimeoutError,
+    LocationParseError,
+    NewConnectionError,
+)
+from urllib3.util import parse_url
 
+from .models.formats import TARGET_SCHEMES
 from .models.proxy import Proxy, ProxyFormat
 from .proxy_provider import ProxyProvider
 
@@ -24,6 +31,31 @@ _IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
 
 _REQUEST_SIGNATURE = inspect.signature(requests.Session.request)
+
+
+class _RotatedProxyURL(str):
+    pass
+
+
+def _has_proxies(proxies: Any) -> bool:
+    return any(value is not None for value in (proxies or {}).values())
+
+
+def _refuse_direct(request: requests.PreparedRequest, proxies: Dict[str, str]) -> None:
+    rotated = [k for k, v in proxies.items() if isinstance(v, _RotatedProxyURL)]
+    if not rotated:
+        return
+    url = request.url or ""
+    scheme = urlsplit(url).scheme
+    if scheme in TARGET_SCHEMES and select_proxy(url, proxies) is None:
+        raise requests.exceptions.InvalidSchema(
+            f"The proxy picked for this request lists {rotated} in its protocols, not "
+            f"'{scheme}', so this {scheme} URL was not requested. If it came from a "
+            f"redirect, the request that was redirected had already been sent. If the "
+            f"proxy can carry {scheme}, add '{scheme}' to its protocols or leave them "
+            f"unset. Otherwise use proxies that list '{scheme}'.",
+            request=request,
+        )
 
 
 def _never_sent(error: BaseException) -> bool:
@@ -78,6 +110,11 @@ class RotatingSession(requests.Session):
     * A ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method.
 
+    A ``POST`` can still be sent more than once after the target has answered it. If
+    following its redirect, or a request made by a response hook, then fails before it
+    could be sent, because it cannot connect or the proxy refuses to open a tunnel, the
+    ``POST`` is sent again.
+
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
     raised exactly as ``requests`` would. A TLS error is raised without blaming the
     proxy, since it usually comes from the target. A slow target cannot be told apart
@@ -85,9 +122,20 @@ class RotatingSession(requests.Session):
     response means "banned" is left to you: list statuses in ``retry_statuses`` or call
     ``report_failure`` yourself.
 
+    A proxy whose ``protocols`` lists ``http`` but not ``https`` cannot carry an
+    ``https`` URL, and the other way round. When such a proxy is picked, the request or
+    redirect raises ``requests.exceptions.InvalidSchema`` instead of going out without a
+    proxy. The proxy is not reported and no other one is tried. :meth:`request` uses a
+    proxy for that scheme from ``session.proxies`` or the environment instead, if there is
+    one. :meth:`send` uses only one from the environment, and only after a redirect.
+
     A request made with an explicit ``proxies=`` argument is sent as given, with no
-    rotation. Requests that upload files or stream their body are sent once and never
-    retried, since the body cannot be read twice.
+    rotation. In :meth:`request`, a map that is empty or has only ``None`` values counts
+    as not given, so the request is rotated. Use ``{"http": "", "https": ""}`` to send one
+    without a proxy. Settings from :meth:`merge_environment_settings` hold proxies only if
+    you pass some or ``session.proxies`` covers the URL, so a prepared request sent with
+    them is otherwise rotated. Requests that upload files or stream their body are sent
+    once and never retried, since the body cannot be read twice.
 
     :param provider: Where proxies come from
     :param algorithm: Selection algorithm, as for ``provider.get_proxy()``. Defaults to the
@@ -125,7 +173,6 @@ class RotatingSession(requests.Session):
         self.retry_statuses = frozenset(retry_statuses) | _ALWAYS_PROXY_FAILURE_STATUSES
         self.last_proxy: Optional[Proxy] = None
         """The proxy used for the most recent request, whether it succeeded or not."""
-        self._local = threading.local()
 
     def request(
         self,
@@ -141,7 +188,7 @@ class RotatingSession(requests.Session):
         for name in ("self", "method", "url"):
             options.pop(name)
 
-        if options.get("proxies"):
+        if _has_proxies(options.get("proxies")):
             return requests.Session.request(self, method, url, **options)
 
         method_name = (
@@ -159,16 +206,38 @@ class RotatingSession(requests.Session):
         self, request: requests.PreparedRequest, **kwargs: Any
     ) -> requests.Response:
         """Send a prepared request. Rotates like :meth:`request` unless ``proxies`` is given."""
-        if getattr(self._local, "rotating", False) or kwargs.get("proxies"):
+        if kwargs.get("proxies"):
+            _refuse_direct(request, kwargs["proxies"])
             return super().send(request, **kwargs)
 
         def attempt(proxies: Dict[str, str]) -> requests.Response:
+            _refuse_direct(request, proxies)
             return requests.Session.send(
                 self, request, **{**kwargs, "proxies": proxies}
             )
 
         replayable = request.body is None or isinstance(request.body, (str, bytes))
         return self._rotate((request.method or "GET").upper(), replayable, attempt)
+
+    def merge_environment_settings(
+        self, url: Any, proxies: Any, stream: Any, verify: Any, cert: Any
+    ) -> Any:
+        given = None if proxies is None else dict(proxies)
+        own = {k: v for k, v in (self.proxies or {}).items() if k not in (given or {})}
+        keep = _has_proxies(given) or select_proxy(url, own) is not None
+        settings = super().merge_environment_settings(url, given, stream, verify, cert)
+        if not keep:
+            settings["proxies"] = {}
+        return settings
+
+    def rebuild_proxies(
+        self, prepared_request: requests.PreparedRequest, proxies: Any
+    ) -> Any:
+        rebuilt = super().rebuild_proxies(  # type: ignore[no-untyped-call]  # untyped in types-requests
+            prepared_request, proxies
+        )
+        prepared_request.headers.pop("Proxy-Authorization", None)
+        return rebuilt
 
     def _rotate(
         self,
@@ -183,11 +252,9 @@ class RotatingSession(requests.Session):
             proxy = self.provider.get_proxy(self.algorithm)
             self.last_proxy = proxy
 
-            # Marks the nested send() calls that requests makes as already handled here
-            was_rotating = getattr(self._local, "rotating", False)
-            self._local.rotating = True
+            proxies = proxy.format(ProxyFormat.REQUESTS)
             try:
-                response = attempt(proxy.format(ProxyFormat.REQUESTS))
+                response = attempt({k: _RotatedProxyURL(v) for k, v in proxies.items()})
             except requests.exceptions.SSLError:
                 raise
             except (
@@ -201,8 +268,17 @@ class RotatingSession(requests.Session):
                 if is_last or not safe_to_resend:
                     raise
                 continue
-            finally:
-                self._local.rotating = was_rotating
+            except requests.exceptions.InvalidURL as error:
+                try:
+                    for url in proxies.values():
+                        parse_url(url)
+                except LocationParseError:
+                    error.args = (
+                        f"The proxy picked for this request has an address or a port "
+                        f"that is not valid. Its port is {proxy.port}.",
+                    )
+                    error.__context__ = None
+                raise
 
             if response.status_code in self.retry_statuses:
                 self.provider.report_failure(proxy)

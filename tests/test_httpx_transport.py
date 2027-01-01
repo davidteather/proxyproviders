@@ -137,6 +137,18 @@ class TestRotatingTransports:
         assert len(first.requests) == 3
         assert second.requests == []
 
+    def test_proxies_differing_only_in_password_are_not_mixed_up(
+        self, transport_class, get, http_proxy, target
+    ):
+        transport = transport_class(
+            ProxyList([http_proxy.proxy(password="wrong"), http_proxy.proxy()]),
+            max_retries=1,
+        )
+
+        assert get(transport, target.url).content == BODY
+        assert http_proxy.rejected == [target.url]
+        assert transport.provider.available_proxies() == [http_proxy.proxy()]
+
     def test_negative_max_retries_is_refused(self, transport_class, get):
         with pytest.raises(ValueError):
             transport_class(ProxyList(["203.0.113.1:8080"]), max_retries=-1)

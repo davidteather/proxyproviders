@@ -293,7 +293,7 @@ provider = ProxyList(
 provider = ProxyList.from_file("proxies.txt")
 ```
 
-A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`.
+A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`. An IPv6 host needs square brackets, as in `[2001:db8::1]:8080`. A line such as `user:123:abc@gw.example.com:8080` fits two forms and is read as `host:port:user:pass`. If you mean the other one, write it as a URL: `http://user:123:abc@gw.example.com:8080`. With an IP address after the `@`, it is read as `user:pass@host:port`.
 
 ## Automatic Rotation and Retries
 
@@ -314,6 +314,10 @@ It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it 
 - **Any other connection error or timeout**, such as a proxy that drops the connection or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
 - **A `407 Proxy Authentication Required` response**, or any status you list in `retry_statuses`: retried for any method.
 
+A `POST` can still be sent more than once after the target has answered it. If following its redirect, or a request made by your own response hook, then fails before it could be sent, because it cannot connect or the proxy refuses to open a tunnel, the `POST` is sent again. Pass `allow_redirects=False` to rule out the redirect case.
+
+A proxy whose `protocols` lists `http` but not `https` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy. `session.get()` and the other request methods first look for a proxy for that scheme in `session.proxies` and the environment.
+
 Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried. Deciding that a response means your proxy is blocked is up to you, for example:
 
 ```py
@@ -332,6 +336,8 @@ with httpx.Client(transport=RotatingTransport(provider, max_retries=3)) as clien
 async with httpx.AsyncClient(transport=AsyncRotatingTransport(provider)) as client:
     response = await client.get("https://httpbin.org/ip")
 ```
+
+`RotatingSession` and the httpx transports keep a connection open for every proxy they have used, so a very long list, or a new login for every request, can reach the open file limit of your system.
 
 ## Reporting Failed Proxies
 
@@ -424,6 +430,8 @@ A proxy whose `protocols` only lists a SOCKS scheme, e.g. `["socks5"]`, is forma
 proxy.format(ProxyFormat.REQUESTS)
 # {'http': 'socks5://user:pass@host:1080', 'https': 'socks5://user:pass@host:1080'}
 ```
+
+In requests and curl, `socks5://` looks up the site's name on your machine, while `socks5h://` leaves that to the proxy.
 
 Your HTTP client needs SOCKS support for this to work. For requests, install it with:
 

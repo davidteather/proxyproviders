@@ -73,8 +73,14 @@ class _Rotation:
         return isinstance(error, _NEVER_SENT) or request.method in _IDEMPOTENT_METHODS
 
     @staticmethod
-    def _key(proxy: Proxy) -> Tuple[str, int, str, str]:
-        return (proxy.scheme, proxy.port, proxy.proxy_address, proxy.username)
+    def _key(proxy: Proxy) -> Tuple[str, int, str, str, str]:
+        return (
+            proxy.scheme,
+            proxy.port,
+            proxy.proxy_address,
+            proxy.username,
+            proxy.password,
+        )
 
 
 class RotatingTransport(_Rotation, httpx.BaseTransport):
@@ -123,7 +129,7 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
 
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
-        self._transports: Dict[Tuple[str, int, str, str], httpx.HTTPTransport] = {}
+        self._transports: Dict[Tuple[str, int, str, str, str], httpx.HTTPTransport] = {}
 
     def _transport_for(self, proxy: Proxy) -> httpx.HTTPTransport:
         with self._lock:
@@ -195,7 +201,9 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
 
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
-        self._transports: Dict[Tuple[str, int, str, str], httpx.AsyncHTTPTransport] = {}
+        self._transports: Dict[
+            Tuple[str, int, str, str, str], httpx.AsyncHTTPTransport
+        ] = {}
 
     def _transport_for(self, proxy: Proxy) -> httpx.AsyncHTTPTransport:
         with self._lock:

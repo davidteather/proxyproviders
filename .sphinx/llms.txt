@@ -8,10 +8,12 @@ Core API, all importable from `proxyproviders`:
 - `provider.list_proxies()` returns every `Proxy`. `provider.get_proxy(algorithm=None)` returns one, round robin by default. Both are synchronous and thread-safe.
 - `proxy.format(ProxyFormat.X)` converts a proxy for a client. `proxy.to_url()` gives `scheme://user:pass@host:port` with credentials percent-encoded.
 - `Proxy.from_string(text)` parses a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`.
-- `RotatingSession(provider, max_retries=2, retry_statuses=())`: a `requests.Session` that picks a proxy per request and retries on the next proxy when one fails. It never resends a POST that may have reached the target, never retries file uploads, and always treats a 407 response as a failed proxy.
+- `RotatingSession(provider, max_retries=2, retry_statuses=())`: a `requests.Session` that picks a proxy per request and retries on the next proxy when one fails. After a connection error or timeout it does not resend a POST that may have reached the target, with one exception: when following its redirect, or a request made by a response hook, fails before it could be sent, because it cannot connect or the proxy refuses to open a tunnel, the POST is sent again. A status in `retry_statuses` is retried for every method, POST included. It never retries file uploads, and always treats a 407 response as a failed proxy. It raises `requests.exceptions.InvalidSchema` rather than send an `https` URL without a proxy when the picked proxy's `protocols` lists `http` but not `https`, and the other way round, including after a redirect.
 - `RotatingTransport` and `AsyncRotatingTransport` in `proxyproviders.httpx_transport` do the same for httpx: `httpx.AsyncClient(transport=AsyncRotatingTransport(provider))`. Needs `pip install "proxyproviders[httpx]"` (httpx 0.26 or newer).
+- `RotatingSession` and both transports keep a connection open for every proxy they have used, so a very long list, or a new login for every request, can reach the open file limit of the system.
 - `provider.report_failure(proxy)` makes `get_proxy()` avoid a proxy for `ProxyConfig.failure_cooldown` seconds. `provider.report_success(proxy)` undoes it.
 - `ProxyConfig(refresh_interval=600, timeout=30, refresh_retry_delay=30, failure_cooldown=60)` is passed as `config=` to any provider.
+- Errors from a vendor's API are subclasses of `ProxyProviderException`. `ProxyFetchException.status_code` is the HTTP status, or `None` if the vendor did not answer.
 - Selection algorithms in `proxyproviders.algorithms`: `RoundRobin`, `Random`, `First`, or subclass `Algorithm` and implement `select(proxies)`.
 
 Formats and where each one goes:
@@ -44,6 +46,7 @@ Common mistakes:
 - The Webshare option is `search_params=`, not `params=`.
 - `ProxyFormat.HTTPX` is a string for `proxy=`, which needs httpx 0.26 or newer. httpx removed the `proxies=` argument.
 - `list_proxies()` and `get_proxy()` are not coroutines; do not `await` them.
+- `Proxy.from_string` needs square brackets around an IPv6 host. It reads `user:123:abc@gw.example.com:8080` as `host:port:user:pass`, so write that one as a URL. With an IP address after the `@` it reads `user:pass@host:port`. Its `ValueError` never repeats the text, and `ProxyList` adds the position of the bad entry.
 - SOCKS proxies need `pip install "proxyproviders[socks]"` for requests, or `httpx[socks]` for httpx.
 
 ## Docs
