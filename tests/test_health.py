@@ -1,6 +1,7 @@
 """report_failure / report_success: opt-in feedback that get_proxy() acts on."""
 
-from datetime import timedelta
+import math
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -94,6 +95,22 @@ def test_cooldown_comes_from_config_or_the_call():
 
     assert provider.available_proxies() == [second]
     assert ProxyConfig().failure_cooldown == 60
+
+
+def test_cooldown_can_be_forever():
+    provider = ProxyList(
+        ["203.0.113.1:8080", "203.0.113.2:8080", "203.0.113.3:8080"],
+        config=ProxyConfig(failure_cooldown=math.inf),
+    )
+    first, second, third = provider.list_proxies()
+
+    provider.report_failure(first)
+    provider.report_failure(second, cooldown=math.inf)
+    assert set(provider._cooldowns.values()) == {datetime.max}
+    assert provider.available_proxies() == [third]
+
+    provider.report_success(first)
+    assert provider.available_proxies() == [first, third]
 
 
 def test_failure_survives_a_refresh():

@@ -1,9 +1,20 @@
 import logging
+import math
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Tuple,
+    cast,
+)
 
 import requests
 from requests.cookies import RequestsCookieJar, extract_cookies_to_jar
@@ -149,19 +160,25 @@ class ProxyProvider(ABC):
 
         :param proxy: The proxy that failed
         :param cooldown: Seconds to avoid it for. Defaults to ``ProxyConfig.failure_cooldown``.
+            ``float("inf")`` avoids it until :meth:`report_success`.
 
         Example:
             >>> proxy = provider.get_proxy()
             >>> try:
             ...     requests.get(url, proxies=proxy.format(ProxyFormat.REQUESTS), timeout=10)
-            ... except requests.exceptions.ProxyError:
+            ... except (
+            ...     requests.exceptions.ConnectionError,
+            ...     requests.exceptions.Timeout,
+            ... ):
             ...     provider.report_failure(proxy)
         """
         if cooldown is None:
             cooldown = self.config.failure_cooldown
         with self._lock:
-            self._cooldowns[self._health_key(proxy)] = datetime.now() + timedelta(
-                seconds=cooldown
+            self._cooldowns[self._health_key(proxy)] = (
+                datetime.max
+                if cooldown == math.inf
+                else datetime.now() + timedelta(seconds=cooldown)
             )
 
     def report_success(self, proxy: Proxy) -> None:
@@ -181,6 +198,7 @@ class ProxyProvider(ABC):
     def _fetch_proxies(self) -> List[Proxy]:
         """Fetch proxies from the provider implementation.
         This is not meant to be called directly, as it will always pull from the API even if not stale.
+        Do not call :meth:`list_proxies` in here: it waits for this fetch to finish.
         """
         pass
 
@@ -263,13 +281,17 @@ class ProxyProvider(ABC):
     def _refresh(self, force_refresh: bool) -> None:
         """Fetches proxies and stores them. Must be called with _refresh_lock held."""
         try:
-            proxies = self._fetch_proxies()
+            fetched = self._fetch_proxies()
+            proxies = list(fetched) if isinstance(fetched, Iterator) else fetched
         except Exception:
             with self._lock:
                 has_proxies = bool(self._proxies)
                 if has_proxies and not force_refresh:
-                    self._retry_refresh_after = datetime.now() + timedelta(
-                        seconds=self.config.refresh_retry_delay
+                    delay = self.config.refresh_retry_delay
+                    self._retry_refresh_after = (
+                        datetime.max
+                        if delay == math.inf
+                        else datetime.now() + timedelta(seconds=delay)
                     )
             if force_refresh or not has_proxies:
                 raise

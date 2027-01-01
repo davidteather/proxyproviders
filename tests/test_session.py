@@ -1,12 +1,13 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
+import math
 import traceback
 
 import pytest
 import requests
 import responses
 
-from proxyproviders import Proxy, ProxyList, RotatingSession
+from proxyproviders import Proxy, ProxyConfig, ProxyList, RotatingSession
 from proxyproviders.algorithms import First
 from tests.local_servers import BODY, dead_proxy
 
@@ -40,6 +41,15 @@ def test_dead_proxy_is_retried_on_a_working_one(http_proxy, target):
     # The dead proxy is now cooling down, so later requests skip it entirely
     assert session.provider.available_proxies() == [http_proxy.proxy()]
     assert session.get(target.url, timeout=10).content == BODY
+
+
+def test_dead_proxy_can_be_set_aside_forever(http_proxy, target):
+    config = ProxyConfig(failure_cooldown=math.inf)
+    session = RotatingSession(ProxyList([dead_proxy(), http_proxy.proxy()], config))
+    session.trust_env = False
+
+    assert session.get(target.url, timeout=10).content == BODY
+    assert session.provider.available_proxies() == [http_proxy.proxy()]
 
 
 def test_post_is_retried_when_the_proxy_was_never_reached(http_proxy, target):

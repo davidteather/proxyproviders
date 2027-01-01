@@ -38,7 +38,7 @@ def manual_failure_reporting_example(provider):
             proxies=proxy.format(ProxyFormat.REQUESTS),
             timeout=10,
         )
-    except requests.exceptions.ConnectionError:
+    except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
         # get_proxy() now skips this proxy for ProxyConfig.failure_cooldown seconds
         provider.report_failure(proxy)
 
