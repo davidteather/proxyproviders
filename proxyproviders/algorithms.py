@@ -3,7 +3,7 @@
 import random
 import threading
 from abc import ABC, abstractmethod
-from typing import List
+from typing import Any, List, Tuple
 
 from .models.proxy import Proxy
 
@@ -58,7 +58,8 @@ class Random(Algorithm):
 class RoundRobin(Algorithm):
     """Round-robin proxy selection algorithm with state tracking.
 
-    Cycles through proxies in order, maintaining state across calls.
+    Cycles through proxies in order, maintaining state across calls. When the list
+    changes, for example because a proxy failed, it continues with the proxy that was next.
     Each RoundRobin instance maintains its own independent state.
 
     Example:
@@ -66,6 +67,8 @@ class RoundRobin(Algorithm):
         >>> proxy1 = provider.get_proxy(algorithm)
         >>> proxy2 = provider.get_proxy(algorithm)  # Next proxy in sequence
     """
+
+    __next: Tuple[int, Any] = (-1, None)
 
     def __init__(self) -> None:
         """Initialize round-robin algorithm with state tracking."""
@@ -83,10 +86,25 @@ class RoundRobin(Algorithm):
             raise ValueError("Cannot select from empty proxy list")
 
         with self._lock:
-            selected_proxy = proxies[self._current_index % len(proxies)]
-            self._current_index = (self._current_index + 1) % len(proxies)
+            index = self._current_index % len(proxies)
+            expected_index, following = self.__next
+            if self._current_index == expected_index and not self.__same(
+                proxies[index], following
+            ):
+                matches = (
+                    i for i in range(len(proxies)) if self.__same(proxies[i], following)
+                )
+                index = next(matches, index)
+            selected_proxy = proxies[index]
+            self._current_index = (index + 1) % len(proxies)
+            self.__next = (self._current_index, proxies[self._current_index])
 
         return selected_proxy
+
+    @staticmethod
+    def __same(one: Any, other: Any) -> bool:
+        names = ("proxy_address", "port", "username", "password")
+        return all(getattr(one, n, one) == getattr(other, n, other) for n in names)
 
 
 class First(Algorithm):

@@ -113,6 +113,23 @@ def test_cooldown_can_be_forever():
     assert provider.available_proxies() == [first, third]
 
 
+@pytest.mark.parametrize("dead", range(3))
+def test_dead_proxy_does_not_keep_round_robin_off_a_good_one(provider, dead):
+    proxies = provider.list_proxies()
+    answered = []
+
+    while len(answered) < 8:
+        proxy = provider.get_proxy()
+        if proxy is proxies[dead]:
+            provider.report_failure(proxy)
+            proxy = provider.get_proxy()
+        answered.append(proxy)
+        expire_cooldowns(provider)
+
+    alive = [proxy for proxy in proxies if proxy is not proxies[dead]]
+    assert [answered.count(proxy) for proxy in alive] == [4, 4]
+
+
 def test_failure_survives_a_refresh():
     """Refreshing builds new Proxy objects, so health is not tied to object identity."""
 

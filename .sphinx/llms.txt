@@ -14,7 +14,7 @@ Core API, all importable from `proxyproviders`:
 - `provider.report_failure(proxy)` makes `get_proxy()` avoid a proxy for `ProxyConfig.failure_cooldown` seconds. `provider.report_success(proxy)` undoes it.
 - `ProxyConfig(refresh_interval=600, timeout=30, refresh_retry_delay=30, failure_cooldown=60)` is passed as `config=` to any provider.
 - Errors from a vendor's API are subclasses of `ProxyProviderException`. `ProxyFetchException.status_code` is the HTTP status, or `None` if the vendor did not answer.
-- Selection algorithms in `proxyproviders.algorithms`: `RoundRobin`, `Random`, `First`, or subclass `Algorithm` and implement `select(proxies)`.
+- Selection algorithms in `proxyproviders.algorithms`: `RoundRobin`, `Random`, `First`, or subclass `Algorithm` and implement `select(proxies)`. When the list changes, for example because a proxy failed, `RoundRobin` continues with the proxy that was next.
 
 Formats and where each one goes:
 

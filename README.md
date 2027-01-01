@@ -358,7 +358,7 @@ except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
 
 ## Choosing Which Proxy You Get
 
-`get_proxy()` takes a selection algorithm. The default is round robin.
+`get_proxy()` takes a selection algorithm. The default is round robin. When the list changes, for example because a proxy failed, it continues with the proxy that was next.
 
 ```py
 from proxyproviders.algorithms import First, Random, RoundRobin
