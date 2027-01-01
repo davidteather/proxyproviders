@@ -24,3 +24,5 @@ myst:
 | aiohttp, Crawlee, urllib, Scrapy's default downloader | None built in |
 
 If your client has none, use an HTTP proxy. It carries `https://` requests too.
+
+httpx ignores its `timeout` while it logs in to a SOCKS proxy, so a proxy that stops answering there can block the request. The httpx transports have the same problem. In async code, put `asyncio.wait_for(client.get(url), 10)` around the request.

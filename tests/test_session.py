@@ -691,3 +691,39 @@ def test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error(url):
 
     assert caught.value.__context__ is None
     assert "secret" not in "".join(traceback.format_exception(caught.value))
+
+
+@pytest.mark.parametrize(
+    "options, query, body",
+    [
+        (
+            lambda: {"params": zip(["q", "page"], ["x", "2"], strict=True)},
+            "?q=x&page=2",
+            b"",
+        ),
+        (lambda: {"params": {"id": iter([1, 2])}}, "?id=1&id=2", b""),
+        (lambda: {"params": [("id", iter([1, 2]))]}, "?id=1&id=2", b""),
+        (lambda: {"data": {"id": iter([1, 2])}}, "", b"id=1&id=2"),
+        (lambda: {"data": [("id", iter([1, 2]))]}, "", b"id=1&id=2"),
+    ],
+)
+def test_values_that_can_be_read_once_are_sent_again(
+    http_proxy, target, options, query, body
+):
+    session = session_for([dead_proxy(), http_proxy.proxy()])
+
+    assert session.post(target.url, **options(), timeout=10).content == BODY
+
+    assert http_proxy.requests == [("POST", target.url + query)]
+    assert target.bodies == [body]
+
+
+def test_upload_with_values_that_can_be_read_once_is_not_retried(http_proxy, target):
+    session = session_for([dead_proxy(), http_proxy.proxy()])
+
+    with pytest.raises(requests.exceptions.ConnectionError):
+        session.post(
+            target.url, data={"id": iter([1, 2])}, files={"f": b"PAYLOAD"}, timeout=10
+        )
+
+    assert target.hits == []

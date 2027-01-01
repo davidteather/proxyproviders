@@ -22,6 +22,8 @@ class Webshare(ProxyProvider):
 
     You can find a list of all available parameters in the Webshare API documentation `here <https://apidocs.webshare.io/proxy-list/list#parameters>`__
 
+    A residential plan needs ``search_params={"mode": "backbone"}``. Webshare then sends no address, so the proxies use its gateway, ``p.webshare.io``. This follows Webshare's documentation and has not been tried with such a plan.
+
     :param api_key: Your Webshare API key
     :param search_params: Optional parameters to include in the API requests
     :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.
@@ -120,11 +122,14 @@ class Webshare(ProxyProvider):
     def _convert_to_proxy(self, data: Dict[str, Any]) -> Proxy:
         """Converts Webshare's proxy data to the shared Proxy format."""
         try:
+            address = data["proxy_address"]
+            if address is None and self.search_params.get("mode") == "backbone":
+                address = "p.webshare.io"
             return Proxy(
                 id=data["id"],
                 username=data["username"],
                 password=data["password"],
-                proxy_address=data["proxy_address"],
+                proxy_address=address,
                 port=int(data["port"]),
                 country_code=data.get("country_code"),
                 city_name=data.get("city_name"),

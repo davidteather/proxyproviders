@@ -1,6 +1,7 @@
 """Tests for the output formats added alongside the originals, and for parsing text."""
 
 import traceback
+from ipaddress import ip_address
 
 import pytest
 
@@ -400,3 +401,72 @@ class TestTextThatParsedToTheWrongProxy:
     def test_character_no_host_can_have_is_refused(self, character):
         with pytest.raises(ValueError):
             Proxy.from_string(f"gw{character}example.com:8080:user:pass")
+
+
+class TestValuesThatAreNotText:
+    @pytest.mark.parametrize(
+        "username, password, url, line, playwright",
+        [
+            ("user", 48151623, "user:48151623@", ":user:48151623", "48151623"),
+            (1001, 0, "1001:0@", ":1001:0", "0"),
+            ("key", None, "key:@", ":key:", ""),
+            ("user", b"p@ss", "user:p%40ss@", None, b"p@ss"),
+        ],
+    )
+    def test_login(self, proxy, username, password, url, line, playwright):
+        proxy.username, proxy.password = username, password
+
+        assert proxy.to_url() == f"http://{url}proxy.example.com:8080"
+        assert proxy.format("requests")["https"] == proxy.to_url()
+        assert proxy.format("playwright")["password"] == playwright
+        if line:
+            assert proxy.format("host_port_user_pass") == (
+                f"proxy.example.com:8080{line}"
+            )
+
+    @pytest.mark.parametrize(
+        "address, host",
+        [("203.0.113.7", "203.0.113.7"), ("2001:db8::1", "[2001:db8::1]")],
+    )
+    def test_ipaddress_object_as_host(self, proxy, address, host):
+        proxy.proxy_address = ip_address(address)
+
+        assert proxy.to_url() == f"http://user:pass@{host}:8080"
+        assert proxy.format("playwright")["server"] == f"http://{host}:8080"
+        assert proxy.format("host_port_user_pass") == f"{host}:8080:user:pass"
+
+    def test_missing_host_is_still_an_error(self, proxy):
+        proxy.proxy_address = None
+
+        with pytest.raises(TypeError):
+            proxy.to_url()
+
+
+class OwnUrl(Proxy):
+    def to_url(self, protocol="http"):
+        return f"{protocol}://{self.proxy_address}:{self.port}"
+
+
+class OtherDefault(Proxy):
+    def to_url(self, protocol="https"):
+        return super().to_url(protocol)
+
+
+class NoneMeansSocks(Proxy):
+    def to_url(self, protocol=None):
+        return super().to_url(protocol or "socks5")
+
+
+@pytest.mark.parametrize(
+    "proxy_class, url",
+    [
+        (OwnUrl, "http://h:80"),
+        (OtherDefault, "http://h:80"),
+        (NoneMeansSocks, "socks5://h:80"),
+    ],
+)
+def test_url_format_of_a_subclass_with_its_own_to_url(proxy_class, url):
+    proxy = proxy_class(id="1", username="", password="", proxy_address="h", port=80)
+
+    assert proxy.format() == proxy.format("url") == url
+    assert proxy.format("url", protocol="https") == "https://h:80"

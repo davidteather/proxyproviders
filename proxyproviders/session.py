@@ -5,7 +5,16 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
-from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Collection,
+    Dict,
+    Iterator,
+    Optional,
+    Union,
+)
 from urllib.parse import urlsplit
 
 import requests
@@ -35,6 +44,16 @@ _REQUEST_SIGNATURE = inspect.signature(requests.Session.request)
 
 class _RotatedProxyURL(str):
     pass
+
+
+def _reusable(value: Any) -> Any:
+    if isinstance(value, Iterator):
+        value = list(value)
+    if isinstance(value, dict):
+        return {key: _reusable(item) for key, item in value.items()}
+    if type(value) in (list, tuple):
+        return type(value)(_reusable(item) for item in value)
+    return value
 
 
 def _has_proxies(proxies: Any) -> bool:
@@ -100,13 +119,17 @@ class RotatingSession(requests.Session):
     is tried again on the next one, up to ``max_retries`` more times. It works with any
     provider, including :class:`~proxyproviders.providers.proxy_list.ProxyList`.
 
+    Connections are reused, so a gateway that changes the address itself keeps the same
+    one. See :ref:`rotating-gateway`.
+
     What counts as a failed proxy, and when the request is sent again:
 
-    * Failing to connect to the proxy, or to open a tunnel through it: retried for any
-      HTTP method, because the request never reached the target.
+    * Failing to connect to the proxy, or a proxy that refuses to open a tunnel: retried
+      for any HTTP method, because the request never reached the target.
     * Any other connection error or timeout, such as a proxy that drops the connection
-      or stops responding: retried for ``GET``, ``HEAD`` and ``OPTIONS`` only. Other
-      methods may already have been acted on, so the error is raised instead.
+      or stops responding, also while it opens a tunnel: retried for ``GET``, ``HEAD``
+      and ``OPTIONS`` only. Other methods may already have been acted on, so the error
+      is raised instead.
     * A ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method.
 
@@ -200,7 +223,12 @@ class RotatingSession(requests.Session):
                 self, method, url, **{**options, "proxies": proxies}
             )
 
-        return self._rotate(method_name, self._replayable(options), attempt)
+        replayable = self._replayable(options)
+        if replayable:
+            for name in ("params", "data"):
+                options[name] = _reusable(options.get(name))
+
+        return self._rotate(method_name, replayable, attempt)
 
     def send(
         self, request: requests.PreparedRequest, **kwargs: Any

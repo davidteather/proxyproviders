@@ -22,7 +22,7 @@ class ProxyMonster(ProxyProvider):
 
     The API documentation is `here <https://github.com/proxy-monster/docs>`__
 
-    A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway rotates the exit IP. The list does not say where a proxy is, so ``country_code`` is always None.
+    A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway changes the exit IP. A client that reuses its connection keeps the same one, see :ref:`rotating-gateway`. The list does not say where a proxy is, so ``country_code`` is always None.
 
     If the list cannot be fetched, look at the ``status_code`` of the :class:`~proxyproviders.exceptions.ProxyFetchException`. 403 means that the API key lacks the read permission or is not allowed from your IP address, 404 that the service ID is wrong, and 409 that the service is still being set up or not active.
 

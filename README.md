@@ -376,7 +376,7 @@ async def main():
 asyncio.run(main())
 ```
 
-Read more: [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.html) lists what counts as a failed proxy, and when a `POST` is sent again.
+Read more: [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.html) lists what counts as a failed proxy, when a `POST` is sent again, and how to get a new address for every request from a rotating gateway.
 
 ## Reporting Failed Proxies
 

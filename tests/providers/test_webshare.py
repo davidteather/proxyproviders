@@ -496,3 +496,37 @@ def test_created_at_is_read_on_every_python_version(
 
     zone = timezone(timedelta(hours=hours))
     assert created_at == datetime(2025, 2, 27, 15, 50, 39, microsecond, zone)
+
+
+@pytest.mark.parametrize(
+    "search_params, address, expected",
+    [
+        ({"mode": "backbone"}, None, "p.webshare.io"),
+        ({"mode": "backbone"}, "203.0.113.7", "203.0.113.7"),
+        (None, None, None),
+    ],
+)
+@responses.activate
+def test_backbone_mode_without_an_address_uses_the_backbone_host(
+    search_params, address, expected
+):
+    responses.add(
+        responses.GET,
+        "https://proxy.webshare.io/api/v2/proxy/list",
+        json={
+            "results": [
+                {
+                    "id": "b-1",
+                    "username": "user-us-1",
+                    "password": "pass",
+                    "proxy_address": address,
+                    "port": 10000,
+                }
+            ],
+            "next": None,
+        },
+    )
+
+    [proxy] = Webshare(api_key="test", search_params=search_params).list_proxies()
+
+    assert (proxy.proxy_address, proxy.port) == (expected, 10000)

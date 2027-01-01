@@ -8,7 +8,8 @@ Parsing the other way (text to proxy fields) lives in :func:`parse_proxy_string`
 
 import re
 from enum import Enum
-from ipaddress import IPv6Address
+from ipaddress import IPv4Address, IPv6Address
+from numbers import Integral
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
 from urllib.parse import SplitResult, unquote, urlsplit
 
@@ -66,15 +67,27 @@ class ProxyFormat(Enum):
     """``host:port:username:password``, the plain-text line many proxy tools import"""
 
 
-def host_for_url(host: str) -> str:
+def host_for_url(host: Union[str, IPv4Address, IPv6Address]) -> str:
     """An IPv6 address needs square brackets wherever it is followed by ``:port``."""
+    if isinstance(host, (IPv4Address, IPv6Address)):
+        host = str(host)
     if ":" in host and not host.startswith("["):
         return f"[{host}]"
     return host
 
 
+def login_text(value: Any) -> Any:
+    if value is None:
+        return ""
+    return str(value) if isinstance(value, Integral) else value
+
+
 def _format_url(proxy: "Proxy", **kwargs: Any) -> str:
-    return proxy.to_url(kwargs.get("protocol"))
+    protocol = kwargs.get("protocol")
+    defaults = getattr(proxy.to_url, "__defaults__", None)
+    if protocol is None and defaults and defaults[0] is not None:
+        protocol = proxy.scheme
+    return proxy.to_url(protocol)
 
 
 def _format_proxy_url(proxy: "Proxy", **kwargs: Any) -> str:
@@ -120,8 +133,8 @@ def _format_playwright(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
     if (proxy.username and proxy.password) or (
         protocol in ("http", "https") and (proxy.username or proxy.password)
     ):
-        playwright_proxy["username"] = proxy.username or ""
-        playwright_proxy["password"] = proxy.password or ""
+        playwright_proxy["username"] = login_text(proxy.username)
+        playwright_proxy["password"] = login_text(proxy.password)
 
     return playwright_proxy
 
@@ -142,7 +155,7 @@ def _format_env(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
 def _format_host_port_user_pass(proxy: "Proxy", **kwargs: Any) -> str:
     parts = [host_for_url(proxy.proxy_address), str(proxy.port)]
     if proxy.username or proxy.password:
-        parts += [proxy.username, proxy.password]
+        parts += [login_text(proxy.username), login_text(proxy.password)]
     return ":".join(parts)
 
 
