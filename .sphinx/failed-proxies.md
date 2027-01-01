@@ -45,8 +45,9 @@ class ProxyMiddleware:
         request.meta["proxy"] = proxy.format(ProxyFormat.SCRAPY)
 
     def process_exception(self, request, exception, spider=None):
-        if not isinstance(exception, IgnoreRequest):
-            provider.report_failure(request.meta["picked_proxy"])
+        proxy = request.meta.get("picked_proxy")
+        if proxy and not isinstance(exception, IgnoreRequest):
+            provider.report_failure(proxy)
 
 
 class RetryingSpider(scrapy.Spider):

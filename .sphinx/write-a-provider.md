@@ -40,11 +40,13 @@ class MyVendor(ProxyProvider):
                 timeout=self.config.timeout,
             )
             response.raise_for_status()
-        except requests.exceptions.RequestException as error:
+        except requests.exceptions.HTTPError as error:
             raise ProxyFetchException(
-                "Could not fetch the proxies",
-                status_code=getattr(error.response, "status_code", None),
+                "The vendor refused the request",
+                status_code=error.response.status_code,
             ) from None
+        except (requests.exceptions.RequestException, ValueError):
+            raise ProxyFetchException("Could not ask the vendor") from None
 
         try:
             return [
@@ -65,7 +67,7 @@ class MyVendor(ProxyProvider):
 - Pass `timeout=self.config.timeout`, or a vendor that does not answer blocks the program.
 - Raise the [package's own errors](exceptions.rst), so that users can catch the same ones for every vendor.
 - Use `["http", "https"]` as `protocols` for an HTTP proxy, and `["socks5"]` alone for a SOCKS proxy. With only `["http"]`, requests and urllib open `https://` addresses without the proxy, and your user's own IP shows.
-- Keep keys, passwords and the vendor's answer out of error messages. An error from requests can contain the key, and `from None` keeps it out of the traceback.
+- Keep keys, passwords and the vendor's answer out of error messages. The error of a failed request can contain the key, and `from None` keeps it out of the traceback. A key with a line break or an unusual character can raise a `ValueError` instead of an error from requests.
 
 ## Contribute it back
 
