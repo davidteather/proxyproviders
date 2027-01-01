@@ -309,18 +309,20 @@ print(response.json(), session.last_proxy)
 It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it treats as a failed proxy, and when it sends the request again:
 
 - **Could not connect to the proxy, or open a tunnel through it:** retried for any HTTP method, because the request never reached the target.
-- **Any other connection error or timeout**, such as a proxy that drops the connection or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
-- **A `407 Proxy Authentication Required` response**, or any status you list in `retry_statuses`: retried for any method.
+- **Any other connection error or timeout**, such as a proxy that drops the connection, cuts the body short or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
+- **A `407 Proxy Authentication Required` response to an `http` URL**, or any status you list in `retry_statuses`: retried for any method. For an `https` URL the proxy's own 407 is a failure to open the tunnel, so a 407 response comes from the target and is returned unless you list 407.
+
+Once the target has answered a `POST`, a failure or status that comes later, from following its redirect or from a response hook, does not send the `POST` again.
 
 A proxy whose `protocols` lists `http` but not `https` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy. `session.get()` and the other request methods first look for a proxy for that scheme in `session.proxies` and the environment.
 
-Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried. Deciding that a response means your proxy is blocked is up to you, for example:
+Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried, except a prepared `files=` upload given to `session.send()`, whose body is in memory. Deciding that a response means your proxy is blocked is up to you, for example:
 
 ```py
 session = RotatingSession(provider, max_retries=3, retry_statuses={403, 429})
 ```
 
-For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport. Install it with `pip install "proxyproviders[httpx]"`:
+For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport, except that a body cut short counts against the proxy but is not retried. Install it with `pip install "proxyproviders[httpx]"`:
 
 ```py
 import httpx

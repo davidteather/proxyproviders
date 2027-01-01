@@ -221,6 +221,42 @@ class TestProxyFaultClassification:
 
         assert len(transport.provider.available_proxies()) == 1
 
+    @pytest.mark.parametrize("retry_statuses, sent", [((), 1), ({407}, 2)])
+    def test_407_from_an_https_target_is_only_retried_when_listed(
+        self, transport_class, get, monkeypatch, retry_statuses, sent
+    ):
+        received = []
+
+        def answer(request):
+            received.append(request.method)
+            return httpx.Response(407)
+
+        transport = transport_class(
+            ProxyList([dead_proxy(), dead_proxy()]),
+            retry_statuses=retry_statuses,
+            max_retries=1,
+        )
+        monkeypatch.setattr(
+            transport, "_transport_for", lambda proxy: httpx.MockTransport(answer)
+        )
+
+        response = get(transport, "https://example.com/", method="POST")
+
+        assert response.status_code == 407
+        assert received == ["POST"] * sent
+        assert len(transport.provider.available_proxies()) == (2 if sent == 1 else 0)
+
+    def test_body_cut_short_is_a_failed_proxy(
+        self, transport_class, get, make_http_proxy, target
+    ):
+        cutting, good = make_http_proxy(behaviour="cut_body"), make_http_proxy()
+        transport = transport_class(ProxyList([cutting.proxy(), good.proxy()]))
+
+        with pytest.raises(httpx.RemoteProtocolError):
+            get(transport, target.url)
+
+        assert transport.provider.available_proxies() == [good.proxy()]
+
 
 def test_multipart_upload_is_not_retried(http_proxy, target):
     transport = RotatingTransport(ProxyList([dead_proxy(), http_proxy.proxy()]))

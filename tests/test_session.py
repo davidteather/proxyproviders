@@ -216,7 +216,7 @@ def test_json_body_is_retried(http_proxy, target):
 
 
 def test_wrong_credentials_are_a_failed_proxy_by_default(make_http_proxy, target):
-    """407 can only come from the proxy, so it needs no opt-in."""
+    """A 407 for an http URL is taken to be the proxy's, so it needs no opt-in."""
     bad, good = make_http_proxy(), make_http_proxy()
     session = session_for([bad.proxy(password="wrong"), good.proxy()])
 
@@ -662,3 +662,197 @@ def test_socks_login_is_not_sent_to_the_target_after_a_redirect(http_proxy):
 
     assert len(responses.calls) == 2
     assert "Proxy-Authorization" not in responses.calls[1].request.headers
+
+
+@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
+def test_only_a_get_is_resent_when_its_redirect_cannot_be_followed(
+    make_http_proxy, target, method, sent
+):
+    target.routes["/pay"] = (303, "https://example.invalid/")
+    first, second = make_http_proxy(), make_http_proxy()
+    session = session_for([first.proxy(), second.proxy()], max_retries=1)
+
+    with pytest.raises(requests.exceptions.ProxyError):
+        session.request(method, target.url + "pay", timeout=10)
+
+    assert target.hits == [(method, "/pay")] * sent
+    assert len(session.provider.available_proxies()) == 2 - sent
+
+
+def send_from_hook_directly(session):
+    requests.get(f"http://127.0.0.1:{dead_proxy().port}/", timeout=10)
+
+
+def send_from_hook_with_send(session):
+    prepared = requests.Request("GET", "http://example.invalid/").prepare()
+    session.send(prepared, proxies=dead_proxy().format("requests"), timeout=10)
+
+
+def send_from_hook_with_rotation(session):
+    session_for([dead_proxy()]).get("http://example.invalid/", timeout=10)
+
+
+@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
+@pytest.mark.parametrize(
+    "send_from_hook",
+    [send_from_hook_directly, send_from_hook_with_send, send_from_hook_with_rotation],
+)
+def test_failed_request_of_a_hook_neither_resends_a_post_nor_blames_the_proxy(
+    make_http_proxy, target, clean_environment, send_from_hook, method, sent
+):
+    proxies = [make_http_proxy().proxy(), make_http_proxy().proxy()]
+    session = session_for(proxies, max_retries=1)
+
+    with pytest.raises(requests.exceptions.ConnectionError):
+        session.request(
+            method,
+            target.url,
+            hooks={"response": lambda response, **kwargs: send_from_hook(session)},
+            timeout=10,
+        )
+
+    assert target.hits == [(method, "/")] * sent
+    assert session.provider.available_proxies() == proxies
+
+
+@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
+def test_failed_request_of_an_auth_handler_counts_against_the_proxy(
+    make_http_proxy, target, method, sent
+):
+    session = session_for(
+        [make_http_proxy().proxy(), make_http_proxy().proxy()], max_retries=1
+    )
+
+    def authenticate(response, **kwargs):
+        prepared = requests.Request("GET", "https://example.invalid/").prepare()
+        return response.connection.send(prepared, **kwargs)
+
+    with pytest.raises(requests.exceptions.ProxyError):
+        session.request(
+            method, target.url, hooks={"response": authenticate}, timeout=10
+        )
+
+    assert target.hits == [(method, "/")] * sent
+    assert len(session.provider.available_proxies()) == 2 - sent
+
+
+@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
+def test_only_a_get_is_resent_for_the_status_of_a_redirected_page(
+    make_http_proxy, target, method, sent
+):
+    target.routes["/order"] = (302, "/limited")
+    target.routes["/limited"] = (429, None)
+    first, second = make_http_proxy(), make_http_proxy()
+    session = session_for(
+        [first.proxy(), second.proxy()], retry_statuses={429}, max_retries=1
+    )
+
+    response = session.request(method, target.url + "order", timeout=10)
+
+    assert response.status_code == 429
+    assert target.hits == [(method, "/order"), ("GET", "/limited")] * sent
+    assert len(session.provider.available_proxies()) == 2 - sent
+
+
+def test_post_is_not_resent_for_the_status_of_a_page_its_hook_returned(
+    make_http_proxy, target
+):
+    target.routes["/job"] = (429, None)
+    session = session_for(
+        [make_http_proxy().proxy(), make_http_proxy().proxy()], retry_statuses={429}
+    )
+
+    def poll(response, **kwargs):
+        return requests.get(target.url + "job", proxies=kwargs["proxies"], timeout=10)
+
+    session.post(target.url, hooks={"response": poll}, timeout=10)
+
+    assert target.hits == [("POST", "/"), ("GET", "/job")]
+
+
+def test_post_answered_directly_with_a_retry_status_is_resent(make_http_proxy, target):
+    blocked, working = make_http_proxy(forced_status=429), make_http_proxy()
+    session = session_for([blocked.proxy(), working.proxy()], retry_statuses={429})
+
+    assert session.post(target.url, data={"a": "1"}, timeout=10).content == BODY
+    assert len(blocked.requests) == len(working.requests) == 1
+
+
+@responses.activate
+@pytest.mark.parametrize("retry_statuses, sent", [((), 1), ({407}, 2)])
+def test_407_from_an_https_target_is_only_retried_when_listed(
+    make_http_proxy, retry_statuses, sent
+):
+    responses.post("https://example.com/", status=407)
+    session = session_for(
+        [make_http_proxy().proxy(), make_http_proxy().proxy()],
+        retry_statuses=retry_statuses,
+        max_retries=1,
+    )
+
+    assert session.post("https://example.com/").status_code == 407
+    assert len(responses.calls) == sent
+    assert len(session.provider.available_proxies()) == (2 if sent == 1 else 0)
+
+
+def read_body(response, **kwargs):
+    assert response.content
+
+
+@pytest.mark.parametrize("hooks", [None, {"response": read_body}])
+def test_body_cut_short_is_a_failed_proxy(make_http_proxy, target, hooks):
+    cutting, good = make_http_proxy(behaviour="cut_body"), make_http_proxy()
+    session = session_for([cutting.proxy(), good.proxy()])
+
+    assert session.get(target.url, hooks=hooks, timeout=10).content == BODY
+    assert session.provider.available_proxies() == [good.proxy()]
+
+
+def test_body_cut_short_does_not_resend_a_post(make_http_proxy, target):
+    cutting, good = make_http_proxy(behaviour="cut_body"), make_http_proxy()
+    session = session_for([cutting.proxy(), good.proxy()])
+
+    with pytest.raises(requests.exceptions.ChunkedEncodingError):
+        session.post(target.url, timeout=10)
+
+    assert target.hits == [("POST", "/")]
+    assert session.provider.available_proxies() == [good.proxy()]
+
+
+def test_body_cut_short_for_a_hook_is_raised_as_it_is(make_http_proxy, target):
+    cutting = make_http_proxy(behaviour="cut_body").proxy().format("requests")
+    proxies = [make_http_proxy().proxy(), make_http_proxy().proxy()]
+    session = session_for(proxies)
+
+    def follow_up(response, **kwargs):
+        requests.get(target.url + "second", proxies=cutting, timeout=10)
+
+    with pytest.raises(requests.exceptions.ChunkedEncodingError):
+        session.get(target.url, hooks={"response": follow_up}, timeout=10)
+
+    assert target.hits == [("GET", "/"), ("GET", "/second")]
+    assert session.provider.available_proxies() == proxies
+
+
+@pytest.mark.parametrize("method, tried", [("POST", 1), ("GET", 2)])
+def test_tunnel_closed_after_it_opened_is_a_failed_proxy(
+    make_http_proxy, method, tried
+):
+    proxies = [make_http_proxy(behaviour="close_tunnel") for _ in range(2)]
+    session = session_for([p.proxy() for p in proxies], max_retries=1)
+
+    with pytest.raises(requests.exceptions.SSLError):
+        session.request(method, "https://example.invalid/", timeout=10)
+
+    assert sum(len(p.requests) for p in proxies) == tried
+    assert len(session.provider.available_proxies()) == 2 - tried
+
+
+def test_proxy_is_not_blamed_for_a_request_that_used_session_proxies(http_proxy):
+    session = session_for([http_proxy.proxy(protocols=["https"])])
+    session.proxies = {"http": dead_proxy().to_url()}
+
+    with pytest.raises(requests.exceptions.ProxyError):
+        session.get("http://example.invalid/", timeout=10)
+
+    assert len(session.provider.available_proxies()) == 1

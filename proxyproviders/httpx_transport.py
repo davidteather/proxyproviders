@@ -5,7 +5,18 @@ Nothing else in the package uses this module, and it is the only one that needs 
 """
 
 import threading
-from typing import TYPE_CHECKING, Any, Collection, Dict, Optional, Tuple
+from functools import partial
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    AsyncIterator,
+    Callable,
+    Collection,
+    Dict,
+    Iterator,
+    Optional,
+    Tuple,
+)
 
 try:
     import anyio.to_thread
@@ -37,8 +48,35 @@ _PROXY_FAULTS = (
     httpx.RemoteProtocolError,
 )
 
-# 407 Proxy Authentication Required can only come from the proxy, never the target
+# Over https a proxy's own 407 is raised as an error, so a 407 response is the target's
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
+
+
+class _ReportingStream(httpx.SyncByteStream, httpx.AsyncByteStream):
+    def __init__(self, stream: Any, report_cut_off: Callable[[], None]):
+        self._stream = stream
+        self._report_cut_off = report_cut_off
+
+    def __iter__(self) -> Iterator[bytes]:
+        try:
+            yield from self._stream
+        except (httpx.ReadError, httpx.RemoteProtocolError):
+            self._report_cut_off()
+            raise
+
+    async def __aiter__(self) -> AsyncIterator[bytes]:
+        try:
+            async for chunk in self._stream:
+                yield chunk
+        except (httpx.ReadError, httpx.RemoteProtocolError):
+            self._report_cut_off()
+            raise
+
+    def close(self) -> None:
+        self._stream.close()
+
+    async def aclose(self) -> None:
+        await self._stream.aclose()
 
 
 class _Rotation:
@@ -58,6 +96,7 @@ class _Rotation:
         self.algorithm = algorithm
         self.max_retries = max_retries
         self.retry_statuses = frozenset(retry_statuses) | _ALWAYS_PROXY_FAILURE_STATUSES
+        self._retry_407_from_target = 407 in retry_statuses
         self.last_proxy: Optional[Proxy] = None
         """The proxy used for the most recent request, whether it succeeded or not."""
         self._transport_options = transport_options
@@ -71,6 +110,12 @@ class _Rotation:
     @staticmethod
     def _may_resend(error: Exception, request: httpx.Request) -> bool:
         return isinstance(error, _NEVER_SENT) or request.method in _IDEMPOTENT_METHODS
+
+    def _is_failed_status(self, status: int, request: httpx.Request) -> bool:
+        target_sent_407 = status == 407 and request.url.scheme != "http"
+        return status in self.retry_statuses and (
+            not target_sent_407 or self._retry_407_from_target
+        )
 
     @staticmethod
     def _key(proxy: Proxy) -> Tuple[str, int, str, str]:
@@ -91,8 +136,12 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
       because the request never reached the target
     * a read or write error or timeout, or a broken response: retried for ``GET``,
       ``HEAD`` and ``OPTIONS`` only
-    * a ``407 Proxy Authentication Required`` response, or any status you list in
-      ``retry_statuses``: retried for any method
+    * a ``407 Proxy Authentication Required`` response to an ``http`` URL, or any status
+      you list in ``retry_statuses``: retried for any method. For an ``https`` URL the
+      proxy's own 407 is a proxy error, so a 407 response comes from the target and is
+      returned unless you list 407.
+    * a body cut short: not retried, because httpx reads the body after the transport has
+      returned the response
 
     Anything else is returned or raised exactly as httpx would. httpx reports a failed
     TLS handshake with the target as a connect error, so that also counts against the
@@ -103,7 +152,7 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
     :param algorithm: Selection algorithm, as for ``provider.get_proxy()``
     :param max_retries: How many more proxies to try after the first one fails
     :param retry_statuses: Extra response status codes treated as a failed proxy, e.g.
-        ``{403, 429}``. 407 is always included.
+        ``{403, 429}``. 407 is always included for ``http`` URLs.
     :param transport_options: Passed to each underlying ``httpx.HTTPTransport``, e.g.
         ``verify=`` or ``http2=True``
 
@@ -150,7 +199,7 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
                     raise
                 continue
 
-            if response.status_code in self.retry_statuses:
+            if self._is_failed_status(response.status_code, request):
                 self.provider.report_failure(proxy)
                 if is_last:
                     return response
@@ -158,6 +207,9 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
                 continue
 
             self.provider.report_success(proxy)
+            response.stream = _ReportingStream(
+                response.stream, partial(self.provider.report_failure, proxy)
+            )
             return response
 
         raise AssertionError(
@@ -226,7 +278,7 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
                     raise
                 continue
 
-            if response.status_code in self.retry_statuses:
+            if self._is_failed_status(response.status_code, request):
                 self.provider.report_failure(proxy)
                 if is_last:
                     return response
@@ -234,6 +286,9 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
                 continue
 
             self.provider.report_success(proxy)
+            response.stream = _ReportingStream(
+                response.stream, partial(self.provider.report_failure, proxy)
+            )
             return response
 
         raise AssertionError(
