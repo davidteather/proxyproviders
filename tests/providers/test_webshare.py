@@ -10,7 +10,7 @@ from proxyproviders.exceptions import (
     ProxyFetchException,
     ProxyInvalidResponseException,
 )
-from proxyproviders.models.proxy import Proxy
+from proxyproviders.models.proxy import Proxy, ProxyFormat
 from proxyproviders.providers.webshare import Webshare
 
 
@@ -436,3 +436,28 @@ def test_paging_ends_only_when_the_vendor_is_stuck(
     monkeypatch.setattr("proxyproviders.providers.webshare.requests.get", get)
 
     assert "".join(proxy.id for proxy in mock_webshare.list_proxies()) == ids
+
+
+@responses.activate
+def test_picked_proxy_has_the_shape_a_client_expects(mock_webshare):
+    answer = {
+        "id": "d-10513",
+        "username": "user1",
+        "password": "pass1",
+        "proxy_address": "192.168.1.1",
+        "port": 8168,
+    }
+    responses.get(
+        "https://proxy.webshare.io/api/v2/proxy/list",
+        json={"next": None, "results": [answer]},
+    )
+
+    proxy = mock_webshare.get_proxy()
+
+    url = "http://user1:pass1@192.168.1.1:8168"
+    assert proxy.format(ProxyFormat.REQUESTS) == {"http": url, "https": url}
+    assert proxy.format(ProxyFormat.PLAYWRIGHT) == {
+        "server": "http://192.168.1.1:8168",
+        "username": "user1",
+        "password": "pass1",
+    }

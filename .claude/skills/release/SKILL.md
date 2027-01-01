@@ -22,12 +22,12 @@ gh run list --branch main --limit 5
 ```
 
 Use a patch version for fixes, docs and CI only, and a minor version for a new vendor,
-format, class or setting.
+format, class or setting. A change that breaks working code waits for the next major
+version, with the exceptions in
+[decision 0002](../../../docs/adrs/0002-working-code-keeps-working.md).
 
-**`main` can be red for a reason outside the code.** The live tests there call
-httpbin.org, which sometimes answers 429. The public log shows only the error type and
-the line, such as `assert response.status_code == 200`, not the status. Say which test
-failed and whether a rerun helps. The person who releases then decides.
+A red job in the `Vendor APIs` workflow is named after the vendor whose API or test account
+needs a look. Tell the maintainer, who decides whether the release waits for it.
 
 ## 2. Change the version in a pull request
 

@@ -31,12 +31,12 @@ early, with:
 
 - the vendor's name and a link to its API documentation
 - whether the vendor has an affiliate or referral program, and a link to it
-- whether they can provide a test account or API key for the integration tests
+- whether they can provide a test account or API key for the live API check
 - whether they work for the vendor (welcome, and worth saying up front)
 
 Why this comes first: two parts of a provider depend on the maintainer. The vendor links
-in the docs go through the maintainer's redirect (step 7), and the integration tests
-only run with a secret the maintainer adds to the repository (step 6). Sorting both out
+in the docs go through the maintainer's redirect (step 7), and the live API check
+only runs with a secret the maintainer adds to the repository (step 6). Sorting both out
 while the code is being written avoids a finished pull request waiting on them. Offer to
 draft this email. Credentials go in that email thread, never in an issue, a pull request
 or a commit.
@@ -192,13 +192,13 @@ uv run coverage run -m pytest tests/ --ignore=tests/integration && uv run covera
 
 CI fails under 95% coverage; aim for 100% of the new file.
 
-## 6. Integration test (runs after merge)
+## 6. Live API check (runs after merge)
 
-Integration tests call the vendor's real API. They do **not** run on pull requests:
-pull requests from forks have no access to repository secrets, and `ci.yml` skips
-`tests/integration/`. They run in `.github/workflows/ci-main.yml` after the pull request
-is merged to `main`, using a secret the maintainer adds. That is why the maintainer
-needs a test key (step 1), and why the contributor must run the test locally first.
+One small test per vendor asks the real API one question: does it still return proxies
+that we can read? It runs in `.github/workflows/vendor-apis.yml` after every push to
+`main` and once a week, in a job named after the vendor. It does **not** run on pull
+requests, because those from forks have no access to repository secrets. So the
+contributor has to run it locally first, and the maintainer needs a test key (step 1).
 
 Create `tests/integration/test_<vendor>_integration.py`:
 
@@ -209,41 +209,53 @@ import pytest
 
 from proxyproviders import YourVendor
 
-skip_integration = pytest.mark.skipif(
+API_HOST = "api.yourvendor.example"
+
+pytestmark = pytest.mark.skipif(
     not (os.getenv("RUN_INTEGRATION_TESTS") and os.getenv("YOURVENDOR_API_KEY")),
-    reason="Integration tests require RUN_INTEGRATION_TESTS and YOURVENDOR_API_KEY",
+    reason="Needs RUN_INTEGRATION_TESTS and YOURVENDOR_API_KEY",
 )
 
 
-@skip_integration
-def test_yourvendor_integration():
+def test_yourvendor(assert_readable):
     provider = YourVendor(api_key=os.environ["YOURVENDOR_API_KEY"])
 
-    proxies = provider.list_proxies(force_refresh=True)
-
-    assert proxies
-    for proxy in proxies:
-        assert proxy.proxy_address
-        assert isinstance(proxy.port, int)
+    assert_readable(provider.list_proxies())
 ```
+
+`assert_readable` comes from `tests/integration/conftest.py`. It checks that there is at
+least one proxy, and the address, port, login and types of each.
 
 Then:
 
-- Add the secret to the test step's `env:` block in `.github/workflows/ci-main.yml`,
-  next to `WEBSHARE_API_KEY`:
-  `YOURVENDOR_API_KEY: ${{ secrets.YOURVENDOR_API_KEY }}`. The test skips itself until
-  the maintainer has added the secret, so this is safe to merge first.
+- **Never send a request through the vendor's proxies.** Traffic costs money on every
+  push. `conftest.py` fails a live test that connects to anything but its `API_HOST`. To
+  prove that a client accepts a format, use `tests/test_client_compat.py`, which runs
+  against a local proxy.
+- **Only call endpoints that read.** Nothing that orders, rotates, changes or bills. Look
+  up the price and the rate limit of each one in the vendor's API docs, and put them in the
+  pull request with the number of calls that one run makes.
+- If the provider has a filter or a mode and listing is free, add one call for it, as
+  `test_webshare_integration.py` does. Check the result so that the test fails if the API
+  ignores the filter. Ask for one page if the vendor returns a long list.
+- In `.github/workflows/vendor-apis.yml`, add `<vendor>` to the `vendor` list, spelled as in
+  the file name, and each secret to the `env:` block:
+  `YOURVENDOR_API_KEY: ${{ secrets.YOURVENDOR_API_KEY }}`. Without the secret the test is
+  skipped and the log says so, so this is safe to merge first.
 - Run it locally with a real key and keep the output for the pull request:
-  `RUN_INTEGRATION_TESTS=1 YOURVENDOR_API_KEY=... uv run pytest tests/integration/test_<vendor>_integration.py -v`
+  `RUN_INTEGRATION_TESTS=1 YOURVENDOR_API_KEY=... uv run pytest tests/integration/test_<vendor>_integration.py -v -rs`
   A failure on your machine can show proxy logins, so check the output before pasting it.
-- Keep the test in `tests/integration/` and call the API only inside tests and fixtures.
-  The log on `main` is public, so `tests/integration/conftest.py` cuts a failure there
-  down to the error type and the source lines that led to it. It does not cover code that
-  runs at import, a thread or task that outlives its test, or a login used in a skip
-  reason or the name of a test or subtest.
-- Prefer checks that call the vendor's API over ones that send traffic through a proxy.
-  Proxy traffic costs money on every push to `main`. If a request through the proxy is
-  the only meaningful check, make one small request.
+- Call the API only inside tests and module or function fixtures. The connection check does
+  not see code at import, a session fixture or a child process.
+- The log on `main` is public, so `conftest.py` cuts a failure there down to the error type,
+  the HTTP status if the error has one, and the source lines that led to it. It does not
+  cover code that runs at import, a thread or task that outlives its test, or a login used in
+  a skip reason or the name of a test or subtest.
+
+**What the maintainer does:** add each secret under Settings > Secrets and variables >
+Actions, with the name from the `env:` block. When a test account or key runs out, only
+that vendor's job turns red. Then renew it, or delete its secrets so that the test is
+skipped.
 
 If the contributor has no key and cannot get one, say so in the pull request instead of
 skipping this step silently. An untested provider can still be reviewed, but the
@@ -303,13 +315,14 @@ Title: `feat: add <Vendor> provider`. In the description include:
 - what the vendor is and a link to its API docs
 - how a user gets an API key
 - what the provider supports and what it leaves out
-- the coverage figure, and the output of the local integration test run
+- the coverage figure, the output of the local run of the live API check, and how many
+  calls it makes
 - a note that the vendor links are placeholders for the maintainer's affiliate links
 - whether the contributor works for the vendor
 - confirmation that the maintainer was emailed (step 1), or a note that they still need to be
 
 After it is opened, the maintainer reviews the code, sets up the affiliate link and the
-repository secret, and merges. The integration test then runs on `main`. If it fails
+repository secret, and merges. The live API check then runs on `main`. If it fails
 there, the contributor may be asked to follow up, so it is worth watching the first run.
 
 ## Finishing up
@@ -320,8 +333,8 @@ are not:
 - [ ] maintainer emailed about the affiliate link and a test key
 - [ ] provider class, exported from `proxyproviders/__init__.py`
 - [ ] unit tests with the API mocked, coverage at or above 95%
-- [ ] integration test, skipped without credentials, run locally with real ones
-- [ ] secret name added to `ci-main.yml`
+- [ ] live API check, skipped without credentials, run locally with real ones
+- [ ] vendor and secret names added to `vendor-apis.yml`
 - [ ] docs page, README table, `llms.txt` and docstring updated
 - [ ] vendor links are plain placeholders, flagged in the pull request
 - [ ] ruff, mypy and the tests pass
