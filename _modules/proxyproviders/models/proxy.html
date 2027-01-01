@@ -131,6 +131,10 @@
 <span class="sd">        * ``user:pass@host:port`` and ``host:port`` (treated as http)</span>
 <span class="sd">        * ``host:port:user:pass``, the line format many providers export</span>
 
+<span class="sd">        An IPv6 host needs square brackets, e.g. ``[2001:db8::1]:8080``. A line that fits</span>
+<span class="sd">        both forms with a login is read as ``host:port:user:pass``, unless an IP address</span>
+<span class="sd">        follows the ``@``.</span>
+
 <span class="sd">        :param text: The proxy to parse</span>
 <span class="sd">        :param id: Identifier for the proxy. Defaults to ``host:port``.</span>
 <span class="sd">        :param fields: Any other :class:`Proxy` fields to set, e.g. ``country_code="US"``</span>

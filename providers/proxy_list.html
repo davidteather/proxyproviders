@@ -91,7 +91,8 @@ or text in any form <code class="xref py py-meth docutils literal notranslate"><
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If an entry cannot be parsed, or the list is empty</p>
+<dd class="field-even"><p><strong>ValueError</strong> – If an entry cannot be parsed, or the list is empty. The message
+gives the position of the entry, not its text, which can hold a password.</p>
 </dd>
 </dl>
 <p>Example:</p>
@@ -115,7 +116,8 @@ or text in any form <code class="xref py py-meth docutils literal notranslate"><
 <dt class="sig sig-object py" id="proxyproviders.providers.proxy_list.ProxyList.from_file">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../proxyprovider.html#proxyproviders.proxy_provider.ProxyConfig" title="proxyproviders.proxy_provider.ProxyConfig"><span class="pre">ProxyConfig</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="../proxyproviders.html#proxyproviders.providers.proxy_list.ProxyList" title="proxyproviders.providers.proxy_list.ProxyList"><span class="pre">ProxyList</span></a></span></span><a class="reference internal" href="../_modules/proxyproviders/providers/proxy_list.html#ProxyList.from_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.providers.proxy_list.ProxyList.from_file" title="Link to this definition"></a></dt>
 <dd><p>Load proxies from a text file with one proxy per line.</p>
-<p>Blank lines and lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are skipped.</p>
+<p>Blank lines and lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are skipped, and not counted in the
+position that an error gives.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

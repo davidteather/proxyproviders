@@ -87,7 +87,8 @@
 <span class="sd">        or text in any form :meth:`Proxy.from_string` accepts: a URL such as</span>
 <span class="sd">        ``http://user:pass@host:port`` or ``socks5://host:port``, or ``host:port:user:pass``</span>
 <span class="sd">    :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.</span>
-<span class="sd">    :raises ValueError: If an entry cannot be parsed, or the list is empty</span>
+<span class="sd">    :raises ValueError: If an entry cannot be parsed, or the list is empty. The message</span>
+<span class="sd">        gives the position of the entry, not its text, which can hold a password.</span>
 
 <span class="sd">    Example:</span>
 
@@ -115,9 +116,12 @@
         <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="p">):</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-            <span class="n">p</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">Proxy</span><span class="p">)</span> <span class="k">else</span> <span class="n">Proxy</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">proxies</span>
-        <span class="p">]</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+        <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">proxies</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+            <span class="k">try</span><span class="p">:</span>
+                <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">Proxy</span><span class="p">)</span> <span class="k">else</span> <span class="n">Proxy</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
+            <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Proxy </span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2"> in the list: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ProxyList needs at least one proxy"</span><span class="p">)</span>
 
@@ -129,7 +133,8 @@
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"ProxyList"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Load proxies from a text file with one proxy per line.</span>
 
-<span class="sd">        Blank lines and lines starting with ``#`` are skipped.</span>
+<span class="sd">        Blank lines and lines starting with ``#`` are skipped, and not counted in the</span>
+<span class="sd">        position that an error gives.</span>
 
 <span class="sd">        :param path: Path to the file</span>
 <span class="sd">        :param config: Configuration for the proxy provider</span>

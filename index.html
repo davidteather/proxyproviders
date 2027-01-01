@@ -549,7 +549,7 @@ requests | httpx | aiohttp | Playwright | Scrapy | Crawlee | curl
 <span class="n">provider</span> <span class="o">=</span> <span class="n">ProxyList</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"proxies.txt"</span><span class="p">)</span>
 </pre></div>
 </div>
-<p>A single proxy can be parsed with <code class="docutils literal notranslate"><span class="pre">Proxy.from_string(...)</span></code>, which accepts a URL, <code class="docutils literal notranslate"><span class="pre">user:pass&#64;host:port</span></code>, <code class="docutils literal notranslate"><span class="pre">host:port</span></code> or <code class="docutils literal notranslate"><span class="pre">host:port:user:pass</span></code>.</p>
+<p>A single proxy can be parsed with <code class="docutils literal notranslate"><span class="pre">Proxy.from_string(...)</span></code>, which accepts a URL, <code class="docutils literal notranslate"><span class="pre">user:pass&#64;host:port</span></code>, <code class="docutils literal notranslate"><span class="pre">host:port</span></code> or <code class="docutils literal notranslate"><span class="pre">host:port:user:pass</span></code>. An IPv6 host needs square brackets, as in <code class="docutils literal notranslate"><span class="pre">[2001:db8::1]:8080</span></code>. A line such as <code class="docutils literal notranslate"><span class="pre">user:123:abc&#64;gw.example.com:8080</span></code> fits two forms and is read as <code class="docutils literal notranslate"><span class="pre">host:port:user:pass</span></code>. If you mean the other one, write it as a URL: <code class="docutils literal notranslate"><span class="pre">http://user:123:abc&#64;gw.example.com:8080</span></code>. With an IP address after the <code class="docutils literal notranslate"><span class="pre">&#64;</span></code>, it is read as <code class="docutils literal notranslate"><span class="pre">user:pass&#64;host:port</span></code>.</p>
 </section>
 <section id="automatic-rotation-and-retries">
 <h3>Automatic Rotation and Retries<a class="headerlink" href="#automatic-rotation-and-retries" title="Link to this heading"></a></h3>
@@ -1069,7 +1069,8 @@ or text in any form <code class="xref py py-meth docutils literal notranslate"><
 </ul>
 </dd>
 <dt class="field-even">Raises<span class="colon">:</span></dt>
-<dd class="field-even"><p><strong>ValueError</strong> – If an entry cannot be parsed, or the list is empty</p>
+<dd class="field-even"><p><strong>ValueError</strong> – If an entry cannot be parsed, or the list is empty. The message
+gives the position of the entry, not its text, which can hold a password.</p>
 </dd>
 </dl>
 <p>Example:</p>
@@ -1093,7 +1094,8 @@ or text in any form <code class="xref py py-meth docutils literal notranslate"><
 <dt class="sig sig-object py" id="proxyproviders.providers.proxy_list.ProxyList.from_file">
 <span class="property"><span class="k"><span class="pre">classmethod</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">from_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">Path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="proxyprovider.html#proxyproviders.proxy_provider.ProxyConfig" title="proxyproviders.proxy_provider.ProxyConfig"><span class="pre">ProxyConfig</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="proxyproviders.html#proxyproviders.providers.proxy_list.ProxyList" title="proxyproviders.providers.proxy_list.ProxyList"><span class="pre">ProxyList</span></a></span></span><a class="reference internal" href="_modules/proxyproviders/providers/proxy_list.html#ProxyList.from_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.providers.proxy_list.ProxyList.from_file" title="Link to this definition"></a></dt>
 <dd><p>Load proxies from a text file with one proxy per line.</p>
-<p>Blank lines and lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are skipped.</p>
+<p>Blank lines and lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are skipped, and not counted in the
+position that an error gives.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1382,6 +1384,9 @@ printing or logging a proxy does not expose it.</p>
 <li><p><code class="docutils literal notranslate"><span class="pre">user:pass&#64;host:port</span></code> and <code class="docutils literal notranslate"><span class="pre">host:port</span></code> (treated as http)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">host:port:user:pass</span></code>, the line format many providers export</p></li>
 </ul>
+<p>An IPv6 host needs square brackets, e.g. <code class="docutils literal notranslate"><span class="pre">[2001:db8::1]:8080</span></code>. A line that fits
+both forms with a login is read as <code class="docutils literal notranslate"><span class="pre">host:port:user:pass</span></code>, unless an IP address
+follows the <code class="docutils literal notranslate"><span class="pre">&#64;</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1664,7 +1669,8 @@ password is everything after the third colon, so it may itself contain <code cla
 <code class="docutils literal notranslate"><span class="pre">&#64;</span></code>. An IPv6 host is written in square brackets, e.g. <code class="docutils literal notranslate"><span class="pre">[2001:db8::1]:8080</span></code>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Raises<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>ValueError</strong> – if the text is not one of these forms</p>
+<dd class="field-odd"><p><strong>ValueError</strong> – if the text is not one of these forms. The message never repeats
+the text, which can hold a password.</p>
 </dd>
 </dl>
 </dd></dl>
