@@ -1,6 +1,9 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
+import copy
+import importlib.util
 import math
+import pickle
 import traceback
 
 import pytest
@@ -8,6 +11,7 @@ import requests
 import responses
 
 from proxyproviders import Proxy, ProxyConfig, ProxyList, RotatingSession
+from proxyproviders import session as session_module
 from proxyproviders.algorithms import First
 from tests.local_servers import BODY, dead_proxy
 
@@ -705,3 +709,67 @@ def test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error(url):
 
     assert caught.value.__context__ is None
     assert "secret" not in "".join(traceback.format_exception(caught.value))
+
+
+@responses.activate
+def test_repr_of_a_picked_proxy_hides_the_password():
+    responses.get("http://example.com/")
+    proxy = Proxy(
+        id="1",
+        username="my-user",
+        password="s3cret:@/",
+        proxy_address="2001:db8::1",
+        port=8080,
+    )
+
+    session_for([proxy]).get("http://example.com/")
+
+    picked = responses.calls[0].request.req_kwargs["proxies"]["http"]
+    assert repr(picked) == "'http://my-user:***@[2001:db8::1]:8080'"
+    for same in (picked, copy.deepcopy(picked), pickle.loads(pickle.dumps(picked))):
+        assert str(same) == same == proxy.to_url()
+
+
+@responses.activate
+def test_repr_of_a_picked_proxy_without_a_login():
+    responses.get("http://example.com/")
+
+    session_for(["[2001:db8::1]:8080"]).get("http://example.com/")
+
+    picked = responses.calls[0].request.req_kwargs["proxies"]["http"]
+    assert repr(picked) == "'http://[2001:db8::1]:8080'"
+
+
+class ReplacedSession(requests.Session):
+    def request(self, method, url, *args, expire_after=None, **kwargs):
+        return super().request(method, url, *args, **kwargs)
+
+
+def test_requests_session_can_be_replaced_after_the_import(
+    monkeypatch, target, http_proxy
+):
+    monkeypatch.setattr(requests, "Session", ReplacedSession)
+
+    response = session_for([http_proxy.proxy()]).get(target.url, timeout=10)
+
+    assert response.content == BODY
+    assert http_proxy.requests == [("GET", target.url)]
+
+
+def test_requests_session_can_be_replaced_before_the_import(
+    monkeypatch, target, http_proxy
+):
+    monkeypatch.setattr(requests, "Session", ReplacedSession)
+    spec = importlib.util.spec_from_file_location(
+        "proxyproviders.session_imported_later", session_module.__file__
+    )
+    imported_later = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(imported_later)
+    session = imported_later.RotatingSession(ProxyList([http_proxy.proxy()]))
+    session.trust_env = False
+
+    response = session.get(target.url, timeout=10)
+
+    assert isinstance(session, ReplacedSession)
+    assert response.content == BODY
+    assert http_proxy.requests == [("GET", target.url)]

@@ -27,6 +27,8 @@ Each of these sets the proxy aside, as [`report_failure`](failed-proxies.md) doe
 | A `407 Proxy Authentication Required` response, or any status you list in `retry_statuses` | Every method, `POST` included |
 :::
 
+If the connection breaks off in the middle of a page, you get the error: no other proxy is tried, and the proxy is not set aside. With the httpx transports, the same goes for a proxy that stops responding there.
+
 With `RotatingSession`, a SOCKS5 proxy that drops the connection or stops responding before it has connected to the website belongs in the first row, so a `POST` is sent again too.
 
 `max_retries` is how many more proxies to try, 2 by default. When they run out, you get the last error or the last response.
@@ -35,7 +37,9 @@ File uploads and streamed bodies are sent once and never retried.
 
 `RotatingSession` raises a TLS error without blaming the proxy, because it usually comes from the website. httpx reports it as a connection error, so the transports do try the next proxy.
 
-The httpx transports pick a new proxy for every redirect, while `RotatingSession` keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises `TooManyRedirects`. Use `RotatingSession` with a list of proxies for such a website.
+The httpx transports pick a new proxy for every redirect, while `RotatingSession` keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises `TooManyRedirects`.
+
+`RotatingSession` gets through that redirect, but its next request uses another proxy. To stay on one address, as some logins need, take one proxy and use it in a normal client: `httpx.Client(proxy=provider.get_proxy().to_url())`, or a `requests.Session` with the same `proxies=` for every request. For a SOCKS proxy that has a login, [read this first](socks.md#what-each-client-needs).
 
 (rotating-gateway)=
 

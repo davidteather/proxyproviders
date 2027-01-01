@@ -105,3 +105,29 @@ def test_bad_line_in_a_file_is_reported_without_its_text(tmp_path):
         ProxyList.from_file(path)
 
     assert "s3cret" not in "".join(traceback.format_exception(caught.value))
+
+
+@pytest.mark.parametrize("text", ["http://user:s3cret@203.0.113.7:8080", "list.txt"])
+def test_a_string_instead_of_a_list_is_refused(text):
+    with pytest.raises(ValueError, match="takes a list of proxies") as caught:
+        ProxyList(text)
+
+    assert text not in str(caught.value)
+
+
+@pytest.mark.parametrize("encoding", ["cp1252", "utf-16"])
+def test_a_file_that_is_not_utf8_is_not_in_the_error(tmp_path, encoding):
+    path = tmp_path / "proxies.txt"
+    path.write_bytes("# café\n203.0.113.7:8080:user:s3cret\n".encode(encoding))
+    with pytest.raises(UnicodeDecodeError) as original:
+        path.read_text(encoding="utf-8-sig")
+
+    with pytest.raises(UnicodeDecodeError) as caught:
+        ProxyList.from_file(path)
+
+    error = caught.value
+    assert str(error) == str(original.value)
+    assert (error.start, error.end) == (original.value.start, original.value.end)
+    assert error.__context__ is None and error.__cause__ is None
+    shown = repr(error) + "".join(traceback.format_exception(error))
+    assert "s3cret" not in shown.replace("\\x00", "")

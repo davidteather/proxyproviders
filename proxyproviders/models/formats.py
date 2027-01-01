@@ -37,7 +37,9 @@ class ProxyFormat(Enum):
     """``{"http": url, "https": url}`` for the ``proxies=`` argument of requests"""
 
     CURL = "curl"
-    """``["-x", url]`` arguments for the curl command line"""
+    """``["-x", url]`` arguments for the curl command line. A login with a line break or
+    another control character raises ``ValueError``, because curl would connect without
+    the proxy."""
 
     HTTPX = "httpx"
     """URL string for the ``proxy=`` argument of ``httpx.Client`` / ``httpx.AsyncClient``"""
@@ -61,7 +63,8 @@ class ProxyFormat(Enum):
 
     ENV = "env"
     """``HTTP_PROXY`` / ``HTTPS_PROXY`` (and ``ALL_PROXY`` for SOCKS) environment variables,
-    in upper and lower case, for subprocesses and tools that read them"""
+    in upper and lower case, for subprocesses and tools that read them. curl connects
+    without the proxy if the login has a line break or another control character."""
 
     HOST_PORT_USER_PASS = "host_port_user_pass"
     """``host:port:username:password``, the plain-text line many proxy tools import"""
@@ -111,6 +114,12 @@ def _format_scheme_map(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
 
 
 def _format_curl(proxy: "Proxy", **kwargs: Any) -> List[str]:
+    for field in ("username", "password"):
+        if re.search(r"[\x00-\x1f]", str(getattr(proxy, field))):
+            raise ValueError(
+                f"The {field} of the proxy has a line break or another control character "
+                "in it. curl would connect without the proxy."
+            )
     return ["-x", proxy.to_url()]
 
 

@@ -326,7 +326,7 @@ provider = ProxyList(
     ]
 )
 
-# Or one proxy per line from a file (blank lines and # comments are skipped)
+# Or one proxy per line from a file (blank lines and lines that start with # are skipped)
 provider = ProxyList.from_file("proxies.txt")
 ```
 
@@ -378,6 +378,8 @@ async def main():
 
 asyncio.run(main())
 ```
+
+Connection options such as `verify=`, `http2=` and `limits=` go to the transport, because httpx ignores them on a client that has one.
 
 Read more: [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.html) lists what counts as a failed proxy, when a `POST` is sent again, and how to get a new address for every request from a rotating gateway.
 
@@ -434,7 +436,7 @@ class USProxyAlgorithm(Algorithm):
 
     def select(self, proxies: List[Proxy]) -> Proxy:
         for proxy in proxies:
-            if proxy.country_code == "US":
+            if (proxy.country_code or "").upper() == "US":
                 return proxy
         return proxies[0]
 

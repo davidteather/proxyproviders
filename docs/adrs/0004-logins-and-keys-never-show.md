@@ -47,6 +47,10 @@ library.
 - In the CI log different failures look alike. A timeout and a refused connection both show
   only as `ProxyFetchException`.
 - `to_url()` and `format()` return the login, as they must. Printing that is up to the user.
+- The `repr()` of a proxy address that `RotatingSession` picked hides the password. But a
+  tool that prints the values inside other libraries, as pytest does for a failed test,
+  can still show the login: in base64 after a read timeout on an `http` address, and in
+  plain text when PySocks is missing.
 
 ## Security and operations
 
@@ -56,8 +60,9 @@ A fix for a login that shows does not wait for an opt-in. See
 ## Verification
 
 `test_repr_hides_password`, `test_key_that_cannot_be_sent_is_not_repeated`,
-`test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error` and
-`tests/test_live_test_log.py`.
+`test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error`,
+`test_repr_of_a_picked_proxy_hides_the_password`,
+`test_a_file_that_is_not_utf8_is_not_in_the_error` and `tests/test_live_test_log.py`.
 
 ## Related
 
