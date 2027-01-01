@@ -11,9 +11,9 @@ Bright Data
 The certificate for https
 -------------------------
 
-If ``https`` addresses fail with ``CERTIFICATE_VERIFY_FAILED``, you probably need Bright Data's certificate. It is for Web Unlocker, SERP API and residential zones of accounts without `KYC verification <https://docs.brightdata.com/products/residential/network-access#kyc-verification>`__.
+If ``https`` addresses fail with ``CERTIFICATE_VERIFY_FAILED``, you probably need Bright Data's certificate. It is for Web Unlocker and SERP API zones of accounts without `KYC verification <https://docs.brightdata.com/products/residential/network-access#kyc-verification>`__.
 
-Download it from `Bright Data's certificate page <https://docs.brightdata.com/general/account/ssl-certificate>`__, unzip it and pass ``brightdata_root_ca_44445.crt`` to your client. ``provider`` is your ``BrightData`` provider.
+Download it from `Bright Data's certificate page <https://docs.brightdata.com/general/account/ssl-certificate>`__, unzip it and pass the path of ``brightdata_root_ca_44445.crt`` to your client. ``provider`` is your ``BrightData`` provider.
 
 With requests, and the same way with ``RotatingSession``:
 

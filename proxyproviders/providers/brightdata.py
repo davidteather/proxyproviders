@@ -21,7 +21,7 @@ class BrightData(ProxyProvider):
 
     The BrightData API documentation is `here <https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open>`__
 
-    Without KYC verification, ``https`` addresses through a Web Unlocker, SERP API or residential zone need `Bright Data's certificate <https://docs.brightdata.com/general/account/ssl-certificate>`__. Pass it to your HTTP client as ``verify``, not to this class. The `Bright Data page <https://davidteather.github.io/proxyproviders/providers/brightdata.html>`__ has examples.
+    Without KYC verification, ``https`` addresses through a Web Unlocker or SERP API zone need `Bright Data's certificate <https://docs.brightdata.com/general/account/ssl-certificate>`__. Pass it to your HTTP client as ``verify``, not to this class. The `Bright Data page <https://davidteather.github.io/proxyproviders/providers/brightdata.html>`__ has examples.
 
     :param api_key: Your BrightData API key
     :param zone: The zone ID/name to fetch proxies for (you can get this from the BrightData dashboard)
