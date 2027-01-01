@@ -216,6 +216,7 @@ class TestProxyFormat:
         expected = {"server": "http://192.168.1.1:8080"}
         assert result == expected
 
+    @pytest.mark.parametrize("protocol", ["http", "https"])
     @pytest.mark.parametrize(
         "username, password, login",
         [
@@ -225,7 +226,9 @@ class TestProxyFormat:
             (None, "secret", {"username": "", "password": "secret"}),
         ],
     )
-    def test_format_playwright_keeps_half_a_login(self, username, password, login):
+    def test_format_playwright_keeps_half_a_login(
+        self, username, password, login, protocol
+    ):
         proxy = Proxy(
             id="half",
             username=username,
@@ -233,8 +236,8 @@ class TestProxyFormat:
             proxy_address="192.168.1.1",
             port=8080,
         )
-        assert proxy.format(ProxyFormat.PLAYWRIGHT) == {
-            "server": "http://192.168.1.1:8080",
+        assert proxy.format(ProxyFormat.PLAYWRIGHT, protocol=protocol) == {
+            "server": f"{protocol}://192.168.1.1:8080",
             **login,
         }
 
@@ -549,9 +552,21 @@ class TestSocksFormatting:
             "server": "socks5://proxy.example.com:1080"
         }
 
-    def test_playwright_has_no_socks5h(self, socks_proxy):
+    @pytest.mark.parametrize("username", ["", "user"])
+    def test_playwright_gets_socks5_for_socks5h_without_a_login(
+        self, socks_proxy, username
+    ):
         socks_proxy.protocols = ["socks5h"]
-        assert socks_proxy.format(ProxyFormat.PLAYWRIGHT)["server"] == (
-            "socks5://proxy.example.com:1080"
-        )
+        socks_proxy.username, socks_proxy.password = username, ""
+        assert socks_proxy.format(ProxyFormat.PLAYWRIGHT) == {
+            "server": "socks5://proxy.example.com:1080"
+        }
         assert socks_proxy.to_url().startswith("socks5h://")
+
+    def test_playwright_leaves_socks5h_with_a_login_alone(self, socks_proxy):
+        socks_proxy.protocols = ["socks5h"]
+        assert socks_proxy.format(ProxyFormat.PLAYWRIGHT) == {
+            "server": "socks5h://proxy.example.com:1080",
+            "username": "user",
+            "password": "pass",
+        }

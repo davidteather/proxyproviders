@@ -439,7 +439,7 @@ Your HTTP client needs SOCKS support for this to work. For requests, install it 
 python -m pip install "proxyproviders[socks]"
 ```
 
-httpx needs `httpx[socks]`. It takes SOCKS5 only, and `socks5h://` needs httpx 0.28 or newer. Playwright takes a SOCKS proxy only if it has no login, and gets `socks5://` for `socks5h://`, which also leaves the name to the proxy. aiohttp, Crawlee, urllib and Scrapy's default downloader have no built-in SOCKS support.
+httpx needs `httpx[socks]`. It takes SOCKS5 only, and `socks5h://` needs httpx 0.28 or newer. Playwright takes a SOCKS proxy only if it has no login, and then gets `socks5://` for `socks5h://`, which also leaves the name to the proxy. aiohttp, Crawlee, urllib and Scrapy's default downloader have no built-in SOCKS support.
 
 ## Making Your Own Proxy Provider
 
