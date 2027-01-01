@@ -7,6 +7,7 @@ from .exceptions import (
 )
 from .models.proxy import Proxy, ProxyFormat
 from .providers.brightdata import BrightData
+from .providers.nodemaven import NodeMaven
 from .providers.proxy_list import ProxyList
 from .providers.webshare import Webshare
 from .proxy_provider import ProxyConfig, ProxyProvider
@@ -20,6 +21,7 @@ __all__ = [
     "ProxyFormat",
     "Webshare",
     "BrightData",
+    "NodeMaven",
     "ProxyList",
     "RotatingSession",
     "ProxyProviderException",

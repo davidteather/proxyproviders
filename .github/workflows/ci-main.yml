@@ -39,6 +39,7 @@ jobs:
         env:
             RUN_INTEGRATION_TESTS: 1
             WEBSHARE_API_KEY: ${{ secrets.WEBSHARE_API_KEY }}
+            NODEMAVEN_API_KEY: ${{ secrets.NODEMAVEN_API_KEY }}
         run: |
           uv run coverage run -m pytest
           uv run coverage report --fail-under=95
