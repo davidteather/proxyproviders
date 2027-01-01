@@ -238,6 +238,18 @@ class TestProxyFormat:
             **login,
         }
 
+    def test_format_playwright_without_a_protocol(self):
+        proxy = Proxy(
+            id="open",
+            username="",
+            password="",
+            proxy_address="192.168.1.1",
+            port=8080,
+        )
+        assert proxy.format(ProxyFormat.PLAYWRIGHT, protocol=None) == {
+            "server": "None://192.168.1.1:8080"
+        }
+
     def test_format_playwright_string_format(self, sample_proxy):
         """Test format for Playwright using string format."""
         result = sample_proxy.format("playwright")

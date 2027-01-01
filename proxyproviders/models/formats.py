@@ -45,7 +45,9 @@ class ProxyFormat(Enum):
     """URL string for the ``proxy=`` argument of aiohttp requests and sessions"""
 
     PLAYWRIGHT = "playwright"
-    """``{"server", "username", "password"}`` for the ``proxy=`` option of Playwright"""
+    """``{"server", "username", "password"}`` for the ``proxy=`` option of Playwright.
+    An HTTP proxy keeps a login that is only a username or only a password, and
+    ``socks5h`` becomes ``socks5``."""
 
     URL = "url"
     """``scheme://username:password@host:port`` URL string"""
@@ -116,7 +118,7 @@ def _format_playwright(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
     playwright_proxy = {"server": f"{protocol}://{host}:{proxy.port}"}
 
     if (proxy.username and proxy.password) or (
-        protocol.startswith("http") and (proxy.username or proxy.password)
+        protocol in ("http", "https") and (proxy.username or proxy.password)
     ):
         playwright_proxy["username"] = proxy.username or ""
         playwright_proxy["password"] = proxy.password or ""

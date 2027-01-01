@@ -402,8 +402,8 @@ Options shared by every provider live in `ProxyConfig` ([full reference](https:/
 |---|---|---|
 | `refresh_interval` | 600 | Seconds before the proxy list is fetched again. 0 fetches once and never refreshes. |
 | `timeout` | 30 | Seconds to wait on each call to the provider's API |
-| `refresh_retry_delay` | 30 | If a refresh fails, the previous list keeps being served and the API is tried again after this many seconds |
-| `failure_cooldown` | 60 | Seconds `get_proxy()` avoids a proxy after `report_failure()` |
+| `refresh_retry_delay` | 30 | If a refresh fails, the previous list keeps being served and the API is tried again after this many seconds. `float("inf")` waits for `list_proxies(force_refresh=True)`. |
+| `failure_cooldown` | 60 | Seconds `get_proxy()` avoids a proxy after `report_failure()`. `float("inf")` avoids it until `report_success()`. |
 
 ```py
 import os
