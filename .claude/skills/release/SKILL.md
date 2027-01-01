@@ -29,6 +29,44 @@ version, with the exceptions in
 A red job in the `Vendor APIs` workflow is named after the vendor whose API or test account
 needs a look. Tell the maintainer, who decides whether the release waits for it.
 
+Before a minor release, raise the upper limits of the docs packages in a pull request of
+their own, as [AGENTS.md](../../../AGENTS.md) describes.
+
+### Read the table
+
+Every pull request and every push to `main` compares the built package with the last
+release on PyPI. The table is in the summary of the `Package` run. To make it here, in
+about a minute and without keys or real proxies:
+
+```bash
+uv run scripts/verify_release.py
+```
+
+The first line says whether code that works with the last release still works.
+
+| Result | What to do |
+|---|---|
+| `ok` | Nothing |
+| `changed on purpose` | Check that the release notes have it |
+| `cannot tell` | The same test fails with the last release too, so it proves nothing about this one. Find out why, often a new version of another package. It does not stop the release |
+| `broken` | Something is gone, differs, fails only with the new files or did not run. Fix it. If [decision 0002](../../../docs/adrs/0002-working-code-keeps-working.md) allows the change, list it |
+
+To list a change, add this to `scripts/changed-on-purpose.toml`, with the values from the
+table. If `last_release` there is older, set it to the last release and remove the old
+entries first.
+
+```toml
+[[change]]
+check = "results"
+item = "Webshare.api_key"
+now = "'key'"
+reason = "One sentence for the release notes, with the pull request (#12)."
+```
+
+`check` is the name of the job. For a test that fails, `now` is `"failed"`. Add a name to
+`scripts/public_api_program.py` only after its release, because the last release runs that
+program too.
+
 ## 2. Change the version in a pull request
 
 On a new branch from `origin/main`:
@@ -53,6 +91,7 @@ gh release view --json name,body --jq '.name, .body'
 
 1. One or two sentences on who should upgrade and why.
 2. **Changes you may need to act on:** everything working code can notice, and what to do.
+   Start from the reasons in `scripts/changed-on-purpose.toml`.
 3. **Fixed** and **New**, briefly.
 
 Try each claim before you write it. Show the maintainer the title and the notes, and wait
@@ -88,11 +127,15 @@ gh release create v1.2.3 --target "$release_sha" --notes-file "$notes_file" \
 gh run list --workflow publish.yml --limit 1 --json headBranch,status,conclusion,url
 ```
 
-`headBranch` has to be the new tag. When `build` is done the run waits. Give the maintainer
-the link. They choose "Review deployments", then `pypi`, then "Approve and deploy". If
-`build` failed, nothing was uploaded.
+`headBranch` has to be the new tag. `verify` compares the files with the last release, and
+only when it passes the run waits for the approval. Give the maintainer the link and the
+first line of the table in its summary. They choose "Review deployments", then `pypi`, then
+"Approve and deploy". If `build` or `verify` failed, nothing was uploaded.
 
 ## 6. Check what users get
+
+`Install from PyPI` in the same run installs the new version and sends one request through
+a local proxy. If it fails, tell the maintainer at once. Then check it yourself:
 
 ```bash
 uv run --isolated --no-project --refresh-package proxyproviders --with proxyproviders==1.2.3 \

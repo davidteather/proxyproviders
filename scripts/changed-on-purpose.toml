@@ -1,0 +1,49 @@
+last_release = "0.3.1"
+
+[[change]]
+check = "results"
+item = "BrightData: list_proxies, good answer"
+now = '''[['super', 'brd-customer-c_1-zone-zone', 'pass', 'http://brd-customer-c_1-zone-zone:pass@brd.superproxy.io:44445', None, None, None, ['http', 'https']]]'''
+reason = "`BrightData` connects on port 44445 instead of 33335. This follows Bright Data's migration guide (#26)."
+
+[[change]]
+check = "results"
+item = "BrightData IPs: list_proxies, good answer"
+now = '''[['203.0.113.7', 'brd-customer-c_1-zone-zone-ip-203.0.113.7', 'pass', 'http://brd-customer-c_1-zone-zone-ip-203.0.113.7:pass@brd.superproxy.io:44445', 'US', None, None, ['http', 'https']]]'''
+reason = "The same port with `use_super_proxy=False` (#26)."
+
+[[change]]
+check = "results"
+item = "Webshare: list_proxies, good answer"
+now = '''[['d-1', 'user', 'pass', 'http://user:pass@203.0.113.7:8080', 'US', 'New York', datetime.datetime(2025, 2, 27, 15, 50, 39, 100000, tzinfo=datetime.timezone.utc), ['http', 'https']]]'''
+reason = "On Python 3.10, `created_at` of Webshare proxies holds the date that newer Python versions already gave. It was `None` (#24)."
+
+[[change]]
+check = "results"
+item = "Webshare: list_proxies, empty answer"
+now = '''ProxyInvalidResponseException {'response': "'results' is missing or null, the fields are []"}'''
+reason = "`ProxyInvalidResponseException.response` from `Webshare` describes the answer and does not repeat it, because it can hold passwords (#19)."
+
+[[change]]
+check = "results"
+item = "only a username: playwright"
+now = '''{'server': 'http://203.0.113.7:8080', 'username': 'user', 'password': ''}'''
+reason = "`ProxyFormat.PLAYWRIGHT` keeps the login of an HTTP proxy that has only a username or only a password. It was left out (#19)."
+
+[[change]]
+check = "results"
+item = "socks5h without a login: playwright"
+now = '''{'server': 'socks5://203.0.113.7:8080'}'''
+reason = "`ProxyFormat.PLAYWRIGHT` gives `socks5` for a `socks5h` proxy without a full login, which Chromium and WebKit refused (#19)."
+
+[[change]]
+check = "results"
+item = "subclass: url"
+now = "'http://from-a-subclass'"
+reason = "`format()` works again for a `Proxy` subclass with a `to_url` written for 0.2.x. It gave `None://` (#25)."
+
+[[change]]
+check = "install"
+item = "dependencies of [httpx]"
+now = "httpx<1,>=0.26; extra == 'httpx'"
+reason = "The `httpx` extra stays below httpx 1.0, which drops the transport classes that ours build on (#19)."

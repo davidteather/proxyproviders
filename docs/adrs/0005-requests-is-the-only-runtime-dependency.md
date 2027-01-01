@@ -46,8 +46,8 @@ Fewer packages to trust and to update.
 
 ## Verification
 
-`publish.yml` runs `import proxyproviders` with the built wheel and sdist and only their
-declared dependencies. An import inside a function is not caught, so review looks for that.
+`scripts/verify_release.py` imports the built wheel and sdist with only their declared
+dependencies, and fails if those change. An import inside a function is not caught, so review looks for that.
 
 ## Related
 

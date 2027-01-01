@@ -1,6 +1,6 @@
 # 8. Guides include the README, and a script forwards old links
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 - **Decider:** David Teather
 
