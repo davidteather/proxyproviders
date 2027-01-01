@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="blue" data-content_root="./">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>ProxyProviders</title><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="Install" href="install.html" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Python proxy management library - ProxyProviders</title><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="Install" href="install.html" />
       <link rel="canonical" href="https://davidteather.github.io/proxyproviders/" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0b0c8b3" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=2f09ae11" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -23,13 +23,14 @@
     
   <meta property="og:type" content="website"/>
   <meta property="og:url" content="https://davidteather.github.io/proxyproviders/"/>
-  <meta property="og:title" content="ProxyProviders"/>
+  <meta property="og:title" content="Python proxy management library - ProxyProviders"/>
     <meta name="twitter:card" content="summary"/>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta content="ProxyProviders is a Python library that gives every proxy vendor one interface and hands each proxy to requests, httpx, aiohttp, Playwright or Scrapy." name="description" />
 
 <link rel="alternate" type="text/markdown" href="index.html.md">
-<link rel="describedby" href="llms.txt"></head>
+<link rel="describedby" href="llms.txt">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "author": {"@type": "Person", "name": "David Teather", "url": "https://dteather.com"}, "codeRepository": "https://github.com/davidteather/proxyproviders", "description": "Python proxy management library: one interface for Webshare, Bright Data, proxy.monster or your own list, for use with requests, httpx, aiohttp, Playwright, Scrapy and more, with automatic rotation for requests and httpx", "license": "https://opensource.org/license/mit", "name": "ProxyProviders", "programmingLanguage": "Python", "url": "https://davidteather.github.io/proxyproviders/"}</script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
 <div class="sy-head">
   <div class="sy-head-blur"></div>
@@ -214,7 +215,7 @@ data-aria-dark="Switch to auto color mode">
 </div><article class="yue" role="main">
           <section id="proxyproviders">
 <span id="proxyproviders-quick-start-documentation"></span><h1>ProxyProviders<a class="headerlink" href="#proxyproviders" title="Link to this heading">#</a></h1>
-<p>One interface for proxy vendors, many Python clients.</p>
+<p>Python proxy management library: one interface for proxy vendors, many clients.</p>
 <p>Get proxies from Webshare, Bright Data, proxy.monster or your own list, and use them with requests, httpx, aiohttp, Playwright, Scrapy, Crawlee or curl without writing vendor-specific code. Swap providers by changing one line.</p>
 <div class="badges docutils container">
 <p><a class="reference external" href="https://codecov.io/gh/davidteather/proxyproviders"><img alt="codecov" src="https://codecov.io/gh/davidteather/proxyproviders/graph/badge.svg?token=MZF0KP7YMA" /></a> <a class="reference external" href="https://go.dteather.com/github-sponsors?src=proxyproviders&amp;placement=badge"><img alt="Sponsor Me" src="https://img.shields.io/static/v1?label=Sponsor&amp;message=%E2%9D%A4&amp;logo=GitHub" /></a> <a class="reference external" href="https://github.com/davidteather/proxyproviders/releases"><img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/davidteather/proxyproviders" /></a> <a class="reference external" href="https://github.com/davidteather/proxyproviders/blob/main/LICENSE"><img alt="GitHub" src="https://img.shields.io/github/license/davidteather/proxyproviders" /></a> <a class="reference external" href="https://pypi.org/project/proxyproviders/"><img alt="Downloads" src="https://pepy.tech/badge/proxyproviders" /></a> <img alt="" src="https://visitor-badge.laobi.icu/badge?page_id=davidteather.proxyproviders" /> <a class="reference external" href="https://go.dteather.com/discord?src=proxyproviders&amp;placement=badge"><img alt="Support Server" src="https://img.shields.io/discord/783108952111579166.svg?color=7289da&amp;logo=discord&amp;style=flat-square" /></a> <a class="reference external" href="https://www.linkedin.com/in/davidteather/"><img alt="LinkedIn" src="https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&amp;logo=linkedin&amp;logoColor=white&amp;style=flat-square" /></a></p>

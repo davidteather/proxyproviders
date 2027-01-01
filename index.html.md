@@ -2,7 +2,7 @@
 
 # ProxyProviders
 
-One interface for proxy vendors, many Python clients.
+Python proxy management library: one interface for proxy vendors, many clients.
 
 Get proxies from Webshare, Bright Data, proxy.monster or your own list, and use them with requests, httpx, aiohttp, Playwright, Scrapy, Crawlee or curl without writing vendor-specific code. Swap providers by changing one line.
 

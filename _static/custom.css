@@ -144,6 +144,11 @@ button.js-menu {
     flex-shrink: 9;
   }
 }
+@media (min-width: 768px) and (max-width: 959.98px) {
+  .sy-head-extra .searchbox {
+    width: 160px;
+  }
+}
 #copy-page-trigger button {
   scroll-margin-top: 5rem;
 }
