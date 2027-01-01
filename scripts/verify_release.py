@@ -124,7 +124,7 @@ def modules():
 
 
 def run(python, packages, folder, *command):
-    options = ["--isolated", "--no-project", "--no-config", f"--python={python}+gil"]
+    options = ["--isolated", "--no-project", "--no-config", f"--python={python}"]
     keep = ("PATH", "HOME", "LANG", "TMPDIR")
     result = subprocess.run(
         ["uv", "run", "-q", *options, *(f"--with={p}" for p in packages), *command],
@@ -141,8 +141,13 @@ def run(python, packages, folder, *command):
 def run_python(python, packages, folder, *command):
     result = run(python, packages, folder, "python", "-I", *command)
     if result.returncode:
-        raise RuntimeError(result.stderr.strip().splitlines()[-1])
+        raise did_not_run(result)
     return json.loads(result.stdout)
+
+
+def did_not_run(result):
+    lines = (result.stderr or result.stdout or "no output").strip().splitlines()
+    return RuntimeError(next((x for x in lines if x.startswith("error")), lines[-1]))
 
 
 def run_tests(python, packages, folder, *arguments):
@@ -150,7 +155,9 @@ def run_tests(python, packages, folder, *arguments):
     options = ["-q", "--tb=short", "-p", "no:cacheprovider", f"--junitxml={report}"]
     groups = tomllib.loads((folder / "pyproject.toml").read_text())["dependency-groups"]
     command = ["pytest", *options, *arguments]
-    run(python, [*packages, *groups["dev"]], folder, *command)
+    result = run(python, [*packages, *groups["dev"]], folder, *command)
+    if not report.exists():
+        raise did_not_run(result)
     facts = {}
     for case in ElementTree.parse(report).iter("testcase"):
         name = f"{case.get('classname')}::{case.get('name')}"

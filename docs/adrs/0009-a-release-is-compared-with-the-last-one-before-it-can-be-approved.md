@@ -56,8 +56,8 @@ what `build` made, as the last step before the upload.
 
 ## Verification
 
-The pull request lists thirteen mistakes that were made on purpose, and the check that
-caught each one.
+The pull request lists mistakes that were made on purpose, and the check that caught each
+one.
 
 ## Related
 
