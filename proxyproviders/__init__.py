@@ -8,6 +8,7 @@ from .exceptions import (
 from .models.proxy import Proxy, ProxyFormat
 from .providers.brightdata import BrightData
 from .providers.proxy_list import ProxyList
+from .providers.proxy_monster import ProxyMonster
 from .providers.webshare import Webshare
 from .proxy_provider import ProxyConfig, ProxyProvider
 from .session import RotatingSession
@@ -20,6 +21,7 @@ __all__ = [
     "ProxyFormat",
     "Webshare",
     "BrightData",
+    "ProxyMonster",
     "ProxyList",
     "RotatingSession",
     "ProxyProviderException",
