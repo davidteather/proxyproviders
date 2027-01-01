@@ -5,7 +5,8 @@ import multiprocessing
 import pickle
 import threading
 import time
-from datetime import timedelta
+from collections import deque
+from datetime import datetime, timedelta
 from typing import List
 
 import pytest
@@ -254,15 +255,29 @@ def test_generator_that_fails_halfway_serves_previous_list():
     assert provider.calls == 2
 
 
-def test_list_from_the_provider_is_not_copied():
+@pytest.mark.parametrize("collection", [list, deque])
+def test_collection_from_the_provider_stays_live(collection):
     provider = MockProxyProvider(config=ProxyConfig(refresh_interval=0))
-    pool = ["proxy-1"]
+    pool = collection(["proxy-1"])
     provider._fetch_proxies = lambda: pool
     provider.list_proxies()
 
     pool.append("proxy-2")
 
     assert provider.list_proxies() == ["proxy-1", "proxy-2"]
+
+
+def test_subclass_can_decide_when_to_refresh():
+    class EveryFiveMinutes(CountingProvider):
+        def should_refresh(self):
+            return datetime.now() - self._last_refresh > timedelta(minutes=5)
+
+    provider = EveryFiveMinutes()
+    provider._set_proxies(["proxy-0"])
+    assert provider.list_proxies() == ["proxy-0"]
+
+    make_stale(provider)
+    assert provider.list_proxies() == ["proxy-1"]
 
 
 @pytest.mark.parametrize("nothing", [None, [], ()])

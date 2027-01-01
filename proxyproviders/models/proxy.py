@@ -180,8 +180,8 @@ class Proxy:
         A SOCKS-only proxy (``protocols=["socks5"]``) is formatted with its SOCKS scheme.
         Your HTTP client needs SOCKS support for that: ``requests[socks]`` or
         ``httpx[socks]``. httpx takes SOCKS5 only, and ``socks5h`` needs httpx 0.28.
-        Playwright takes a SOCKS proxy only if it has no login. aiohttp, Scrapy, Crawlee
-        and urllib have no built-in SOCKS support.
+        Playwright takes a SOCKS proxy only if it has no login. aiohttp, Crawlee, urllib
+        and Scrapy's default downloader have no built-in SOCKS support.
 
         :param format_type: Output format (default: URL string). See :class:`ProxyFormat`
             for every format and what it is passed to.

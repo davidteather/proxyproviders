@@ -3,7 +3,17 @@ import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Tuple,
+    cast,
+)
 
 import requests
 from requests.cookies import RequestsCookieJar, extract_cookies_to_jar
@@ -273,9 +283,8 @@ class ProxyProvider(ABC):
                 return True
 
             if self.config.refresh_interval > 0:
-                return (
-                    datetime.now(timezone.utc) - self._last_refresh
-                ).total_seconds() >= self.config.refresh_interval
+                elapsed = datetime.now().timestamp() - self._last_refresh.timestamp()
+                return elapsed >= self.config.refresh_interval
 
             return False
 
@@ -299,7 +308,7 @@ class ProxyProvider(ABC):
         """Fetches proxies and stores them. Must be called with _refresh_lock held."""
         try:
             fetched = self._fetch_proxies()
-            proxies = fetched if isinstance(fetched, list) else list(fetched or [])
+            proxies = list(fetched) if isinstance(fetched, Iterator) else fetched
         except Exception:
             with self._lock:
                 has_proxies = bool(self._proxies)
@@ -323,5 +332,5 @@ class ProxyProvider(ABC):
         """Sets the list of proxies and updates the last refresh time."""
         with self._lock:
             self._proxies = proxies
-            self._last_refresh = datetime.now(timezone.utc)
+            self._last_refresh = datetime.now()
             self._retry_refresh_after = None

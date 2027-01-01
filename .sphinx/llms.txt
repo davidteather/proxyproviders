@@ -47,7 +47,7 @@ Common mistakes:
 - `ProxyFormat.HTTPX` is a string for `proxy=`, which needs httpx 0.26 or newer. httpx removed the `proxies=` argument.
 - `list_proxies()` and `get_proxy()` are not coroutines; do not `await` them.
 - `Proxy.from_string` needs square brackets around an IPv6 host. It reads `user:123:abc@gw.example.com:8080` as `host:port:user:pass`, so write that one as a URL. With an IP address after the `@` it reads `user:pass@host:port`. Its `ValueError` never repeats the text, and `ProxyList` adds the position of the bad entry.
-- SOCKS proxies need `pip install "proxyproviders[socks]"` for requests, or `httpx[socks]` for httpx, which takes SOCKS5 only and `socks5h` from 0.28. Playwright takes a SOCKS proxy only if it has no login. aiohttp, Scrapy, Crawlee and urllib have no built-in SOCKS support.
+- SOCKS proxies need `pip install "proxyproviders[socks]"` for requests, or `httpx[socks]` for httpx, which takes SOCKS5 only and `socks5h` from 0.28. Playwright takes a SOCKS proxy only if it has no login. aiohttp, Crawlee, urllib and Scrapy's default downloader have no built-in SOCKS support.
 - A failed proxy raises more than `requests.exceptions.ProxyError`. Catch `requests.exceptions.ConnectionError` and `requests.exceptions.Timeout` before calling `report_failure`.
 - In Scrapy 2.16 and newer a spider starts with `async def start(self)`. `start_requests` is no longer called.
 - Do not call `list_proxies()` inside your own `_fetch_proxies()`. It never returns.
