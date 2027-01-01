@@ -11,9 +11,8 @@ neighbors of that problem are always close: crawling, and noticing that a site h
 you. Frameworks such as Scrapy and Crawlee are built for that.
 
 Scrapoxy, a proxy manager, shows what growing past a small tool can cost. Its author
-announced the end in February 2026, after writing 387,000 lines of code. The page names
-feature requests, user support, operations and hosting bills that the author paid alone for
-years.
+announced the end in February 2026. The page names feature requests, user support,
+operations and hosting bills that the author paid alone for years.
 
 ## Decision
 

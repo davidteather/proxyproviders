@@ -22,13 +22,12 @@ gh run list --branch main --limit 5
 ```
 
 Use a patch version for fixes, docs and CI only, and a minor version for a new vendor,
-format, class or setting. A change that breaks working code needs a major version.
+format, class or setting.
 
 **`main` can be red for a reason outside the code.** The live tests there call
 httpbin.org, which sometimes answers 429. The public log shows only the error type and
-the line, such as `assert response.status_code == 200`, not the status. The live tests run
-on `main` only, so a green pull request says nothing about them. Say which test failed and
-whether a rerun helps. The person who releases then decides.
+the line, such as `assert response.status_code == 200`, not the status. Say which test
+failed and whether a rerun helps. The person who releases then decides.
 
 ## 2. Change the version in a pull request
 
@@ -61,7 +60,8 @@ for their yes.
 
 ## 4. Create the release from the terminal
 
-First make sure that the tag does not exist yet. This has to print nothing:
+First make sure that the tag does not exist yet. This has to print nothing, not
+even an error:
 
 ```bash
 git ls-remote --tags origin v1.2.3
@@ -85,7 +85,7 @@ gh release create v1.2.3 --target "$release_sha" --notes-file "$notes_file" \
 ## 5. The maintainer approves
 
 ```bash
-gh run list --workflow publish.yml --limit 1 --json headBranch,status,url
+gh run list --workflow publish.yml --limit 1 --json headBranch,status,conclusion,url
 ```
 
 `headBranch` has to be the new tag. When `build` is done the run waits. Give the maintainer
