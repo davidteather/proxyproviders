@@ -15,11 +15,11 @@ from ..proxy_provider import ProxyConfig, ProxyProvider
 class Webshare(ProxyProvider):
     """Webshare is a proxy provider that offers residential and datacenter proxies.
 
-    Create an account for webshare `here <https://go.dteather.com/webshare?src=proxyproviders&placement=docstring>`_ (affiliate link) to get started with 10 free data center proxies.
+    Create an account for webshare `here <https://go.dteather.com/webshare?src=proxyproviders&placement=docstring>`__ (affiliate link) to get started with 10 free data center proxies.
 
-    You can find your API key in the Webshare dashboard `here <https://dashboard.webshare.io/userapi/keys>`_
+    You can find your API key in the Webshare dashboard `here <https://dashboard.webshare.io/userapi/keys>`__
 
-    You can find a list of all available parameters in the Webshare API documentation `here <https://apidocs.webshare.io/proxy-list/list#parameters>`_
+    You can find a list of all available parameters in the Webshare API documentation `here <https://apidocs.webshare.io/proxy-list/list#parameters>`__
 
     :param api_key: Your Webshare API key
     :param search_params: Optional parameters to include in the API requests
@@ -32,7 +32,7 @@ class Webshare(ProxyProvider):
         from proxyproviders import Webshare
 
         # Initialize the Webshare API client with an API key and optional parameters
-        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code_in": "US"})
+        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code__in": "US"})
 
         # Fetch proxies
         proxies = proxy_provider.list_proxies()
@@ -41,7 +41,7 @@ class Webshare(ProxyProvider):
         from proxyproviders import ProxyConfig
 
         config = ProxyConfig(refresh_interval=60)
-        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code_in": "US"}, config=config)
+        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code__in": "US"}, config=config)
 
         # Fetch proxies
         proxies = proxy_provider.list_proxies()

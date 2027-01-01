@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "proxyproviders"
 version = "0.3.1"
-description = "One interface for proxy vendors (Webshare, Bright Data, or your own list) that works with requests, httpx, aiohttp, Playwright, Scrapy and more"
+description = "One interface for proxy vendors (Webshare, Bright Data, proxy.monster, or your own list) that works with requests, httpx, aiohttp, Playwright, Scrapy and more"
 readme = "README.md"
 authors = [{ name = "David Teather", email = "contact.davidteather@gmail.com" }]
 license = "MIT"
@@ -28,6 +28,7 @@ keywords = [
     "socks5",
     "webshare",
     "brightdata",
+    "proxy.monster",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -70,8 +71,11 @@ dev = [
 docs = [
     "httpx",
     "myst-parser",
+    "shibuya",
     "sphinx",
-    "sphinx-rtd-theme",
+    "sphinx-copybutton",
+    "sphinx-llm",
+    "sphinx-sitemap",
     "toml>=0.10.2",
 ]
 

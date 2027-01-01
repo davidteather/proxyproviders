@@ -1,23 +1,25 @@
-ProxyProviders Supported Providers
-==================================
+.. meta::
+   :description: The proxy providers that come with ProxyProviders, Webshare, Bright Data, proxy.monster and your own ProxyList, and the options of each.
 
-Current Providers Supported:
+.. _proxyproviders-supported-providers:
+.. _providers:
 
-* `Webshare.io <https://go.dteather.com/webshare?src=proxyproviders&placement=docs>`_ (referral link) - try out 10 free datacenter proxies
-* `BrightData <https://go.dteather.com/brightdata?src=proxyproviders&placement=docs>`_ (affiliate link)
-* `proxy.monster <https://go.dteather.com/proxy-monster?src=proxyproviders&placement=docs>`_ (affiliate link)
-* ``ProxyList`` - your own list of proxies from any other vendor
+Providers
+=========
 
-Don't see a provider you need? Open an issue or submit a PR!
+Each one has the options below it, and everything from :doc:`ProxyProvider <proxyprovider>`. :doc:`get-a-proxy` explains how to create an API key.
 
-.. _webshare:
-.. include:: providers/webshare.rst
+* :doc:`Webshare <providers/webshare>` has 10 free datacenter proxies to try. `Create an account <https://go.dteather.com/webshare?src=proxyproviders&placement=docs>`__ (affiliate link).
+* :doc:`BrightData <providers/brightdata>` gives you its super proxy, or one proxy per IP in your zone. `Create an account <https://go.dteather.com/brightdata?src=proxyproviders&placement=docs>`__ (affiliate link).
+* :doc:`ProxyMonster <providers/proxy_monster>` gives you one proxy per IP of your proxy.monster service, or its rotating gateway. `Create an account <https://go.dteather.com/proxy-monster?src=proxyproviders&placement=docs>`__ (affiliate link).
+* :doc:`ProxyList <providers/proxy_list>` takes your own proxies, from any other vendor.
 
-.. _brightdata:
-.. include:: providers/brightdata.rst
+Don't see a provider you need? `Open an issue <https://github.com/davidteather/proxyproviders/issues>`_ or :doc:`write it <write-a-provider>`.
 
-.. _proxymonster:
-.. include:: providers/proxy_monster.rst
+.. toctree::
+   :hidden:
 
-.. _proxylist:
-.. include:: providers/proxy_list.rst
+   providers/webshare
+   providers/brightdata
+   providers/proxy_monster
+   providers/proxy_list

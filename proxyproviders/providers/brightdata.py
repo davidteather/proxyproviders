@@ -15,11 +15,11 @@ from ..proxy_provider import ProxyConfig, ProxyProvider
 class BrightData(ProxyProvider):
     """BrightData (formerly luminati) is a proxy provider that offers residential and datacenter proxies.
 
-    Create an account `here <https://go.dteather.com/brightdata?src=proxyproviders&placement=docstring>`_ (affiliate link).
+    Create an account `here <https://go.dteather.com/brightdata?src=proxyproviders&placement=docstring>`__ (affiliate link).
 
-    You can find your API key in the account settings `here <https://brightdata.com/cp/setting/users>`_ then create "add token" with scope "limit" (`BrightData article <https://docs.brightdata.com/general/account/api-token>`_ for more info)
+    You can find your API key in the account settings `here <https://brightdata.com/cp/setting/users>`__ then create "add token" with scope "limit" (`BrightData article <https://docs.brightdata.com/general/account/api-token>`_ for more info)
 
-    The BrightData API documentation is `here <https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open>`_
+    The BrightData API documentation is `here <https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open>`__
 
     :param api_key: Your BrightData API key
     :param zone: The zone ID/name to fetch proxies for (you can get this from the BrightData dashboard)
