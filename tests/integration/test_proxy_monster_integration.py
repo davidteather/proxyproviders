@@ -28,3 +28,4 @@ def test_proxy_monster_integration():
     for proxy in proxies:
         assert proxy.proxy_address
         assert isinstance(proxy.port, int)
+        assert proxy.username and proxy.password

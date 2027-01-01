@@ -6,11 +6,12 @@ from urllib.parse import urlsplit
 import pytest
 import responses
 
-from proxyproviders import BrightData, ProxyFetchException, Webshare
-from proxyproviders.providers import brightdata, webshare
+from proxyproviders import BrightData, ProxyFetchException, ProxyMonster, Webshare
+from proxyproviders.providers import brightdata, proxy_monster, webshare
 
 WEBSHARE_URL = "https://proxy.webshare.io/api/v2/proxy/list"
 BRIGHTDATA_URL = "https://api.brightdata.com/zone/passwords"
+PROXY_MONSTER_URL = "https://dashboard.proxy.monster/api/v1/services/svc/proxy-list"
 
 
 def fetch_from_webshare(api_key):
@@ -21,12 +22,22 @@ def fetch_from_brightdata(api_key):
     return BrightData(api_key=api_key, zone="zone").get_zone_passwords("zone")
 
 
-both_vendors = pytest.mark.parametrize(
+def fetch_from_proxy_monster(api_key):
+    return ProxyMonster(api_key=api_key, service_id="svc").list_proxies()
+
+
+every_vendor = pytest.mark.parametrize(
     "fetch, url, authorization",
     [
         pytest.param(fetch_from_webshare, WEBSHARE_URL, "Token s3cret", id="webshare"),
         pytest.param(
             fetch_from_brightdata, BRIGHTDATA_URL, "Bearer s3cret", id="brightdata"
+        ),
+        pytest.param(
+            fetch_from_proxy_monster,
+            PROXY_MONSTER_URL,
+            "Bearer s3cret",
+            id="proxy.monster",
         ),
     ],
 )
@@ -43,13 +54,13 @@ def sent_authorization():
     return [call.request.headers.get("Authorization") for call in responses.calls]
 
 
-@both_vendors
+@every_vendor
 @pytest.mark.parametrize(
     "key", ["s3cret\n", "s3cret\r", "s3cret\r\n", "s3cret\nmore", "s3cret\u2014"]
 )
 @responses.activate
 def test_key_that_cannot_be_sent_is_not_repeated(fetch, url, authorization, key):
-    responses.get(url, json={"results": []})
+    responses.get(url, json={"results": [], "lines": []})
 
     with pytest.raises(ProxyFetchException, match="API key") as caught:
         fetch(key)
@@ -58,23 +69,23 @@ def test_key_that_cannot_be_sent_is_not_repeated(fetch, url, authorization, key)
     assert caught.value.__cause__ is caught.value.__context__ is None
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_netrc_does_not_replace_the_key(fetch, url, authorization, netrc_default):
-    responses.get(url, json={"results": []})
+    responses.get(url, json={"results": [], "lines": []})
 
     fetch("s3cret")
 
     assert sent_authorization() == [authorization]
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_netrc_does_not_replace_the_key_on_a_redirect(
     fetch, url, authorization, netrc_default
 ):
     responses.get(url, status=301, headers={"Location": url + "/?page=1"})
-    responses.get(url + "/", json={"results": []})
+    responses.get(url + "/", json={"results": [], "lines": []})
 
     fetch("s3cret")
 
@@ -82,20 +93,20 @@ def test_netrc_does_not_replace_the_key_on_a_redirect(
     assert responses.calls[1].request.url == url + "/?page=1"
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_redirect_to_another_host_gets_no_login(
     fetch, url, authorization, netrc_default
 ):
     responses.get(url, status=302, headers={"Location": "https://other.example/"})
-    responses.get("https://other.example/", json={"results": []})
+    responses.get("https://other.example/", json={"results": [], "lines": []})
 
     fetch("s3cret")
 
     assert sent_authorization() == [authorization, None]
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_only_the_vendor_gets_the_key_when_the_redirect_is_ambiguous(
     fetch, url, authorization
@@ -103,7 +114,7 @@ def test_only_the_vendor_gets_the_key_when_the_redirect_is_ambiguous(
     vendor = urlsplit(url).hostname
     location = rf"https://evil.example\@{vendor}/"
     responses.get(url, status=302, headers={"Location": location})
-    responses.get(re.compile("https://evil.example"), json={"results": []})
+    responses.get(re.compile("https://evil.example"), json={"results": [], "lines": []})
 
     fetch("s3cret")
 
@@ -125,7 +136,7 @@ def test_next_page_gets_the_key_after_a_redirect_to_another_host():
     assert sent_authorization() == ["Token s3cret", None, "Token s3cret"]
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_cookies_are_kept_across_redirects(fetch, url, authorization):
     responses.get(
@@ -139,7 +150,7 @@ def test_cookies_are_kept_across_redirects(fetch, url, authorization):
         status=302,
         headers={"Location": url + "/c", "Set-Cookie": "seen=; Path=/; Max-Age=0"},
     )
-    responses.get(url + "/c", json={"results": []})
+    responses.get(url + "/c", json={"results": [], "lines": []})
 
     fetch("s3cret")
 
@@ -147,7 +158,7 @@ def test_cookies_are_kept_across_redirects(fetch, url, authorization):
     assert cookies == [None, "seen=1", "seen=1", None]
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
     responses.get(url, status=302, headers={"Location": url}, body="from the vendor")
@@ -159,7 +170,7 @@ def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
     assert len(responses.calls) == 31
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_malformed_redirect_from_another_host_is_a_fetch_error(
     fetch, url, authorization, monkeypatch
@@ -175,26 +186,27 @@ def test_malformed_redirect_from_another_host_is_a_fetch_error(
         fetch("s3cret")
 
 
-@both_vendors
+@every_vendor
 def test_a_stand_in_for_requests_needs_nothing_new(
     fetch, url, authorization, monkeypatch
 ):
     answer = Mock(spec=["status_code", "json", "raise_for_status"], status_code=200)
-    answer.json.return_value = {"results": []}
+    answer.json.return_value = {"results": [], "lines": []}
     fake = Mock(spec=["get", "request", "exceptions"])
     fake.get.return_value = fake.request.return_value = answer
     monkeypatch.setattr(webshare, "requests", fake)
     monkeypatch.setattr(brightdata, "requests", fake)
+    monkeypatch.setattr(proxy_monster, "requests", fake)
 
-    assert fetch("s3cret") in ([], {"results": []})
+    assert fetch("s3cret") in ([], {"results": [], "lines": []})
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_proxy_from_the_environment_is_used(fetch, url, authorization, monkeypatch):
     monkeypatch.setenv("HTTPS_PROXY", "http://corporate.example:3128")
     monkeypatch.setenv("https_proxy", "http://corporate.example:3128")
-    responses.get(url, json={"results": []})
+    responses.get(url, json={"results": [], "lines": []})
 
     fetch("s3cret")
 
@@ -202,7 +214,7 @@ def test_proxy_from_the_environment_is_used(fetch, url, authorization, monkeypat
     assert proxies["https"] == "http://corporate.example:3128"
 
 
-@both_vendors
+@every_vendor
 @pytest.mark.parametrize("status", [401, 429, 500])
 @responses.activate
 def test_status_code_is_on_the_exception(fetch, url, authorization, status):
@@ -214,7 +226,7 @@ def test_status_code_is_on_the_exception(fetch, url, authorization, status):
     assert caught.value.status_code == status
 
 
-@both_vendors
+@every_vendor
 @responses.activate
 def test_status_code_is_none_without_an_answer(fetch, url, authorization):
     with pytest.raises(ProxyFetchException) as caught:

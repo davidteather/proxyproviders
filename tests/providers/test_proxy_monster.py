@@ -103,16 +103,6 @@ def test_http_error(status):
 
 
 @responses.activate
-@pytest.mark.parametrize("key", ["s3cret\n", "s3cret\r\n"])
-def test_key_with_a_line_break_is_not_repeated(key):
-    add_lines([])
-
-    with pytest.raises(ProxyFetchException, match="API key") as error:
-        ProxyMonster(api_key=key, service_id="svc_1").list_proxies()
-    assert "s3cret" not in "".join(traceback.format_exception(error.value))
-
-
-@responses.activate
 @pytest.mark.parametrize(
     "exception", [requests.exceptions.Timeout, requests.exceptions.ConnectionError]
 )
@@ -186,7 +176,7 @@ def test_rejects_bad_arguments(kwargs):
         provider(**kwargs)
 
 
-@pytest.mark.parametrize("service_id", ["", ".", "..", 5, None])
+@pytest.mark.parametrize("service_id", ["", ".", "..", " svc_1", "svc_1\n", 5, None])
 def test_rejects_a_service_id_that_is_not_one(service_id):
     with pytest.raises(ValueError, match="service_id"):
         ProxyMonster(api_key="k", service_id=service_id)

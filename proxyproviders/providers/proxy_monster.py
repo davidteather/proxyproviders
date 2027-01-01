@@ -16,7 +16,7 @@ from ..proxy_provider import ProxyConfig, ProxyProvider
 class ProxyMonster(ProxyProvider):
     """proxy.monster is a proxy provider that offers residential, static ISP, datacenter and IPv6 proxies.
 
-    Create an account `here <https://proxy.monster>`_.
+    Create an account `here <https://go.dteather.com/proxy-monster?src=proxyproviders&placement=docstring>`_ (affiliate link).
 
     Create an API key with the read permission in the dashboard, under Developers. The service ID is the ``id`` that ``GET /services`` returns for one of your services.
 
@@ -60,8 +60,12 @@ class ProxyMonster(ProxyProvider):
         config: Optional[ProxyConfig] = None,
     ):
         super().__init__(config)
-        if not isinstance(service_id, str) or service_id in ("", ".", ".."):
-            raise ValueError("service_id must be the ID of a service, as a string")
+        if (
+            not isinstance(service_id, str)
+            or not re.fullmatch(r"\S+", service_id)
+            or service_id in (".", "..")
+        ):
+            raise ValueError("service_id must be the ID of a service, without spaces")
         if protocol not in self._PROTOCOLS:
             raise ValueError('protocol must be "http" or "socks5"')
         if country is not None and not re.fullmatch("[A-Za-z]{2}", str(country)):

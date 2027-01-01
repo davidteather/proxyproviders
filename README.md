@@ -2,7 +2,7 @@
 
 One interface for proxy vendors, many Python clients.
 
-Get proxies from Webshare, Bright Data or your own list, and use them with requests, httpx, aiohttp, Playwright, Scrapy, Crawlee or curl without writing vendor-specific code. Swap providers by changing one line.
+Get proxies from Webshare, Bright Data, proxy.monster or your own list, and use them with requests, httpx, aiohttp, Playwright, Scrapy, Crawlee or curl without writing vendor-specific code. Swap providers by changing one line.
 
  [![codecov](https://codecov.io/gh/davidteather/proxyproviders/graph/badge.svg?token=MZF0KP7YMA)](https://codecov.io/gh/davidteather/proxyproviders) [![Sponsor Me](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub)](https://go.dteather.com/github-sponsors?src=proxyproviders&placement=badge) [![GitHub release (latest by date)](https://img.shields.io/github/v/release/davidteather/proxyproviders)](https://github.com/davidteather/proxyproviders/releases) [![GitHub](https://img.shields.io/github/license/davidteather/proxyproviders)](https://github.com/davidteather/proxyproviders/blob/main/LICENSE) [![Downloads](https://pepy.tech/badge/proxyproviders)](https://pypi.org/project/proxyproviders/) ![](https://visitor-badge.laobi.icu/badge?page_id=davidteather.proxyproviders) [![Support Server](https://img.shields.io/discord/783108952111579166.svg?color=7289da&logo=discord&style=flat-square)](https://go.dteather.com/discord?src=proxyproviders&placement=badge) [![LinkedIn](https://img.shields.io/badge/LinkedIn-0077B5?style=for-the-badge&logo=linkedin&logoColor=white&style=flat-square)](https://www.linkedin.com/in/davidteather/)
 
@@ -59,7 +59,7 @@ Using an AI coding assistant? Point it at [llms.txt](https://davidteather.github
 Every proxy vendor has its own API, and every HTTP client wants its proxy in a different shape. ProxyProviders sits between the two:
 
 ```text
-Webshare | Bright Data | your own list
+Webshare | Bright Data | proxy.monster | your own list
                  ↓
    ProxyProvider  →  Proxy
                  ↓
@@ -104,7 +104,7 @@ Getting credentials:
 
 - **Webshare:** create an account [here](https://go.dteather.com/webshare?src=proxyproviders&placement=readme) (affiliate link), then generate a token in the [API tab](https://dashboard.webshare.io/userapi/keys).
 - **Bright Data:** create an account [here](https://go.dteather.com/brightdata?src=proxyproviders&placement=readme) (affiliate link), then create an API token in the [account settings](https://brightdata.com/cp/setting/users).
-- **proxy.monster:** create an account [here](https://proxy.monster), then create an API key with the read permission in the [dashboard](https://dashboard.proxy.monster) under Developers. The service ID is the `id` that [`GET /services`](https://github.com/proxy-monster/docs/blob/main/docs/api-reference/services.md#list-services) returns.
+- **proxy.monster:** create an account [here](https://go.dteather.com/proxy-monster?src=proxyproviders&placement=readme) (affiliate link), then create an API key with the read permission in the [dashboard](https://dashboard.proxy.monster) under Developers. The service ID is the `id` that [`GET /services`](https://github.com/proxy-monster/docs/blob/main/docs/api-reference/services.md#list-services) returns.
 
 Keep API tokens out of your code and repository; the examples below read them from environment variables. Each provider's options are in the [provider documentation](https://davidteather.github.io/proxyproviders/#proxyproviders-supported-providers). Don't see your vendor? [Add a provider](#making-your-own-proxy-provider) or open an issue.
 
