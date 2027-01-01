@@ -21,6 +21,9 @@ and retries exist only as opt-in helpers. Crawling, ban detection, captcha handl
 browser fingerprinting belong to the frameworks this library feeds, and should not be
 added here.
 
+Read [docs/goals.md](docs/goals.md) and the index in [docs/adrs](docs/adrs/README.md) before
+a larger change: they hold what the library wants to be, and what was decided or ruled out.
+
 ## Commands
 
 The project uses [uv](https://docs.astral.sh/uv/). Do not use pip or Poetry.
@@ -36,7 +39,7 @@ cd .sphinx && uv run --group docs make html           # build the docs
 uv build                                   # build the wheel and sdist
 ```
 
-CI runs ruff, mypy and the unit tests with a 95% coverage floor on Python 3.10 to 3.13.
+CI runs ruff, mypy and the unit tests with a 95% coverage floor on Python 3.10 to 3.14.
 Run all four before saying a change is finished.
 
 ## Layout
@@ -55,6 +58,8 @@ Run all four before saying a change is finished.
 | `tests/integration/` | Tests that call real vendor APIs. Skipped unless credentials are set. In GitHub Actions, where the log is public, its `conftest.py` cuts a failure down to the error type and source lines. They need their own pytest call there, or a session fixture that fails in teardown is reported in full on a unit test |
 | `.sphinx/` | Documentation source, including `llms.txt` |
 | `examples/` | Runnable examples |
+| `docs/` | `goals.md`, and `adrs/` with one record per decision. Not part of the published documentation |
+| `.claude/skills/` | Step-by-step guides: `add-provider` and `release` |
 
 ## Rules that are easy to break
 
@@ -99,14 +104,8 @@ after `report_failure`, and must raise `ValueError` on an empty list.
 
 ## Releasing (maintainer only)
 
-Do not bump the version, tag, publish or push to `main` unless the maintainer asks. The
-version lives in `pyproject.toml` and `proxyproviders/version.py`; `bump2version` updates
-both. Creating a GitHub release triggers `.github/workflows/publish.yml`. It builds with
-`uv build`, fails if the tag does not match the version or the wheel or sdist does not
-import, then waits for the maintainer to approve the `pypi` environment before uploading
-to PyPI. That environment only accepts tags that start with a lowercase `v`. Publishing a
-saved draft does not trigger it, so run it on the tag instead:
-`gh workflow run publish.yml --ref v1.2.3`.
+Do not bump the version, tag, publish or push to `main` unless the maintainer asks. When
+they do, follow the `release` skill in `.claude/skills/release/SKILL.md`.
 
 ## Maintainer
 

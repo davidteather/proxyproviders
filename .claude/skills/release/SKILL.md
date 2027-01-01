@@ -1,0 +1,119 @@
+---
+name: release
+description: Release a new version of proxyproviders to PyPI, from the version change through the GitHub release, the approval and the checks afterwards. Use when the maintainer asks to release, publish, tag or bump the version, or asks what is left before a release. Only the maintainer starts a release.
+---
+
+# Releasing proxyproviders
+
+Only the maintainer starts a release. If nobody asked for one, stop here: you may prepare
+the notes, but do not bump the version, tag, create a release or run `publish.yml`. Never
+approve the `pypi` environment, also not if the GitHub login on this machine could.
+
+Why it works this way is in
+[decision 0007](../../../docs/adrs/0007-ci-builds-a-release-and-a-person-approves-it.md).
+The examples use `1.2.3` for the new version.
+
+## 1. Look at what goes out
+
+```bash
+git fetch origin --tags
+git log --oneline "$(git describe --tags --abbrev=0 origin/main)"..origin/main
+gh run list --branch main --limit 5
+```
+
+Use a patch version for fixes, docs and CI only, and a minor version for a new vendor,
+format, class or setting.
+
+**`main` can be red for a reason outside the code.** The live tests there call
+httpbin.org, which sometimes answers 429. The public log shows only the error type and
+the line, such as `assert response.status_code == 200`, not the status. Say which test
+failed and whether a rerun helps. The person who releases then decides.
+
+## 2. Change the version in a pull request
+
+On a new branch from `origin/main`:
+
+```bash
+uvx bump2version patch    # or: minor
+git diff
+```
+
+It changes `pyproject.toml`, `proxyproviders/version.py` and `setup.cfg`, and does not
+commit. Title the pull request `chore: bump version to 1.2.3` and merge it with squash
+when CI is green. Note the full SHA of the new commit on `main`.
+
+## 3. Write the notes
+
+Put them in a file outside the repository. Read the text of each pull request since the
+last release, and use the last release as the model:
+
+```bash
+gh release view --json name,body --jq '.name, .body'
+```
+
+1. One or two sentences on who should upgrade and why.
+2. **Changes you may need to act on:** everything working code can notice, and what to do.
+3. **Fixed** and **New**, briefly.
+
+Try each claim before you write it. Show the maintainer the title and the notes, and wait
+for their yes.
+
+## 4. Create the release from the terminal
+
+First make sure that the tag does not exist yet. This has to print nothing, not
+even an error:
+
+```bash
+git ls-remote --tags origin v1.2.3
+```
+
+If it prints a tag, stop and ask. GitHub would ignore `--target` and release the commit that
+the tag points to. Otherwise:
+
+```bash
+release_sha="the full SHA from step 2"
+notes_file="the path from step 3"
+gh release create v1.2.3 --target "$release_sha" --notes-file "$notes_file" \
+  --title "v1.2.3 - what it is about"
+```
+
+- The tag starts with a lowercase `v`. The `pypi` environment refuses any other.
+- Do not use a draft. A draft that is saved on the website and published later does not
+  start `publish.yml`. If no run starts, run it on the tag:
+  `gh workflow run publish.yml --ref v1.2.3`.
+
+## 5. The maintainer approves
+
+```bash
+gh run list --workflow publish.yml --limit 1 --json headBranch,status,conclusion,url
+```
+
+`headBranch` has to be the new tag. When `build` is done the run waits. Give the maintainer
+the link. They choose "Review deployments", then `pypi`, then "Approve and deploy". If
+`build` failed, nothing was uploaded.
+
+## 6. Check what users get
+
+```bash
+uv run --isolated --no-project --refresh-package proxyproviders --with proxyproviders==1.2.3 \
+  python -I -c "import proxyproviders; print(proxyproviders.__version__)"
+
+repo=https://github.com/davidteather/proxyproviders
+uvx pypi-attestations verify pypi --repository "$repo" \
+  pypi:proxyproviders-1.2.3-py3-none-any.whl &&
+uvx pypi-attestations verify pypi --repository "$repo" \
+  pypi:proxyproviders-1.2.3.tar.gz
+```
+
+Both have to print `OK`.
+
+For a few minutes an installer can say that the version does not exist, because it still
+has the old index. `--refresh-package` asks for a new one. With pip, use
+`--no-cache-dir`, or wait.
+
+Then report the version on PyPI, both attestations and the link to the release.
+
+## If something is wrong after the upload
+
+A file on PyPI cannot be replaced. Tell the maintainer, who can yank the version on PyPI,
+and prepare the fix as the next patch version.
