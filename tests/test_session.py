@@ -1,5 +1,7 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
+from unittest.mock import Mock
+
 import pytest
 import requests
 import responses
@@ -754,20 +756,81 @@ def test_only_a_get_is_resent_for_the_status_of_a_redirected_page(
     assert len(session.provider.available_proxies()) == 2 - sent
 
 
-def test_post_is_not_resent_for_the_status_of_a_page_its_hook_returned(
-    make_http_proxy, target
+@pytest.mark.parametrize("hook_method", ["GET", "POST"])
+@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
+def test_status_of_a_page_the_hook_returned_neither_resends_a_post_nor_blames_the_proxy(
+    make_http_proxy, target, clean_environment, method, sent, hook_method
 ):
     target.routes["/job"] = (429, None)
+    proxies = [make_http_proxy().proxy(), make_http_proxy().proxy()]
+    session = session_for(proxies, retry_statuses={429}, max_retries=1)
+
+    def poll(response, **kwargs):
+        return requests.request(hook_method, target.url + "job", timeout=10)
+
+    response = session.request(method, target.url, hooks={"response": poll}, timeout=10)
+
+    assert response.status_code == 429
+    assert target.hits == [(method, "/"), (hook_method, "/job")] * sent
+    assert session.provider.available_proxies() == proxies
+
+
+def test_post_resent_by_an_auth_handler_is_retried_for_a_retry_status(
+    make_http_proxy, target
+):
+    target.routes["/limited"] = (429, None)
+    session = session_for(
+        [make_http_proxy().proxy(), make_http_proxy().proxy()],
+        retry_statuses={429},
+        max_retries=1,
+    )
+
+    def authenticate(response, **kwargs):
+        authenticated = response.connection.send(response.request.copy(), **kwargs)
+        authenticated.history.append(response)
+        return authenticated
+
+    session.post(target.url + "limited", hooks={"response": authenticate}, timeout=10)
+
+    assert target.hits == [("POST", "/limited")] * 4
+    assert session.provider.available_proxies() == []
+
+
+def test_failed_request_for_a_token_does_not_blame_the_proxy(
+    http_proxy, target, clean_environment
+):
+    session = session_for([http_proxy.proxy()])
+
+    with pytest.raises(requests.exceptions.ConnectionError):
+        session.post(target.url, auth=lambda _: send_from_hook_directly(session))
+
+    assert target.hits == []
+    assert len(session.provider.available_proxies()) == 1
+
+
+@responses.activate
+def test_post_redirected_to_its_own_url_is_not_resent(make_http_proxy):
+    url = "http://example.com/order"
+    responses.post(url, status=307, headers={"Location": url})
+    responses.post(url, status=429)
     session = session_for(
         [make_http_proxy().proxy(), make_http_proxy().proxy()], retry_statuses={429}
     )
 
-    def poll(response, **kwargs):
-        return requests.get(target.url + "job", proxies=kwargs["proxies"], timeout=10)
+    assert session.post(url).status_code == 429
+    assert len(responses.calls) == 2
+    assert len(session.provider.available_proxies()) == 1
 
-    session.post(target.url, hooks={"response": poll}, timeout=10)
 
-    assert target.hits == [("POST", "/"), ("GET", "/job")]
+@pytest.mark.parametrize("patched", ["request", "send"])
+def test_mocked_response_with_a_retry_status_is_retried(monkeypatch, patched):
+    mocked = Mock(return_value=Mock(spec=requests.Response, status_code=429))
+    monkeypatch.setattr(requests.Session, patched, mocked)
+    session = session_for([dead_proxy(), dead_proxy()], retry_statuses={429})
+
+    assert session.post("http://example.invalid/").status_code == 429
+    assert mocked.call_count == 3
+    assert session.provider.available_proxies() == []
 
 
 def test_post_answered_directly_with_a_retry_status_is_resent(make_http_proxy, target):
@@ -779,20 +842,23 @@ def test_post_answered_directly_with_a_retry_status_is_resent(make_http_proxy, t
 
 
 @responses.activate
-@pytest.mark.parametrize("retry_statuses, sent", [((), 1), ({407}, 2)])
-def test_407_from_an_https_target_is_only_retried_when_listed(
-    make_http_proxy, retry_statuses, sent
+@pytest.mark.parametrize(
+    "method, retry_statuses, sent, blamed",
+    [("POST", (), 1, 0), ("GET", (), 2, 0), ("POST", {407}, 2, 2)],
+)
+def test_407_from_an_https_target_is_not_the_proxys_unless_listed(
+    make_http_proxy, method, retry_statuses, sent, blamed
 ):
-    responses.post("https://example.com/", status=407)
+    responses.add(method, "https://example.com/", status=407)
     session = session_for(
         [make_http_proxy().proxy(), make_http_proxy().proxy()],
         retry_statuses=retry_statuses,
         max_retries=1,
     )
 
-    assert session.post("https://example.com/").status_code == 407
+    assert session.request(method, "https://example.com/").status_code == 407
     assert len(responses.calls) == sent
-    assert len(session.provider.available_proxies()) == (2 if sent == 1 else 0)
+    assert len(session.provider.available_proxies()) == 2 - blamed
 
 
 def read_body(response, **kwargs):
@@ -855,4 +921,17 @@ def test_proxy_is_not_blamed_for_a_request_that_used_session_proxies(http_proxy)
     with pytest.raises(requests.exceptions.ProxyError):
         session.get("http://example.invalid/", timeout=10)
 
+    assert len(session.provider.available_proxies()) == 1
+
+
+def test_proxy_is_not_blamed_for_a_status_that_came_through_session_proxies(
+    make_http_proxy, target
+):
+    target.routes["/limited"] = (429, None)
+    session = session_for(
+        [make_http_proxy().proxy(protocols=["https"])], retry_statuses={429}
+    )
+    session.proxies = {"http": make_http_proxy().proxy().to_url()}
+
+    assert session.get(target.url + "limited", timeout=10).status_code == 429
     assert len(session.provider.available_proxies()) == 1

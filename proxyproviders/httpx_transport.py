@@ -111,10 +111,11 @@ class _Rotation:
     def _may_resend(error: Exception, request: httpx.Request) -> bool:
         return isinstance(error, _NEVER_SENT) or request.method in _IDEMPOTENT_METHODS
 
-    def _is_failed_status(self, status: int, request: httpx.Request) -> bool:
-        target_sent_407 = status == 407 and request.url.scheme != "http"
-        return status in self.retry_statuses and (
-            not target_sent_407 or self._retry_407_from_target
+    def _target_sent_407(self, status: int, request: httpx.Request) -> bool:
+        return (
+            status == 407
+            and request.url.scheme != "http"
+            and not self._retry_407_from_target
         )
 
     @staticmethod
@@ -138,10 +139,12 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
       ``HEAD`` and ``OPTIONS`` only
     * a ``407 Proxy Authentication Required`` response to an ``http`` URL, or any status
       you list in ``retry_statuses``: retried for any method. For an ``https`` URL the
-      proxy's own 407 is a proxy error, so a 407 response comes from the target and is
-      returned unless you list 407.
-    * a body cut short: not retried, because httpx reads the body after the transport has
-      returned the response
+      proxy's own 407 is a proxy error, so a 407 response comes from the target. Unless
+      you list 407, it does not count against the proxy and is retried for ``GET``,
+      ``HEAD`` and ``OPTIONS`` only.
+    * an error while the body is read: not retried, because httpx reads the body after the
+      transport has returned the response. A body cut short counts against the proxy, a
+      timeout does not
 
     Anything else is returned or raised exactly as httpx would. httpx reports a failed
     TLS handshake with the target as a connect error, so that also counts against the
@@ -199,9 +202,11 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
                     raise
                 continue
 
-            if self._is_failed_status(response.status_code, request):
-                self.provider.report_failure(proxy)
-                if is_last:
+            if response.status_code in self.retry_statuses:
+                answered = self._target_sent_407(response.status_code, request)
+                if not answered:
+                    self.provider.report_failure(proxy)
+                if is_last or (answered and request.method not in _IDEMPOTENT_METHODS):
                     return response
                 response.close()
                 continue
@@ -278,9 +283,11 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
                     raise
                 continue
 
-            if self._is_failed_status(response.status_code, request):
-                self.provider.report_failure(proxy)
-                if is_last:
+            if response.status_code in self.retry_statuses:
+                answered = self._target_sent_407(response.status_code, request)
+                if not answered:
+                    self.provider.report_failure(proxy)
+                if is_last or (answered and request.method not in _IDEMPOTENT_METHODS):
                     return response
                 await response.aclose()
                 continue

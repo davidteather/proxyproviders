@@ -310,9 +310,9 @@ It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it 
 
 - **Could not connect to the proxy, or open a tunnel through it:** retried for any HTTP method, because the request never reached the target.
 - **Any other connection error or timeout**, such as a proxy that drops the connection, cuts the body short or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
-- **A `407 Proxy Authentication Required` response to an `http` URL**, or any status you list in `retry_statuses`: retried for any method. For an `https` URL the proxy's own 407 is a failure to open the tunnel, so a 407 response comes from the target and is returned unless you list 407.
+- **A `407 Proxy Authentication Required` response to an `http` URL**, or any status you list in `retry_statuses`: retried for any method. For an `https` URL the proxy's own 407 is a failure to open the tunnel, so a 407 response comes from the target. Unless you list 407, it does not count against the proxy and is retried for `GET`, `HEAD` and `OPTIONS` only.
 
-Once the target has answered a `POST`, a failure or status that comes later, from following its redirect or from a response hook, does not send the `POST` again.
+Once the target has answered a `POST`, a later failure, from following its redirect or from a response hook, does not send the `POST` again. Neither does the status of a page it redirected to. With `stream=True` you read the body yourself, so a failure while reading it is neither retried nor counted against the proxy.
 
 A proxy whose `protocols` lists `http` but not `https` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy. `session.get()` and the other request methods first look for a proxy for that scheme in `session.proxies` and the environment.
 
@@ -322,7 +322,7 @@ Ordinary error statuses such as 404 or 500 are returned as usual. File uploads a
 session = RotatingSession(provider, max_retries=3, retry_statuses={403, 429})
 ```
 
-For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport, except that a body cut short counts against the proxy but is not retried. Install it with `pip install "proxyproviders[httpx]"`:
+For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport, except while the body is read: a failure there is not retried, and only a body cut short counts against the proxy. Install it with `pip install "proxyproviders[httpx]"`:
 
 ```py
 import httpx
