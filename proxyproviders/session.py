@@ -10,7 +10,12 @@ from urllib.parse import urlsplit
 
 import requests
 from requests.utils import select_proxy
-from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
+from urllib3.exceptions import (
+    ConnectTimeoutError,
+    LocationParseError,
+    NewConnectionError,
+)
+from urllib3.util import parse_url
 
 from .models.formats import TARGET_SCHEMES
 from .models.proxy import Proxy, ProxyFormat
@@ -104,6 +109,11 @@ class RotatingSession(requests.Session):
       methods may already have been acted on, so the error is raised instead.
     * A ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method.
+
+    A ``POST`` can still be sent more than once after the target has answered it. If
+    following its redirect, or a request made by a response hook, then fails before it
+    could be sent, because it cannot connect or the proxy refuses to open a tunnel, the
+    ``POST`` is sent again.
 
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
     raised exactly as ``requests`` would. A TLS error is raised without blaming the
@@ -258,6 +268,17 @@ class RotatingSession(requests.Session):
                 if is_last or not safe_to_resend:
                     raise
                 continue
+            except requests.exceptions.InvalidURL as error:
+                try:
+                    for url in proxies.values():
+                        parse_url(url)
+                except LocationParseError:
+                    error.args = (
+                        f"The proxy picked for this request has an address or a port "
+                        f"that is not valid. Its port is {proxy.port}.",
+                    )
+                    error.__context__ = None
+                raise
 
             if response.status_code in self.retry_statuses:
                 self.provider.report_failure(proxy)

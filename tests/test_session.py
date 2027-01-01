@@ -1,5 +1,7 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
+import traceback
+
 import pytest
 import requests
 import responses
@@ -662,3 +664,20 @@ def test_socks_login_is_not_sent_to_the_target_after_a_redirect(http_proxy):
 
     assert len(responses.calls) == 2
     assert "Proxy-Authorization" not in responses.calls[1].request.headers
+
+
+@pytest.mark.parametrize("url", ["http://site.invalid/", "https://site.invalid/"])
+def test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error(url):
+    proxy = Proxy(
+        id="1",
+        username="secret-user",
+        password="secret-pass",
+        proxy_address="127.0.0.1",
+        port=70000,
+    )
+
+    with pytest.raises(requests.exceptions.InvalidURL, match="70000") as caught:
+        session_for([proxy]).get(url, timeout=10)
+
+    assert caught.value.__context__ is None
+    assert "secret" not in "".join(traceback.format_exception(caught.value))
