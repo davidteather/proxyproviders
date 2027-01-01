@@ -293,12 +293,17 @@ def test_proxies_do_not_share_a_protocols_list(brightdata_provider):
     assert second.protocols == ["http", "https"]
 
 
-@pytest.mark.parametrize("api_key", ["s3cret", "s3cret ", "", None])
+class Secret:
+    def __str__(self):
+        return "s3cret"
+
+
+@pytest.mark.parametrize("api_key", ["s3cret", "s3cret ", Secret(), "", None])
 @responses.activate
 def test_error_status_keeps_the_reason_without_the_api_key(api_key):
     responses.get(
         "https://api.brightdata.com/status",
-        body=f"Invalid token {(api_key or '').strip()}",
+        body=f"Invalid token {str(api_key).strip()}",
         status=401,
     )
 

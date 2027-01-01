@@ -76,9 +76,7 @@ class RoundRobin(Algorithm):
 
     def __getstate__(self) -> Dict[str, Any]:
         with self._lock:
-            state = self.__dict__.copy()
-        del state["_lock"]
-        return state
+            return {**self.__dict__, "_lock": None}
 
     def __setstate__(self, state: Dict[str, Any]) -> None:
         self.__dict__.update(state)

@@ -90,9 +90,12 @@ class ProxyProvider(ABC):
 
     def __getstate__(self) -> Dict[str, Any]:
         with self._lock:
-            state = {**self.__dict__, "_cooldowns": dict(self._cooldowns)}
-        del state["_lock"], state["_refresh_lock"]
-        return state
+            return {
+                **self.__dict__,
+                "_cooldowns": dict(self._cooldowns),
+                "_lock": None,
+                "_refresh_lock": None,
+            }
 
     def __setstate__(self, state: Dict[str, Any]) -> None:
         self.__dict__.update(state)

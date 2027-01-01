@@ -316,6 +316,17 @@ def test_copy_has_its_own_locks_and_cooldowns(duplicate):
     assert provider.available_proxies() == [second]
 
 
+class DropsTheLocksItself(MockProxyProvider):
+    def __getstate__(self):
+        state = dict(super().__getstate__())
+        del state["_lock"], state["_refresh_lock"]
+        return state
+
+
+def test_subclass_can_drop_the_locks_itself():
+    assert pickle.loads(pickle.dumps(DropsTheLocksItself())).list_proxies() == []
+
+
 def available_addresses(provider):
     return [proxy.proxy_address for proxy in provider.available_proxies()]
 
