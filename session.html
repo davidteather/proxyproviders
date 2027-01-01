@@ -116,6 +116,10 @@ methods may already have been acted on, so the error is raised instead.</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code> response, or any status you list in
 <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code>: retried for any method.</p></li>
 </ul>
+<p>A <code class="docutils literal notranslate"><span class="pre">POST</span></code> can still be sent more than once after the target has answered it. If
+following its redirect, or a request made by a response hook, then fails before it
+could be sent, because it cannot connect or the proxy refuses to open a tunnel, the
+<code class="docutils literal notranslate"><span class="pre">POST</span></code> is sent again.</p>
 <p>Anything else, including ordinary error statuses such as 404 or 500, is returned or
 raised exactly as <code class="docutils literal notranslate"><span class="pre">requests</span></code> would. A TLS error is raised without blaming the
 proxy, since it usually comes from the target. A slow target cannot be told apart

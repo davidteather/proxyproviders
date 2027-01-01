@@ -568,6 +568,7 @@ requests | httpx | aiohttp | Playwright | Scrapy | Crawlee | curl
 <li><p><strong>Any other connection error or timeout</strong>, such as a proxy that drops the connection or stops responding: retried for <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> and <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> only. A <code class="docutils literal notranslate"><span class="pre">POST</span></code> may already have been acted on, so the error is raised instead of sending it twice.</p></li>
 <li><p><strong>A <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code> response</strong>, or any status you list in <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code>: retried for any method.</p></li>
 </ul>
+<p>A <code class="docutils literal notranslate"><span class="pre">POST</span></code> can still be sent more than once after the target has answered it. If following its redirect, or a request made by your own response hook, then fails before it could be sent, because it cannot connect or the proxy refuses to open a tunnel, the <code class="docutils literal notranslate"><span class="pre">POST</span></code> is sent again. Pass <code class="docutils literal notranslate"><span class="pre">allow_redirects=False</span></code> to rule out the redirect case.</p>
 <p>A proxy whose <code class="docutils literal notranslate"><span class="pre">protocols</span></code> lists <code class="docutils literal notranslate"><span class="pre">http</span></code> but not <code class="docutils literal notranslate"><span class="pre">https</span></code> cannot carry an <code class="docutils literal notranslate"><span class="pre">https</span></code> URL, and the other way round. If such a proxy is picked, the request or redirect raises <code class="docutils literal notranslate"><span class="pre">requests.exceptions.InvalidSchema</span></code> instead of going out without a proxy. <code class="docutils literal notranslate"><span class="pre">session.get()</span></code> and the other request methods first look for a proxy for that scheme in <code class="docutils literal notranslate"><span class="pre">session.proxies</span></code> and the environment.</p>
 <p>Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried. Deciding that a response means your proxy is blocked is up to you, for example:</p>
 <div class="highlight-py notranslate"><div class="highlight"><pre><span></span><span class="n">session</span> <span class="o">=</span> <span class="n">RotatingSession</span><span class="p">(</span><span class="n">provider</span><span class="p">,</span> <span class="n">max_retries</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">retry_statuses</span><span class="o">=</span><span class="p">{</span><span class="mi">403</span><span class="p">,</span> <span class="mi">429</span><span class="p">})</span>
@@ -584,6 +585,7 @@ requests | httpx | aiohttp | Playwright | Scrapy | Crawlee | curl
     <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"https://httpbin.org/ip"</span><span class="p">)</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> and the httpx transports keep a connection open for every proxy they have used, so a very long list, or a new login for every request, can reach the open file limit of your system.</p>
 </section>
 <section id="reporting-failed-proxies">
 <h3>Reporting Failed Proxies<a class="headerlink" href="#reporting-failed-proxies" title="Link to this heading"></a></h3>
@@ -1134,6 +1136,10 @@ methods may already have been acted on, so the error is raised instead.</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code> response, or any status you list in
 <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code>: retried for any method.</p></li>
 </ul>
+<p>A <code class="docutils literal notranslate"><span class="pre">POST</span></code> can still be sent more than once after the target has answered it. If
+following its redirect, or a request made by a response hook, then fails before it
+could be sent, because it cannot connect or the proxy refuses to open a tunnel, the
+<code class="docutils literal notranslate"><span class="pre">POST</span></code> is sent again.</p>
 <p>Anything else, including ordinary error statuses such as 404 or 500, is returned or
 raised exactly as <code class="docutils literal notranslate"><span class="pre">requests</span></code> would. A TLS error is raised without blaming the
 proxy, since it usually comes from the target. A slow target cannot be told apart

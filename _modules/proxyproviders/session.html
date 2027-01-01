@@ -79,7 +79,12 @@
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">requests.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_proxy</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">urllib3.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConnectTimeoutError</span><span class="p">,</span> <span class="n">NewConnectionError</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib3.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+    <span class="n">ConnectTimeoutError</span><span class="p">,</span>
+    <span class="n">LocationParseError</span><span class="p">,</span>
+    <span class="n">NewConnectionError</span><span class="p">,</span>
+<span class="p">)</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib3.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">parse_url</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.models.formats</span><span class="w"> </span><span class="kn">import</span> <span class="n">TARGET_SCHEMES</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.models.proxy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proxy</span><span class="p">,</span> <span class="n">ProxyFormat</span>
@@ -175,6 +180,11 @@
 <span class="sd">      methods may already have been acted on, so the error is raised instead.</span>
 <span class="sd">    * A ``407 Proxy Authentication Required`` response, or any status you list in</span>
 <span class="sd">      ``retry_statuses``: retried for any method.</span>
+
+<span class="sd">    A ``POST`` can still be sent more than once after the target has answered it. If</span>
+<span class="sd">    following its redirect, or a request made by a response hook, then fails before it</span>
+<span class="sd">    could be sent, because it cannot connect or the proxy refuses to open a tunnel, the</span>
+<span class="sd">    ``POST`` is sent again.</span>
 
 <span class="sd">    Anything else, including ordinary error statuses such as 404 or 500, is returned or</span>
 <span class="sd">    raised exactly as ``requests`` would. A TLS error is raised without blaming the</span>
@@ -341,6 +351,17 @@
                 <span class="k">if</span> <span class="n">is_last</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">safe_to_resend</span><span class="p">:</span>
                     <span class="k">raise</span>
                 <span class="k">continue</span>
+            <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">InvalidURL</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+                <span class="k">try</span><span class="p">:</span>
+                    <span class="k">for</span> <span class="n">url</span> <span class="ow">in</span> <span class="n">proxies</span><span class="o">.</span><span class="n">values</span><span class="p">():</span>
+                        <span class="n">parse_url</span><span class="p">(</span><span class="n">url</span><span class="p">)</span>
+                <span class="k">except</span> <span class="n">LocationParseError</span><span class="p">:</span>
+                    <span class="n">error</span><span class="o">.</span><span class="n">args</span> <span class="o">=</span> <span class="p">(</span>
+                        <span class="sa">f</span><span class="s2">"The proxy picked for this request has an address or a port "</span>
+                        <span class="sa">f</span><span class="s2">"that is not valid. Its port is </span><span class="si">{</span><span class="n">proxy</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">."</span><span class="p">,</span>
+                    <span class="p">)</span>
+                    <span class="n">error</span><span class="o">.</span><span class="n">__context__</span> <span class="o">=</span> <span class="kc">None</span>
+                <span class="k">raise</span>
 
             <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">retry_statuses</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
