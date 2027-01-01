@@ -18,7 +18,7 @@ Create an API key with the read permission in the dashboard, under Developers. T
 
 The API documentation is [here](https://github.com/proxy-monster/docs)
 
-A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway rotates the exit IP. The list does not say where a proxy is, so `country_code` is always None.
+A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway changes the exit IP. For `https`, a client that reuses its connection keeps the same one, see [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.md#rotating-gateway). The list does not say where a proxy is, so `country_code` is always None.
 
 If the list cannot be fetched, look at the `status_code` of the [`ProxyFetchException`](https://davidteather.github.io/proxyproviders/exceptions.md#proxyproviders.exceptions.ProxyFetchException). 403 means that the API key lacks the read permission or is not allowed from your IP address, 404 that the service ID is wrong, and 409 that the service is still being set up or not active.
 

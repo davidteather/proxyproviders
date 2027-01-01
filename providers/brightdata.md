@@ -70,6 +70,8 @@ Without KYC verification, `https` addresses through a Web Unlocker or SERP API z
   * **use_super_proxy** -- Optional flag to use super proxy instead of targeting specific IPs, this is enabled by default. If you want to target specific IPs or have consistent IPs for a session, set this to False.
   * **config** -- Configuration for the proxy provider. View the ProxyConfig class docs for more information.
 
+The super proxy changes the exit IP for you, but for `https` a client that reuses its connection keeps the same one. See [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.md#rotating-gateway).
+
 Example:
 
 ```python

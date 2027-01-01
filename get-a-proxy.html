@@ -273,6 +273,7 @@ data-aria-dark="Switch to auto color mode">
 <p>The <a class="reference internal" href="proxyproviders.html"><span class="std std-doc">provider reference</span></a> lists the options of each.</p>
 <p><code class="docutils literal notranslate"><span class="pre">BrightData</span></code> gives you one proxy by default, its super proxy, which changes the address for you. Pass <code class="docutils literal notranslate"><span class="pre">use_super_proxy=False</span></code> to get one proxy for each IP in your zone.</p>
 <p><code class="docutils literal notranslate"><span class="pre">ProxyMonster</span></code> gives you one proxy for each IP of a static ISP or dedicated datacenter service. Any other service is one proxy, a gateway that changes the address for you.</p>
+<p>With either gateway, a client that reuses its connection <a class="reference internal" href="rotation.html#a-new-address-from-a-rotating-gateway"><span class="std std-ref">keeps the same address</span></a> for <code class="docutils literal notranslate"><span class="pre">https</span></code>.</p>
 </section>
 <section id="your-vendor-is-not-here">
 <h2>Your vendor is not here<a class="headerlink" href="#your-vendor-is-not-here" title="Link to this heading">#</a></h2>

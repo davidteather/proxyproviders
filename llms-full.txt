@@ -284,6 +284,8 @@ The [provider reference](https://davidteather.github.io/proxyproviders/proxyprov
 
 `ProxyMonster` gives you one proxy for each IP of a static ISP or dedicated datacenter service. Any other service is one proxy, a gateway that changes the address for you.
 
+With either gateway, a client that reuses its connection [keeps the same address](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway) for `https`.
+
 ## Your vendor is not here
 
 Load its proxies as [your own list](https://davidteather.github.io/proxyproviders/proxy-list.html.md). If the vendor has an API, you can [write a provider](https://davidteather.github.io/proxyproviders/write-a-provider.html.md) or [open an issue](https://github.com/davidteather/proxyproviders/issues).
@@ -636,17 +638,57 @@ asyncio.run(main())
 
 Each of these sets the proxy aside, as [`report_failure`](https://davidteather.github.io/proxyproviders/failed-proxies.html.md) does:
 
-| What happened                                                                                        | Sent again for                                                                                                                |
-|------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
-| Could not connect to the proxy, or open a tunnel through it                                          | Every method, because the request never reached the website                                                                   |
-| Any other connection error or timeout, such as a proxy that drops the connection or stops responding | `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice |
-| A `407 Proxy Authentication Required` response, or any status you list in `retry_statuses`           | Every method, `POST` included                                                                                                 |
+| What happened                                                                                                                      | Sent again for                                                                                                                |
+|------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------|
+| Could not connect to the proxy, or the proxy refused to open a tunnel                                                              | Every method, because the request never reached the website                                                                   |
+| Any other connection error or timeout, such as a proxy that drops the connection or stops responding, also while it opens a tunnel | `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice |
+| A `407 Proxy Authentication Required` response, or any status you list in `retry_statuses`                                         | Every method, `POST` included                                                                                                 |
 
 `max_retries` is how many more proxies to try, 2 by default. When they run out, you get the last error or the last response.
 
 File uploads and streamed bodies are sent once and never retried.
 
 `RotatingSession` raises a TLS error without blaming the proxy, because it usually comes from the website. httpx reports it as a connection error, so the transports do try the next proxy.
+
+The httpx transports pick a new proxy for every redirect, while `RotatingSession` keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises `TooManyRedirects`. Use `RotatingSession` with a list of proxies for such a website.
+
+<a id="rotating-gateway"></a>
+
+## A new address from a rotating gateway
+
+A gateway, such as Bright Data's super proxy or the one of a proxy.monster service, is one proxy that changes the address for you. For `https` it can only do that on a new connection. `RotatingSession` and the httpx transports reuse an open connection, as most clients do, so the website keeps seeing the same address. With `RotatingSession`, even a retry for `retry_statuses` can come from the blocked address.
+
+To get a new address for every request, do not reuse connections. In requests:
+
+```python
+session = RotatingSession(provider)
+session.headers["Connection"] = "close"
+```
+
+In httpx, with `RotatingTransport` or `AsyncRotatingTransport`:
+
+```python
+limits = httpx.Limits(max_connections=100, max_keepalive_connections=0)
+transport = RotatingTransport(provider, limits=limits)
+```
+
+A plain `requests.Session` takes the same header, and a plain `httpx.Client` the same `limits`. Leave `http2` off for this, because requests over HTTP/2 can share a connection.
+
+Each request then takes longer, because it opens a new connection. With requests, an `https` website also sees the `Connection: close` header.
+
+## When a website blocks you with a cookie
+
+Some websites give a blocked visitor a cookie. `RotatingSession` keeps cookies, like every `requests.Session`, so a retry sends that cookie through the next proxy, which is then blocked too. If you do not need the website's cookies, keep them out of the session. Cookies you set yourself are still sent.
+
+```python
+from http.cookiejar import DefaultCookiePolicy
+
+session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
+```
+
+## Which proxy was used
+
+`last_proxy` is the proxy of the most recent request. When several requests run at once, that is often another request's proxy, so do not pass it to `report_failure` then. List the statuses in `retry_statuses` instead, or give each thread its own `RotatingSession` with the same provider.
 
 ## When a `POST` is sent twice
 
@@ -750,11 +792,13 @@ A browser context keeps the proxy it was created with. When `page.goto` fails be
 
 ## Set it aside for longer
 
-`cooldown` is in seconds and replaces `failure_cooldown` for this one report. `float("inf")` lasts until you call `report_success`.
+`cooldown` is in seconds and replaces `failure_cooldown` for this one report. `float("inf")` lasts until `report_success` is called.
 
 ```python
 provider.report_failure(proxy, cooldown=600)
 ```
+
+`RotatingSession` and the httpx transports call `report_success` after every request that works. A request that was already running through the proxy can therefore bring it back, so report it again when it is blocked again.
 
 ## Good to know
 
@@ -906,6 +950,8 @@ python -m pip install "proxyproviders[socks]"
 | aiohttp, Crawlee, urllib, Scrapy's default downloader | None built in                                                                                                        |
 
 If your client has none, use an HTTP proxy. It carries `https://` requests too.
+
+httpx ignores its `timeout` while a SOCKS proxy logs it in and connects to the website, so a proxy that stops answering there can block the request. The httpx transports have the same problem. In async code, put `asyncio.wait_for(client.get(url), 10)` around the request. The proxy is not reported then, and the request keeps its place in httpx's pool, so create a new client after repeated timeouts.
 
 
 # in-your-package.html.md
@@ -1086,7 +1132,7 @@ Find your error below. To see whether a request uses the proxy at all, open `htt
 
 Create the provider once and call `get_proxy()` for every request. A new provider starts at the first proxy again, and asks the vendor for the list again.
 
-Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See [how to get one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider).
+Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See [how to get one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider). If the website keeps seeing the same address, [do not reuse the connection](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway).
 
 ## My script hangs
 
@@ -1220,6 +1266,8 @@ You can find your API key in the Webshare dashboard [here](https://dashboard.web
 
 You can find a list of all available parameters in the Webshare API documentation [here](https://apidocs.webshare.io/proxy-list/list#parameters)
 
+A residential plan needs `search_params={"mode": "backbone"}`. Webshare then sends no address, so the proxies use its gateway, `p.webshare.io`. This follows Webshare's documentation and has not been tried with such a plan.
+
 * **Parameters:**
   * **api_key** -- Your Webshare API key
   * **search_params** -- Optional parameters to include in the API requests
@@ -1320,6 +1368,8 @@ Without KYC verification, `https` addresses through a Web Unlocker or SERP API z
   * **username_suffix** -- Optional suffix to append to the username [more info](https://docs.brightdata.com/proxy-networks/config-options) allows you to target region, city, etc. (requires use_super_proxy=True)
   * **use_super_proxy** -- Optional flag to use super proxy instead of targeting specific IPs, this is enabled by default. If you want to target specific IPs or have consistent IPs for a session, set this to False.
   * **config** -- Configuration for the proxy provider. View the ProxyConfig class docs for more information.
+
+The super proxy changes the exit IP for you, but for `https` a client that reuses its connection keeps the same one. See [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.html.md#rotating-gateway).
 
 Example:
 
@@ -1429,7 +1479,7 @@ Create an API key with the read permission in the dashboard, under Developers. T
 
 The API documentation is [here](https://github.com/proxy-monster/docs)
 
-A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway rotates the exit IP. The list does not say where a proxy is, so `country_code` is always None.
+A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway changes the exit IP. For `https`, a client that reuses its connection keeps the same one, see [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.html.md#rotating-gateway). The list does not say where a proxy is, so `country_code` is always None.
 
 If the list cannot be fetched, look at the `status_code` of the [`ProxyFetchException`](https://davidteather.github.io/proxyproviders/exceptions.html.md#proxyproviders.exceptions.ProxyFetchException). 403 means that the API key lacks the read permission or is not allowed from your IP address, 404 that the service ID is wrong, and 409 that the service is still being set up or not active.
 
@@ -2031,13 +2081,17 @@ proxy, the proxy is reported with
 is tried again on the next one, up to `max_retries` more times. It works with any
 provider, including [`ProxyList`](https://davidteather.github.io/proxyproviders/providers/proxy_list.html.md#proxyproviders.providers.proxy_list.ProxyList).
 
+Connections are reused, so a gateway that changes the address itself keeps the same
+one for `https`. See [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.html.md#rotating-gateway).
+
 What counts as a failed proxy, and when the request is sent again:
 
-* Failing to connect to the proxy, or to open a tunnel through it: retried for any
-  HTTP method, because the request never reached the target.
+* Failing to connect to the proxy, or a proxy that refuses to open a tunnel: retried
+  for any HTTP method, because the request never reached the target.
 * Any other connection error or timeout, such as a proxy that drops the connection
-  or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. Other
-  methods may already have been acted on, so the error is raised instead.
+  or stops responding, also while it opens a tunnel: retried for `GET`, `HEAD`
+  and `OPTIONS` only. Other methods may already have been acted on, so the error
+  is raised instead.
 * A `407 Proxy Authentication Required` response, or any status you list in
   `retry_statuses`: retried for any method.
 
@@ -2166,7 +2220,8 @@ What counts as a failed proxy:
 Anything else is returned or raised exactly as httpx would. httpx reports a failed
 TLS handshake with the target as a connect error, so that also counts against the
 proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are
-reused when a proxy comes round again.
+reused when a proxy comes round again. A gateway that changes the address itself
+then keeps the same one for `https`, see [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.html.md#rotating-gateway).
 
 * **Parameters:**
   * **provider** -- Where proxies come from

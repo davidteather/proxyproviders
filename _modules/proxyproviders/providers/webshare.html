@@ -191,135 +191,139 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="22">
 </span><span data-line="23"><span class="sd">    You can find a list of all available parameters in the Webshare API documentation `here &lt;https://apidocs.webshare.io/proxy-list/list#parameters&gt;`__</span>
 </span><span data-line="24">
-</span><span data-line="25"><span class="sd">    :param api_key: Your Webshare API key</span>
-</span><span data-line="26"><span class="sd">    :param search_params: Optional parameters to include in the API requests</span>
-</span><span data-line="27"><span class="sd">    :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.</span>
-</span><span data-line="28">
-</span><span data-line="29"><span class="sd">    Example:</span>
+</span><span data-line="25"><span class="sd">    A residential plan needs ``search_params={"mode": "backbone"}``. Webshare then sends no address, so the proxies use its gateway, ``p.webshare.io``. This follows Webshare's documentation and has not been tried with such a plan.</span>
+</span><span data-line="26">
+</span><span data-line="27"><span class="sd">    :param api_key: Your Webshare API key</span>
+</span><span data-line="28"><span class="sd">    :param search_params: Optional parameters to include in the API requests</span>
+</span><span data-line="29"><span class="sd">    :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.</span>
 </span><span data-line="30">
-</span><span data-line="31"><span class="sd">    .. code-block:: python</span>
+</span><span data-line="31"><span class="sd">    Example:</span>
 </span><span data-line="32">
-</span><span data-line="33"><span class="sd">        from proxyproviders import Webshare</span>
+</span><span data-line="33"><span class="sd">    .. code-block:: python</span>
 </span><span data-line="34">
-</span><span data-line="35"><span class="sd">        # Initialize the Webshare API client with an API key and optional parameters</span>
-</span><span data-line="36"><span class="sd">        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code__in": "US"})</span>
-</span><span data-line="37">
-</span><span data-line="38"><span class="sd">        # Fetch proxies</span>
-</span><span data-line="39"><span class="sd">        proxies = proxy_provider.list_proxies()</span>
-</span><span data-line="40">
-</span><span data-line="41"><span class="sd">        # With config</span>
-</span><span data-line="42"><span class="sd">        from proxyproviders import ProxyConfig</span>
-</span><span data-line="43">
-</span><span data-line="44"><span class="sd">        config = ProxyConfig(refresh_interval=60)</span>
-</span><span data-line="45"><span class="sd">        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code__in": "US"}, config=config)</span>
-</span><span data-line="46">
-</span><span data-line="47"><span class="sd">        # Fetch proxies</span>
-</span><span data-line="48"><span class="sd">        proxies = proxy_provider.list_proxies()</span>
-</span><span data-line="49"><span class="sd">    """</span>
-</span><span data-line="50">
-</span><span data-line="51">    <span class="n">_BASE_URL</span> <span class="o">=</span> <span class="s2">"https://proxy.webshare.io/api/v2"</span>
-</span><span data-line="52">    <span class="n">_PROTOCOLS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">]</span>
-</span><span data-line="53">
-</span><span data-line="54">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="55">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="56">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-</span><span data-line="57">        <span class="n">search_params</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="58">        <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="59">    <span class="p">):</span>
-</span><span data-line="60">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-</span><span data-line="61">        <span class="bp">self</span><span class="o">.</span><span class="n">api_key</span> <span class="o">=</span> <span class="n">api_key</span>
-</span><span data-line="62">        <span class="bp">self</span><span class="o">.</span><span class="n">search_params</span> <span class="o">=</span> <span class="n">search_params</span> <span class="ow">or</span> <span class="p">{}</span>
-</span><span data-line="63">
-</span><span data-line="64">    <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_proxies</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]:</span>
-</span><span data-line="65"><span class="w">        </span><span class="sd">"""Fetches proxies from Webshare API and converts them to the standardized Proxy format."""</span>
-</span><span data-line="66">        <span class="n">all_proxies</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="67">        <span class="n">page</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="68">        <span class="n">previous</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="69">
-</span><span data-line="70">        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
-</span><span data-line="71">            <span class="n">page</span> <span class="o">+=</span> <span class="mi">1</span>
-</span><span data-line="72">            <span class="n">default_params</span> <span class="o">=</span> <span class="p">{</span>
-</span><span data-line="73">                <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"direct"</span><span class="p">,</span>
-</span><span data-line="74">                <span class="s2">"page"</span><span class="p">:</span> <span class="n">page</span><span class="p">,</span>
-</span><span data-line="75">                <span class="s2">"page_size"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
-</span><span data-line="76">            <span class="p">}</span>
-</span><span data-line="77">
-</span><span data-line="78">            <span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">default_params</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">search_params</span><span class="p">}</span>
-</span><span data-line="79">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="80">                <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_with_api_key</span><span class="p">(</span>
-</span><span data-line="81">                    <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">,</span>
-</span><span data-line="82">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_BASE_URL</span><span class="si">}</span><span class="s2">/proxy/list"</span><span class="p">,</span>
-</span><span data-line="83">                    <span class="sa">f</span><span class="s2">"Token </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="84">                    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
-</span><span data-line="85">                <span class="p">)</span>
-</span><span data-line="86">                <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>  <span class="c1"># Raises HTTPError for bad responses</span>
-</span><span data-line="87">            <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">RequestException</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="88">                <span class="k">raise</span> <span class="n">ProxyFetchException</span><span class="p">(</span>
-</span><span data-line="89">                    <span class="sa">f</span><span class="s2">"Failed to fetch proxies: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="90">                    <span class="n">status_code</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span>
-</span><span data-line="91">                <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span data-line="92">
-</span><span data-line="93">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="94">                <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
-</span><span data-line="95">            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="96">                <span class="n">data</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="97">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
-</span><span data-line="98">                <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"not a JSON object"</span><span class="p">)</span>
-</span><span data-line="99">
-</span><span data-line="100">            <span class="n">proxy_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"results"</span><span class="p">)</span>
-</span><span data-line="101">            <span class="k">if</span> <span class="n">proxy_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="102">                <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span>
-</span><span data-line="103">                    <span class="sa">f</span><span class="s2">"'results' is missing or null, the fields are </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="104">                <span class="p">)</span>
-</span><span data-line="105">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">proxy_data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
-</span><span data-line="106">                <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"'results' is not a list"</span><span class="p">)</span>
-</span><span data-line="107">
-</span><span data-line="108">            <span class="n">answer</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="k">if</span> <span class="n">proxy_data</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span data-line="109">            <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="n">previous</span><span class="p">:</span>
-</span><span data-line="110">                <span class="k">break</span>
-</span><span data-line="111">            <span class="n">previous</span> <span class="o">=</span> <span class="n">answer</span>
-</span><span data-line="112">
-</span><span data-line="113">            <span class="n">all_proxies</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_convert_to_proxy</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span> <span class="k">for</span> <span class="n">proxy</span> <span class="ow">in</span> <span class="n">proxy_data</span><span class="p">])</span>
+</span><span data-line="35"><span class="sd">        from proxyproviders import Webshare</span>
+</span><span data-line="36">
+</span><span data-line="37"><span class="sd">        # Initialize the Webshare API client with an API key and optional parameters</span>
+</span><span data-line="38"><span class="sd">        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code__in": "US"})</span>
+</span><span data-line="39">
+</span><span data-line="40"><span class="sd">        # Fetch proxies</span>
+</span><span data-line="41"><span class="sd">        proxies = proxy_provider.list_proxies()</span>
+</span><span data-line="42">
+</span><span data-line="43"><span class="sd">        # With config</span>
+</span><span data-line="44"><span class="sd">        from proxyproviders import ProxyConfig</span>
+</span><span data-line="45">
+</span><span data-line="46"><span class="sd">        config = ProxyConfig(refresh_interval=60)</span>
+</span><span data-line="47"><span class="sd">        proxy_provider = Webshare(api_key="your-api-key", search_params={"country_code__in": "US"}, config=config)</span>
+</span><span data-line="48">
+</span><span data-line="49"><span class="sd">        # Fetch proxies</span>
+</span><span data-line="50"><span class="sd">        proxies = proxy_provider.list_proxies()</span>
+</span><span data-line="51"><span class="sd">    """</span>
+</span><span data-line="52">
+</span><span data-line="53">    <span class="n">_BASE_URL</span> <span class="o">=</span> <span class="s2">"https://proxy.webshare.io/api/v2"</span>
+</span><span data-line="54">    <span class="n">_PROTOCOLS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"http"</span><span class="p">,</span> <span class="s2">"https"</span><span class="p">]</span>
+</span><span data-line="55">
+</span><span data-line="56">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="57">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="58">        <span class="n">api_key</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
+</span><span data-line="59">        <span class="n">search_params</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="60">        <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="61">    <span class="p">):</span>
+</span><span data-line="62">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+</span><span data-line="63">        <span class="bp">self</span><span class="o">.</span><span class="n">api_key</span> <span class="o">=</span> <span class="n">api_key</span>
+</span><span data-line="64">        <span class="bp">self</span><span class="o">.</span><span class="n">search_params</span> <span class="o">=</span> <span class="n">search_params</span> <span class="ow">or</span> <span class="p">{}</span>
+</span><span data-line="65">
+</span><span data-line="66">    <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_proxies</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]:</span>
+</span><span data-line="67"><span class="w">        </span><span class="sd">"""Fetches proxies from Webshare API and converts them to the standardized Proxy format."""</span>
+</span><span data-line="68">        <span class="n">all_proxies</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="69">        <span class="n">page</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="70">        <span class="n">previous</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="71">
+</span><span data-line="72">        <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+</span><span data-line="73">            <span class="n">page</span> <span class="o">+=</span> <span class="mi">1</span>
+</span><span data-line="74">            <span class="n">default_params</span> <span class="o">=</span> <span class="p">{</span>
+</span><span data-line="75">                <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"direct"</span><span class="p">,</span>
+</span><span data-line="76">                <span class="s2">"page"</span><span class="p">:</span> <span class="n">page</span><span class="p">,</span>
+</span><span data-line="77">                <span class="s2">"page_size"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+</span><span data-line="78">            <span class="p">}</span>
+</span><span data-line="79">
+</span><span data-line="80">            <span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">default_params</span><span class="p">,</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">search_params</span><span class="p">}</span>
+</span><span data-line="81">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="82">                <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_send_with_api_key</span><span class="p">(</span>
+</span><span data-line="83">                    <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">,</span>
+</span><span data-line="84">                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">_BASE_URL</span><span class="si">}</span><span class="s2">/proxy/list"</span><span class="p">,</span>
+</span><span data-line="85">                    <span class="sa">f</span><span class="s2">"Token </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">api_key</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="86">                    <span class="n">params</span><span class="o">=</span><span class="n">params</span><span class="p">,</span>
+</span><span data-line="87">                <span class="p">)</span>
+</span><span data-line="88">                <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>  <span class="c1"># Raises HTTPError for bad responses</span>
+</span><span data-line="89">            <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">RequestException</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="90">                <span class="k">raise</span> <span class="n">ProxyFetchException</span><span class="p">(</span>
+</span><span data-line="91">                    <span class="sa">f</span><span class="s2">"Failed to fetch proxies: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="92">                    <span class="n">status_code</span><span class="o">=</span><span class="kc">None</span> <span class="k">if</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">e</span><span class="o">.</span><span class="n">response</span><span class="o">.</span><span class="n">status_code</span><span class="p">,</span>
+</span><span data-line="93">                <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span data-line="94">
+</span><span data-line="95">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="96">                <span class="n">data</span> <span class="o">=</span> <span class="n">response</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
+</span><span data-line="97">            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="98">                <span class="n">data</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="99">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+</span><span data-line="100">                <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"not a JSON object"</span><span class="p">)</span>
+</span><span data-line="101">
+</span><span data-line="102">            <span class="n">proxy_data</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"results"</span><span class="p">)</span>
+</span><span data-line="103">            <span class="k">if</span> <span class="n">proxy_data</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="104">                <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span>
+</span><span data-line="105">                    <span class="sa">f</span><span class="s2">"'results' is missing or null, the fields are </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="106">                <span class="p">)</span>
+</span><span data-line="107">            <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">proxy_data</span><span class="p">,</span> <span class="nb">list</span><span class="p">):</span>
+</span><span data-line="108">                <span class="k">raise</span> <span class="n">ProxyInvalidResponseException</span><span class="p">(</span><span class="s2">"'results' is not a list"</span><span class="p">)</span>
+</span><span data-line="109">
+</span><span data-line="110">            <span class="n">answer</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="k">if</span> <span class="n">proxy_data</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span data-line="111">            <span class="k">if</span> <span class="n">answer</span> <span class="o">==</span> <span class="n">previous</span><span class="p">:</span>
+</span><span data-line="112">                <span class="k">break</span>
+</span><span data-line="113">            <span class="n">previous</span> <span class="o">=</span> <span class="n">answer</span>
 </span><span data-line="114">
-</span><span data-line="115">            <span class="k">if</span> <span class="s2">"page"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">search_params</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"next"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="116">                <span class="k">break</span>
-</span><span data-line="117">
-</span><span data-line="118">        <span class="k">return</span> <span class="n">all_proxies</span>
+</span><span data-line="115">            <span class="n">all_proxies</span><span class="o">.</span><span class="n">extend</span><span class="p">([</span><span class="bp">self</span><span class="o">.</span><span class="n">_convert_to_proxy</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span> <span class="k">for</span> <span class="n">proxy</span> <span class="ow">in</span> <span class="n">proxy_data</span><span class="p">])</span>
+</span><span data-line="116">
+</span><span data-line="117">            <span class="k">if</span> <span class="s2">"page"</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">search_params</span> <span class="ow">or</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"next"</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="118">                <span class="k">break</span>
 </span><span data-line="119">
-</span><span data-line="120">    <span class="k">def</span><span class="w"> </span><span class="nf">_convert_to_proxy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Proxy</span><span class="p">:</span>
-</span><span data-line="121"><span class="w">        </span><span class="sd">"""Converts Webshare's proxy data to the shared Proxy format."""</span>
-</span><span data-line="122">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="123">            <span class="k">return</span> <span class="n">Proxy</span><span class="p">(</span>
-</span><span data-line="124">                <span class="nb">id</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
-</span><span data-line="125">                <span class="n">username</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"username"</span><span class="p">],</span>
-</span><span data-line="126">                <span class="n">password</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"password"</span><span class="p">],</span>
-</span><span data-line="127">                <span class="n">proxy_address</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"proxy_address"</span><span class="p">],</span>
-</span><span data-line="128">                <span class="n">port</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"port"</span><span class="p">]),</span>
-</span><span data-line="129">                <span class="n">country_code</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"country_code"</span><span class="p">),</span>
-</span><span data-line="130">                <span class="n">city_name</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"city_name"</span><span class="p">),</span>
-</span><span data-line="131">                <span class="n">created_at</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_parse_timestamp</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"created_at"</span><span class="p">)),</span>
-</span><span data-line="132">                <span class="n">protocols</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_PROTOCOLS</span><span class="p">),</span>
-</span><span data-line="133">            <span class="p">)</span>
-</span><span data-line="134">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="135">            <span class="k">raise</span> <span class="n">ProxyConversionException</span><span class="p">(</span>
-</span><span data-line="136">                <span class="s2">"Failed to convert proxy data: 'port' is not a number"</span>
-</span><span data-line="137">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="138">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OverflowError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="139">            <span class="k">raise</span> <span class="n">ProxyConversionException</span><span class="p">(</span>
-</span><span data-line="140">                <span class="sa">f</span><span class="s2">"Failed to convert proxy data: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="141">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
-</span><span data-line="142">
-</span><span data-line="143">    <span class="k">def</span><span class="w"> </span><span class="nf">_parse_timestamp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">datetime</span><span class="p">]:</span>
-</span><span data-line="144"><span class="w">        </span><span class="sd">"""Parses an ISO 8601 timestamp string into a datetime object."""</span>
-</span><span data-line="145">        <span class="k">if</span> <span class="n">timestamp</span><span class="p">:</span>
-</span><span data-line="146">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="147">                <span class="n">timestamp</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span>
-</span><span data-line="148">                    <span class="sa">r</span><span class="s2">"\.\d+"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">part</span><span class="p">:</span> <span class="n">part</span><span class="p">[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">7</span><span class="p">]</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">),</span> <span class="n">timestamp</span>
-</span><span data-line="149">                <span class="p">)</span>
-</span><span data-line="150">                <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"Z$"</span><span class="p">,</span> <span class="s2">"+00:00"</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">))</span>
-</span><span data-line="151">            <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
-</span><span data-line="152">                <span class="k">return</span> <span class="kc">None</span>
-</span><span data-line="153">        <span class="k">return</span> <span class="kc">None</span></div>
+</span><span data-line="120">        <span class="k">return</span> <span class="n">all_proxies</span>
+</span><span data-line="121">
+</span><span data-line="122">    <span class="k">def</span><span class="w"> </span><span class="nf">_convert_to_proxy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Proxy</span><span class="p">:</span>
+</span><span data-line="123"><span class="w">        </span><span class="sd">"""Converts Webshare's proxy data to the shared Proxy format."""</span>
+</span><span data-line="124">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="125">            <span class="n">address</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">"proxy_address"</span><span class="p">]</span>
+</span><span data-line="126">            <span class="k">if</span> <span class="n">address</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">search_params</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"mode"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"backbone"</span><span class="p">:</span>
+</span><span data-line="127">                <span class="n">address</span> <span class="o">=</span> <span class="s2">"p.webshare.io"</span>
+</span><span data-line="128">            <span class="k">return</span> <span class="n">Proxy</span><span class="p">(</span>
+</span><span data-line="129">                <span class="nb">id</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"id"</span><span class="p">],</span>
+</span><span data-line="130">                <span class="n">username</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"username"</span><span class="p">],</span>
+</span><span data-line="131">                <span class="n">password</span><span class="o">=</span><span class="n">data</span><span class="p">[</span><span class="s2">"password"</span><span class="p">],</span>
+</span><span data-line="132">                <span class="n">proxy_address</span><span class="o">=</span><span class="n">address</span><span class="p">,</span>
+</span><span data-line="133">                <span class="n">port</span><span class="o">=</span><span class="nb">int</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="s2">"port"</span><span class="p">]),</span>
+</span><span data-line="134">                <span class="n">country_code</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"country_code"</span><span class="p">),</span>
+</span><span data-line="135">                <span class="n">city_name</span><span class="o">=</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"city_name"</span><span class="p">),</span>
+</span><span data-line="136">                <span class="n">created_at</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">_parse_timestamp</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"created_at"</span><span class="p">)),</span>
+</span><span data-line="137">                <span class="n">protocols</span><span class="o">=</span><span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_PROTOCOLS</span><span class="p">),</span>
+</span><span data-line="138">            <span class="p">)</span>
+</span><span data-line="139">        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="140">            <span class="k">raise</span> <span class="n">ProxyConversionException</span><span class="p">(</span>
+</span><span data-line="141">                <span class="s2">"Failed to convert proxy data: 'port' is not a number"</span>
+</span><span data-line="142">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="143">        <span class="k">except</span> <span class="p">(</span><span class="ne">KeyError</span><span class="p">,</span> <span class="ne">OverflowError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="144">            <span class="k">raise</span> <span class="n">ProxyConversionException</span><span class="p">(</span>
+</span><span data-line="145">                <span class="sa">f</span><span class="s2">"Failed to convert proxy data: </span><span class="si">{</span><span class="nb">str</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="146">            <span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">e</span>
+</span><span data-line="147">
+</span><span data-line="148">    <span class="k">def</span><span class="w"> </span><span class="nf">_parse_timestamp</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">timestamp</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">datetime</span><span class="p">]:</span>
+</span><span data-line="149"><span class="w">        </span><span class="sd">"""Parses an ISO 8601 timestamp string into a datetime object."""</span>
+</span><span data-line="150">        <span class="k">if</span> <span class="n">timestamp</span><span class="p">:</span>
+</span><span data-line="151">            <span class="n">padded</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\.\d+"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">part</span><span class="p">:</span> <span class="n">part</span><span class="p">[</span><span class="mi">0</span><span class="p">][:</span><span class="mi">7</span><span class="p">]</span><span class="o">.</span><span class="n">ljust</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="s2">"0"</span><span class="p">),</span> <span class="n">timestamp</span><span class="p">)</span>
+</span><span data-line="152">            <span class="k">for</span> <span class="n">text</span> <span class="ow">in</span> <span class="p">(</span><span class="n">timestamp</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="s2">"Z$"</span><span class="p">,</span> <span class="s2">"+00:00"</span><span class="p">,</span> <span class="n">padded</span><span class="p">)):</span>
+</span><span data-line="153">                <span class="k">try</span><span class="p">:</span>
+</span><span data-line="154">                    <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="155">                <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+</span><span data-line="156">                    <span class="k">continue</span>
+</span><span data-line="157">        <span class="k">return</span> <span class="kc">None</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

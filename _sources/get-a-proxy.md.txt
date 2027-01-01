@@ -55,6 +55,8 @@ The [provider reference](proxyproviders.rst) lists the options of each.
 
 `ProxyMonster` gives you one proxy for each IP of a static ISP or dedicated datacenter service. Any other service is one proxy, a gateway that changes the address for you.
 
+With either gateway, a client that reuses its connection [keeps the same address](rotation.md#a-new-address-from-a-rotating-gateway) for `https`.
+
 ## Your vendor is not here
 
 Load its proxies as [your own list](proxy-list.md). If the vendor has an API, you can [write a provider](write-a-provider.md) or [open an issue](https://github.com/davidteather/proxyproviders/issues).

@@ -272,166 +272,167 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="103"><span class="sd">    Anything else is returned or raised exactly as httpx would. httpx reports a failed</span>
 </span><span data-line="104"><span class="sd">    TLS handshake with the target as a connect error, so that also counts against the</span>
 </span><span data-line="105"><span class="sd">    proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are</span>
-</span><span data-line="106"><span class="sd">    reused when a proxy comes round again.</span>
-</span><span data-line="107">
-</span><span data-line="108"><span class="sd">    :param provider: Where proxies come from</span>
-</span><span data-line="109"><span class="sd">    :param algorithm: Selection algorithm, as for ``provider.get_proxy()``</span>
-</span><span data-line="110"><span class="sd">    :param max_retries: How many more proxies to try after the first one fails</span>
-</span><span data-line="111"><span class="sd">    :param retry_statuses: Extra response status codes treated as a failed proxy, e.g.</span>
-</span><span data-line="112"><span class="sd">        ``{403, 429}``. 407 is always included.</span>
-</span><span data-line="113"><span class="sd">    :param transport_options: Passed to each underlying ``httpx.HTTPTransport``, e.g.</span>
-</span><span data-line="114"><span class="sd">        ``verify=`` or ``http2=True``</span>
-</span><span data-line="115">
-</span><span data-line="116"><span class="sd">    Example:</span>
-</span><span data-line="117">
-</span><span data-line="118"><span class="sd">    .. code-block:: python</span>
-</span><span data-line="119">
-</span><span data-line="120"><span class="sd">        import httpx</span>
-</span><span data-line="121"><span class="sd">        from proxyproviders import Webshare</span>
-</span><span data-line="122"><span class="sd">        from proxyproviders.httpx_transport import RotatingTransport</span>
-</span><span data-line="123">
-</span><span data-line="124"><span class="sd">        transport = RotatingTransport(Webshare(api_key="your-api-key"), max_retries=3)</span>
-</span><span data-line="125">
-</span><span data-line="126"><span class="sd">        with httpx.Client(transport=transport) as client:</span>
-</span><span data-line="127"><span class="sd">            response = client.get("https://httpbin.org/ip")</span>
-</span><span data-line="128"><span class="sd">    """</span>
-</span><span data-line="129">
-</span><span data-line="130">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">):</span>
-</span><span data-line="131">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="132">        <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPTransport</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="133">
-</span><span data-line="134">    <span class="k">def</span><span class="w"> </span><span class="nf">_transport_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">proxy</span><span class="p">:</span> <span class="n">Proxy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPTransport</span><span class="p">:</span>
-</span><span data-line="135">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-</span><span data-line="136">            <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="137">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span>
-</span><span data-line="138">                <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPTransport</span><span class="p">(</span>
-</span><span data-line="139">                    <span class="n">proxy</span><span class="o">=</span><span class="n">proxy</span><span class="o">.</span><span class="n">to_url</span><span class="p">(),</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_transport_options</span>
-</span><span data-line="140">                <span class="p">)</span>
-</span><span data-line="141">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-</span><span data-line="142">
+</span><span data-line="106"><span class="sd">    reused when a proxy comes round again. A gateway that changes the address itself</span>
+</span><span data-line="107"><span class="sd">    then keeps the same one for ``https``, see :ref:`rotating-gateway`.</span>
+</span><span data-line="108">
+</span><span data-line="109"><span class="sd">    :param provider: Where proxies come from</span>
+</span><span data-line="110"><span class="sd">    :param algorithm: Selection algorithm, as for ``provider.get_proxy()``</span>
+</span><span data-line="111"><span class="sd">    :param max_retries: How many more proxies to try after the first one fails</span>
+</span><span data-line="112"><span class="sd">    :param retry_statuses: Extra response status codes treated as a failed proxy, e.g.</span>
+</span><span data-line="113"><span class="sd">        ``{403, 429}``. 407 is always included.</span>
+</span><span data-line="114"><span class="sd">    :param transport_options: Passed to each underlying ``httpx.HTTPTransport``, e.g.</span>
+</span><span data-line="115"><span class="sd">        ``verify=`` or ``http2=True``</span>
+</span><span data-line="116">
+</span><span data-line="117"><span class="sd">    Example:</span>
+</span><span data-line="118">
+</span><span data-line="119"><span class="sd">    .. code-block:: python</span>
+</span><span data-line="120">
+</span><span data-line="121"><span class="sd">        import httpx</span>
+</span><span data-line="122"><span class="sd">        from proxyproviders import Webshare</span>
+</span><span data-line="123"><span class="sd">        from proxyproviders.httpx_transport import RotatingTransport</span>
+</span><span data-line="124">
+</span><span data-line="125"><span class="sd">        transport = RotatingTransport(Webshare(api_key="your-api-key"), max_retries=3)</span>
+</span><span data-line="126">
+</span><span data-line="127"><span class="sd">        with httpx.Client(transport=transport) as client:</span>
+</span><span data-line="128"><span class="sd">            response = client.get("https://httpbin.org/ip")</span>
+</span><span data-line="129"><span class="sd">    """</span>
+</span><span data-line="130">
+</span><span data-line="131">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">):</span>
+</span><span data-line="132">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="133">        <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPTransport</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="134">
+</span><span data-line="135">    <span class="k">def</span><span class="w"> </span><span class="nf">_transport_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">proxy</span><span class="p">:</span> <span class="n">Proxy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPTransport</span><span class="p">:</span>
+</span><span data-line="136">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+</span><span data-line="137">            <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="138">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span>
+</span><span data-line="139">                <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">HTTPTransport</span><span class="p">(</span>
+</span><span data-line="140">                    <span class="n">proxy</span><span class="o">=</span><span class="n">proxy</span><span class="o">.</span><span class="n">to_url</span><span class="p">(),</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_transport_options</span>
+</span><span data-line="141">                <span class="p">)</span>
+</span><span data-line="142">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+</span><span data-line="143">
 <div class="viewcode-block" id="RotatingTransport.handle_request">
 <a class="viewcode-back" href="../../session.html#proxyproviders.httpx_transport.RotatingTransport.handle_request">[docs]</a>
-</span><span data-line="143">    <span class="k">def</span><span class="w"> </span><span class="nf">handle_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
-</span><span data-line="144"><span class="w">        </span><span class="sd">"""Send the request through a proxy, moving to the next proxy if it fails."""</span>
-</span><span data-line="145">        <span class="n">attempts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_attempts</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
-</span><span data-line="146">        <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">attempts</span><span class="p">):</span>
-</span><span data-line="147">            <span class="n">is_last</span> <span class="o">=</span> <span class="n">attempt</span> <span class="o">==</span> <span class="n">attempts</span> <span class="o">-</span> <span class="mi">1</span>
-</span><span data-line="148">            <span class="n">proxy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">algorithm</span><span class="p">)</span>
-</span><span data-line="149">            <span class="bp">self</span><span class="o">.</span><span class="n">last_proxy</span> <span class="o">=</span> <span class="n">proxy</span>
-</span><span data-line="150">
-</span><span data-line="151">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="152">                <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transport_for</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span><span class="o">.</span><span class="n">handle_request</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
-</span><span data-line="153">            <span class="k">except</span> <span class="n">_PROXY_FAULTS</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span data-line="154">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="155">                <span class="k">if</span> <span class="n">is_last</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_may_resend</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
-</span><span data-line="156">                    <span class="k">raise</span>
-</span><span data-line="157">                <span class="k">continue</span>
-</span><span data-line="158">
-</span><span data-line="159">            <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">retry_statuses</span><span class="p">:</span>
-</span><span data-line="160">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="161">                <span class="k">if</span> <span class="n">is_last</span><span class="p">:</span>
-</span><span data-line="162">                    <span class="k">return</span> <span class="n">response</span>
-</span><span data-line="163">                <span class="n">response</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="164">                <span class="k">continue</span>
-</span><span data-line="165">
-</span><span data-line="166">            <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_success</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="167">            <span class="k">return</span> <span class="n">response</span>
-</span><span data-line="168">
-</span><span data-line="169">        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span>
-</span><span data-line="170">            <span class="s2">"unreachable: the loop returns or raises"</span>
-</span><span data-line="171">        <span class="p">)</span>  <span class="c1"># pragma: no cover</span></div>
+</span><span data-line="144">    <span class="k">def</span><span class="w"> </span><span class="nf">handle_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+</span><span data-line="145"><span class="w">        </span><span class="sd">"""Send the request through a proxy, moving to the next proxy if it fails."""</span>
+</span><span data-line="146">        <span class="n">attempts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_attempts</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</span><span data-line="147">        <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">attempts</span><span class="p">):</span>
+</span><span data-line="148">            <span class="n">is_last</span> <span class="o">=</span> <span class="n">attempt</span> <span class="o">==</span> <span class="n">attempts</span> <span class="o">-</span> <span class="mi">1</span>
+</span><span data-line="149">            <span class="n">proxy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">algorithm</span><span class="p">)</span>
+</span><span data-line="150">            <span class="bp">self</span><span class="o">.</span><span class="n">last_proxy</span> <span class="o">=</span> <span class="n">proxy</span>
+</span><span data-line="151">
+</span><span data-line="152">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="153">                <span class="n">response</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transport_for</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span><span class="o">.</span><span class="n">handle_request</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</span><span data-line="154">            <span class="k">except</span> <span class="n">_PROXY_FAULTS</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="155">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="156">                <span class="k">if</span> <span class="n">is_last</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_may_resend</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+</span><span data-line="157">                    <span class="k">raise</span>
+</span><span data-line="158">                <span class="k">continue</span>
+</span><span data-line="159">
+</span><span data-line="160">            <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">retry_statuses</span><span class="p">:</span>
+</span><span data-line="161">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="162">                <span class="k">if</span> <span class="n">is_last</span><span class="p">:</span>
+</span><span data-line="163">                    <span class="k">return</span> <span class="n">response</span>
+</span><span data-line="164">                <span class="n">response</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="165">                <span class="k">continue</span>
+</span><span data-line="166">
+</span><span data-line="167">            <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_success</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="168">            <span class="k">return</span> <span class="n">response</span>
+</span><span data-line="169">
+</span><span data-line="170">        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span>
+</span><span data-line="171">            <span class="s2">"unreachable: the loop returns or raises"</span>
+</span><span data-line="172">        <span class="p">)</span>  <span class="c1"># pragma: no cover</span></div>
 
-</span><span data-line="172">
-</span><span data-line="173">    <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="174">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-</span><span data-line="175">            <span class="n">transports</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-</span><span data-line="176">            <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-</span><span data-line="177">        <span class="k">for</span> <span class="n">transport</span> <span class="ow">in</span> <span class="n">transports</span><span class="p">:</span>
-</span><span data-line="178">            <span class="n">transport</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
+</span><span data-line="173">
+</span><span data-line="174">    <span class="k">def</span><span class="w"> </span><span class="nf">close</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="175">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+</span><span data-line="176">            <span class="n">transports</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span><span data-line="177">            <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+</span><span data-line="178">        <span class="k">for</span> <span class="n">transport</span> <span class="ow">in</span> <span class="n">transports</span><span class="p">:</span>
+</span><span data-line="179">            <span class="n">transport</span><span class="o">.</span><span class="n">close</span><span class="p">()</span></div>
 
-</span><span data-line="179">
 </span><span data-line="180">
+</span><span data-line="181">
 <div class="viewcode-block" id="AsyncRotatingTransport">
 <a class="viewcode-back" href="../../session.html#proxyproviders.httpx_transport.AsyncRotatingTransport">[docs]</a>
-</span><span data-line="181"><span class="k">class</span><span class="w"> </span><span class="nc">AsyncRotatingTransport</span><span class="p">(</span><span class="n">_Rotation</span><span class="p">,</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncBaseTransport</span><span class="p">):</span>
-</span><span data-line="182"><span class="w">    </span><span class="sd">"""The async version of :class:`RotatingTransport`, for ``httpx.AsyncClient``.</span>
-</span><span data-line="183">
-</span><span data-line="184"><span class="sd">    It behaves the same way and takes the same arguments. Asking the provider for a</span>
-</span><span data-line="185"><span class="sd">    proxy runs in a worker thread, so a provider refreshing its list from the vendor's</span>
-</span><span data-line="186"><span class="sd">    API does not block the event loop.</span>
-</span><span data-line="187">
-</span><span data-line="188"><span class="sd">    Example:</span>
-</span><span data-line="189">
-</span><span data-line="190"><span class="sd">    .. code-block:: python</span>
-</span><span data-line="191">
-</span><span data-line="192"><span class="sd">        import httpx</span>
-</span><span data-line="193"><span class="sd">        from proxyproviders import Webshare</span>
-</span><span data-line="194"><span class="sd">        from proxyproviders.httpx_transport import AsyncRotatingTransport</span>
-</span><span data-line="195">
-</span><span data-line="196"><span class="sd">        transport = AsyncRotatingTransport(Webshare(api_key="your-api-key"))</span>
-</span><span data-line="197">
-</span><span data-line="198"><span class="sd">        async with httpx.AsyncClient(transport=transport) as client:</span>
-</span><span data-line="199"><span class="sd">            response = await client.get("https://httpbin.org/ip")</span>
-</span><span data-line="200"><span class="sd">    """</span>
-</span><span data-line="201">
-</span><span data-line="202">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">):</span>
-</span><span data-line="203">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
-</span><span data-line="204">        <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span>
-</span><span data-line="205">            <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncHTTPTransport</span>
-</span><span data-line="206">        <span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="207">
-</span><span data-line="208">    <span class="k">def</span><span class="w"> </span><span class="nf">_transport_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">proxy</span><span class="p">:</span> <span class="n">Proxy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncHTTPTransport</span><span class="p">:</span>
-</span><span data-line="209">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-</span><span data-line="210">            <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="211">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span>
-</span><span data-line="212">                <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncHTTPTransport</span><span class="p">(</span>
-</span><span data-line="213">                    <span class="n">proxy</span><span class="o">=</span><span class="n">proxy</span><span class="o">.</span><span class="n">to_url</span><span class="p">(),</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_transport_options</span>
-</span><span data-line="214">                <span class="p">)</span>
-</span><span data-line="215">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
-</span><span data-line="216">
+</span><span data-line="182"><span class="k">class</span><span class="w"> </span><span class="nc">AsyncRotatingTransport</span><span class="p">(</span><span class="n">_Rotation</span><span class="p">,</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncBaseTransport</span><span class="p">):</span>
+</span><span data-line="183"><span class="w">    </span><span class="sd">"""The async version of :class:`RotatingTransport`, for ``httpx.AsyncClient``.</span>
+</span><span data-line="184">
+</span><span data-line="185"><span class="sd">    It behaves the same way and takes the same arguments. Asking the provider for a</span>
+</span><span data-line="186"><span class="sd">    proxy runs in a worker thread, so a provider refreshing its list from the vendor's</span>
+</span><span data-line="187"><span class="sd">    API does not block the event loop.</span>
+</span><span data-line="188">
+</span><span data-line="189"><span class="sd">    Example:</span>
+</span><span data-line="190">
+</span><span data-line="191"><span class="sd">    .. code-block:: python</span>
+</span><span data-line="192">
+</span><span data-line="193"><span class="sd">        import httpx</span>
+</span><span data-line="194"><span class="sd">        from proxyproviders import Webshare</span>
+</span><span data-line="195"><span class="sd">        from proxyproviders.httpx_transport import AsyncRotatingTransport</span>
+</span><span data-line="196">
+</span><span data-line="197"><span class="sd">        transport = AsyncRotatingTransport(Webshare(api_key="your-api-key"))</span>
+</span><span data-line="198">
+</span><span data-line="199"><span class="sd">        async with httpx.AsyncClient(transport=transport) as client:</span>
+</span><span data-line="200"><span class="sd">            response = await client.get("https://httpbin.org/ip")</span>
+</span><span data-line="201"><span class="sd">    """</span>
+</span><span data-line="202">
+</span><span data-line="203">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">):</span>
+</span><span data-line="204">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</span><span data-line="205">        <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span>
+</span><span data-line="206">            <span class="n">Tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncHTTPTransport</span>
+</span><span data-line="207">        <span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="208">
+</span><span data-line="209">    <span class="k">def</span><span class="w"> </span><span class="nf">_transport_for</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">proxy</span><span class="p">:</span> <span class="n">Proxy</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncHTTPTransport</span><span class="p">:</span>
+</span><span data-line="210">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+</span><span data-line="211">            <span class="n">key</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_key</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="212">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">:</span>
+</span><span data-line="213">                <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">AsyncHTTPTransport</span><span class="p">(</span>
+</span><span data-line="214">                    <span class="n">proxy</span><span class="o">=</span><span class="n">proxy</span><span class="o">.</span><span class="n">to_url</span><span class="p">(),</span> <span class="o">**</span><span class="bp">self</span><span class="o">.</span><span class="n">_transport_options</span>
+</span><span data-line="215">                <span class="p">)</span>
+</span><span data-line="216">            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+</span><span data-line="217">
 <div class="viewcode-block" id="AsyncRotatingTransport.handle_async_request">
 <a class="viewcode-back" href="../../session.html#proxyproviders.httpx_transport.AsyncRotatingTransport.handle_async_request">[docs]</a>
-</span><span data-line="217">    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle_async_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
-</span><span data-line="218"><span class="w">        </span><span class="sd">"""Send the request through a proxy, moving to the next proxy if it fails."""</span>
-</span><span data-line="219">        <span class="n">attempts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_attempts</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
-</span><span data-line="220">        <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">attempts</span><span class="p">):</span>
-</span><span data-line="221">            <span class="n">is_last</span> <span class="o">=</span> <span class="n">attempt</span> <span class="o">==</span> <span class="n">attempts</span> <span class="o">-</span> <span class="mi">1</span>
-</span><span data-line="222">            <span class="n">proxy</span> <span class="o">=</span> <span class="k">await</span> <span class="n">anyio</span><span class="o">.</span><span class="n">to_thread</span><span class="o">.</span><span class="n">run_sync</span><span class="p">(</span>
-</span><span data-line="223">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">algorithm</span>
-</span><span data-line="224">            <span class="p">)</span>
-</span><span data-line="225">            <span class="bp">self</span><span class="o">.</span><span class="n">last_proxy</span> <span class="o">=</span> <span class="n">proxy</span>
-</span><span data-line="226">
-</span><span data-line="227">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="228">                <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transport_for</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span><span class="o">.</span><span class="n">handle_async_request</span><span class="p">(</span>
-</span><span data-line="229">                    <span class="n">request</span>
-</span><span data-line="230">                <span class="p">)</span>
-</span><span data-line="231">            <span class="k">except</span> <span class="n">_PROXY_FAULTS</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-</span><span data-line="232">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="233">                <span class="k">if</span> <span class="n">is_last</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_may_resend</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
-</span><span data-line="234">                    <span class="k">raise</span>
-</span><span data-line="235">                <span class="k">continue</span>
-</span><span data-line="236">
-</span><span data-line="237">            <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">retry_statuses</span><span class="p">:</span>
-</span><span data-line="238">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="239">                <span class="k">if</span> <span class="n">is_last</span><span class="p">:</span>
-</span><span data-line="240">                    <span class="k">return</span> <span class="n">response</span>
-</span><span data-line="241">                <span class="k">await</span> <span class="n">response</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
-</span><span data-line="242">                <span class="k">continue</span>
-</span><span data-line="243">
-</span><span data-line="244">            <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_success</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
-</span><span data-line="245">            <span class="k">return</span> <span class="n">response</span>
-</span><span data-line="246">
-</span><span data-line="247">        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span>
-</span><span data-line="248">            <span class="s2">"unreachable: the loop returns or raises"</span>
-</span><span data-line="249">        <span class="p">)</span>  <span class="c1"># pragma: no cover</span></div>
+</span><span data-line="218">    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">handle_async_request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Request</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+</span><span data-line="219"><span class="w">        </span><span class="sd">"""Send the request through a proxy, moving to the next proxy if it fails."""</span>
+</span><span data-line="220">        <span class="n">attempts</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_attempts</span><span class="p">(</span><span class="n">request</span><span class="p">)</span>
+</span><span data-line="221">        <span class="k">for</span> <span class="n">attempt</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">attempts</span><span class="p">):</span>
+</span><span data-line="222">            <span class="n">is_last</span> <span class="o">=</span> <span class="n">attempt</span> <span class="o">==</span> <span class="n">attempts</span> <span class="o">-</span> <span class="mi">1</span>
+</span><span data-line="223">            <span class="n">proxy</span> <span class="o">=</span> <span class="k">await</span> <span class="n">anyio</span><span class="o">.</span><span class="n">to_thread</span><span class="o">.</span><span class="n">run_sync</span><span class="p">(</span>
+</span><span data-line="224">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">algorithm</span>
+</span><span data-line="225">            <span class="p">)</span>
+</span><span data-line="226">            <span class="bp">self</span><span class="o">.</span><span class="n">last_proxy</span> <span class="o">=</span> <span class="n">proxy</span>
+</span><span data-line="227">
+</span><span data-line="228">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="229">                <span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="bp">self</span><span class="o">.</span><span class="n">_transport_for</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span><span class="o">.</span><span class="n">handle_async_request</span><span class="p">(</span>
+</span><span data-line="230">                    <span class="n">request</span>
+</span><span data-line="231">                <span class="p">)</span>
+</span><span data-line="232">            <span class="k">except</span> <span class="n">_PROXY_FAULTS</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+</span><span data-line="233">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="234">                <span class="k">if</span> <span class="n">is_last</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_may_resend</span><span class="p">(</span><span class="n">error</span><span class="p">,</span> <span class="n">request</span><span class="p">):</span>
+</span><span data-line="235">                    <span class="k">raise</span>
+</span><span data-line="236">                <span class="k">continue</span>
+</span><span data-line="237">
+</span><span data-line="238">            <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">retry_statuses</span><span class="p">:</span>
+</span><span data-line="239">                <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="240">                <span class="k">if</span> <span class="n">is_last</span><span class="p">:</span>
+</span><span data-line="241">                    <span class="k">return</span> <span class="n">response</span>
+</span><span data-line="242">                <span class="k">await</span> <span class="n">response</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span>
+</span><span data-line="243">                <span class="k">continue</span>
+</span><span data-line="244">
+</span><span data-line="245">            <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_success</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="246">            <span class="k">return</span> <span class="n">response</span>
+</span><span data-line="247">
+</span><span data-line="248">        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span>
+</span><span data-line="249">            <span class="s2">"unreachable: the loop returns or raises"</span>
+</span><span data-line="250">        <span class="p">)</span>  <span class="c1"># pragma: no cover</span></div>
 
-</span><span data-line="250">
-</span><span data-line="251">    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">aclose</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="252">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
-</span><span data-line="253">            <span class="n">transports</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-</span><span data-line="254">            <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
-</span><span data-line="255">        <span class="k">for</span> <span class="n">transport</span> <span class="ow">in</span> <span class="n">transports</span><span class="p">:</span>
-</span><span data-line="256">            <span class="k">await</span> <span class="n">transport</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span></div>
+</span><span data-line="251">
+</span><span data-line="252">    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">aclose</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="253">        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">_lock</span><span class="p">:</span>
+</span><span data-line="254">            <span class="n">transports</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span><span data-line="255">            <span class="bp">self</span><span class="o">.</span><span class="n">_transports</span><span class="o">.</span><span class="n">clear</span><span class="p">()</span>
+</span><span data-line="256">        <span class="k">for</span> <span class="n">transport</span> <span class="ow">in</span> <span class="n">transports</span><span class="p">:</span>
+</span><span data-line="257">            <span class="k">await</span> <span class="n">transport</span><span class="o">.</span><span class="n">aclose</span><span class="p">()</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

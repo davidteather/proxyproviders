@@ -177,218 +177,219 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="10">    <span class="n">ProxyFormat</span><span class="p">,</span>
 </span><span data-line="11">    <span class="n">format_proxy</span><span class="p">,</span>
 </span><span data-line="12">    <span class="n">host_for_url</span><span class="p">,</span>
-</span><span data-line="13">    <span class="n">parse_proxy_string</span><span class="p">,</span>
-</span><span data-line="14"><span class="p">)</span>
-</span><span data-line="15">
-</span><span data-line="16"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"FormattedProxy"</span><span class="p">,</span> <span class="s2">"Proxy"</span><span class="p">,</span> <span class="s2">"ProxyFormat"</span><span class="p">]</span>
-</span><span data-line="17">
+</span><span data-line="13">    <span class="n">login_text</span><span class="p">,</span>
+</span><span data-line="14">    <span class="n">parse_proxy_string</span><span class="p">,</span>
+</span><span data-line="15"><span class="p">)</span>
+</span><span data-line="16">
+</span><span data-line="17"><span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"FormattedProxy"</span><span class="p">,</span> <span class="s2">"Proxy"</span><span class="p">,</span> <span class="s2">"ProxyFormat"</span><span class="p">]</span>
 </span><span data-line="18">
+</span><span data-line="19">
 <div class="viewcode-block" id="Proxy">
 <a class="viewcode-back" href="../../../models.html#proxyproviders.models.proxy.Proxy">[docs]</a>
-</span><span data-line="19"><span class="nd">@dataclass</span>
-</span><span data-line="20"><span class="k">class</span><span class="w"> </span><span class="nc">Proxy</span><span class="p">:</span>
-</span><span data-line="21"><span class="w">    </span><span class="sd">"""Our shared data model for a proxy object across all providers."""</span>
-</span><span data-line="22">
-</span><span data-line="23">    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="24"><span class="w">    </span><span class="sd">"""A unique identifier for the proxy"""</span>
-</span><span data-line="25">
-</span><span data-line="26">    <span class="n">username</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="27"><span class="w">    </span><span class="sd">"""The username required for authenticating with the proxy"""</span>
-</span><span data-line="28">
-</span><span data-line="29">    <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-</span><span data-line="30"><span class="w">    </span><span class="sd">"""The password required for authenticating with the proxy. Left out of ``repr()`` so</span>
-</span><span data-line="31"><span class="sd">    printing or logging a proxy does not expose it."""</span>
-</span><span data-line="32">
-</span><span data-line="33">    <span class="n">proxy_address</span><span class="p">:</span> <span class="nb">str</span>
-</span><span data-line="34"><span class="w">    </span><span class="sd">"""The IP address or domain name of the proxy"""</span>
-</span><span data-line="35">
-</span><span data-line="36">    <span class="n">port</span><span class="p">:</span> <span class="nb">int</span>
-</span><span data-line="37"><span class="w">    </span><span class="sd">"""The port number through which the proxy connection is established"""</span>
-</span><span data-line="38">
-</span><span data-line="39">    <span class="n">country_code</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="40"><span class="w">    </span><span class="sd">"""The country code where the proxy is located, e.g., 'US', 'FR'. Optional"""</span>
-</span><span data-line="41">
-</span><span data-line="42">    <span class="n">city_name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="43"><span class="w">    </span><span class="sd">"""The city name where the proxy is located, e.g., 'New York', 'Paris'. Optional"""</span>
-</span><span data-line="44">
-</span><span data-line="45">    <span class="n">created_at</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="46"><span class="w">    </span><span class="sd">"""The timestamp when the proxy was created. Optional"""</span>
-</span><span data-line="47">
-</span><span data-line="48">    <span class="n">protocols</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="49"><span class="w">    </span><span class="sd">"""A list of connection protocols supported by the proxy, e.g., ['http', 'https']"""</span>
-</span><span data-line="50">
+</span><span data-line="20"><span class="nd">@dataclass</span>
+</span><span data-line="21"><span class="k">class</span><span class="w"> </span><span class="nc">Proxy</span><span class="p">:</span>
+</span><span data-line="22"><span class="w">    </span><span class="sd">"""Our shared data model for a proxy object across all providers."""</span>
+</span><span data-line="23">
+</span><span data-line="24">    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="25"><span class="w">    </span><span class="sd">"""A unique identifier for the proxy"""</span>
+</span><span data-line="26">
+</span><span data-line="27">    <span class="n">username</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="28"><span class="w">    </span><span class="sd">"""The username required for authenticating with the proxy"""</span>
+</span><span data-line="29">
+</span><span data-line="30">    <span class="n">password</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="n">field</span><span class="p">(</span><span class="nb">repr</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span><span data-line="31"><span class="w">    </span><span class="sd">"""The password required for authenticating with the proxy. Left out of ``repr()`` so</span>
+</span><span data-line="32"><span class="sd">    printing or logging a proxy does not expose it."""</span>
+</span><span data-line="33">
+</span><span data-line="34">    <span class="n">proxy_address</span><span class="p">:</span> <span class="nb">str</span>
+</span><span data-line="35"><span class="w">    </span><span class="sd">"""The IP address or domain name of the proxy"""</span>
+</span><span data-line="36">
+</span><span data-line="37">    <span class="n">port</span><span class="p">:</span> <span class="nb">int</span>
+</span><span data-line="38"><span class="w">    </span><span class="sd">"""The port number through which the proxy connection is established"""</span>
+</span><span data-line="39">
+</span><span data-line="40">    <span class="n">country_code</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="41"><span class="w">    </span><span class="sd">"""The country code where the proxy is located, e.g., 'US', 'FR'. Optional"""</span>
+</span><span data-line="42">
+</span><span data-line="43">    <span class="n">city_name</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="44"><span class="w">    </span><span class="sd">"""The city name where the proxy is located, e.g., 'New York', 'Paris'. Optional"""</span>
+</span><span data-line="45">
+</span><span data-line="46">    <span class="n">created_at</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">datetime</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="47"><span class="w">    </span><span class="sd">"""The timestamp when the proxy was created. Optional"""</span>
+</span><span data-line="48">
+</span><span data-line="49">    <span class="n">protocols</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="50"><span class="w">    </span><span class="sd">"""A list of connection protocols supported by the proxy, e.g., ['http', 'https']"""</span>
+</span><span data-line="51">
 <div class="viewcode-block" id="Proxy.from_string">
 <a class="viewcode-back" href="../../../models.html#proxyproviders.models.proxy.Proxy.from_string">[docs]</a>
-</span><span data-line="51">    <span class="nd">@classmethod</span>
-</span><span data-line="52">    <span class="k">def</span><span class="w"> </span><span class="nf">from_string</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Proxy"</span><span class="p">:</span>
-</span><span data-line="53"><span class="w">        </span><span class="sd">"""Build a proxy from text, for proxies you already have as a list or a file.</span>
-</span><span data-line="54">
-</span><span data-line="55"><span class="sd">        Accepted forms:</span>
-</span><span data-line="56">
-</span><span data-line="57"><span class="sd">        * a URL: ``http://user:pass@host:port``, ``socks5://host:port``</span>
-</span><span data-line="58"><span class="sd">        * ``user:pass@host:port`` and ``host:port`` (treated as http)</span>
-</span><span data-line="59"><span class="sd">        * ``host:port:user:pass``, the line format many providers export</span>
-</span><span data-line="60">
-</span><span data-line="61"><span class="sd">        An IPv6 host needs square brackets, e.g. ``[2001:db8::1]:8080``. A line that fits</span>
-</span><span data-line="62"><span class="sd">        both forms with a login is read as ``host:port:user:pass``, unless an IP address</span>
-</span><span data-line="63"><span class="sd">        follows the ``@``.</span>
-</span><span data-line="64">
-</span><span data-line="65"><span class="sd">        :param text: The proxy to parse</span>
-</span><span data-line="66"><span class="sd">        :param id: Identifier for the proxy. Defaults to ``host:port``.</span>
-</span><span data-line="67"><span class="sd">        :param fields: Any other :class:`Proxy` fields to set, e.g. ``country_code="US"``</span>
-</span><span data-line="68"><span class="sd">        :raises ValueError: If the text is not one of the accepted forms</span>
-</span><span data-line="69">
-</span><span data-line="70"><span class="sd">        Example:</span>
-</span><span data-line="71"><span class="sd">            &gt;&gt;&gt; Proxy.from_string("203.0.113.7:8080:user:pass").to_url()</span>
-</span><span data-line="72"><span class="sd">            'http://user:pass@203.0.113.7:8080'</span>
-</span><span data-line="73"><span class="sd">        """</span>
-</span><span data-line="74">        <span class="n">parsed</span> <span class="o">=</span> <span class="n">parse_proxy_string</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
-</span><span data-line="75">        <span class="k">if</span> <span class="nb">id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="76">            <span class="nb">id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parsed</span><span class="p">[</span><span class="s1">'proxy_address'</span><span class="p">]</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">parsed</span><span class="p">[</span><span class="s1">'port'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="77">        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="nb">id</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">parsed</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">})</span></div>
+</span><span data-line="52">    <span class="nd">@classmethod</span>
+</span><span data-line="53">    <span class="k">def</span><span class="w"> </span><span class="nf">from_string</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">text</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Proxy"</span><span class="p">:</span>
+</span><span data-line="54"><span class="w">        </span><span class="sd">"""Build a proxy from text, for proxies you already have as a list or a file.</span>
+</span><span data-line="55">
+</span><span data-line="56"><span class="sd">        Accepted forms:</span>
+</span><span data-line="57">
+</span><span data-line="58"><span class="sd">        * a URL: ``http://user:pass@host:port``, ``socks5://host:port``</span>
+</span><span data-line="59"><span class="sd">        * ``user:pass@host:port`` and ``host:port`` (treated as http)</span>
+</span><span data-line="60"><span class="sd">        * ``host:port:user:pass``, the line format many providers export</span>
+</span><span data-line="61">
+</span><span data-line="62"><span class="sd">        An IPv6 host needs square brackets, e.g. ``[2001:db8::1]:8080``. A line that fits</span>
+</span><span data-line="63"><span class="sd">        both forms with a login is read as ``host:port:user:pass``, unless an IP address</span>
+</span><span data-line="64"><span class="sd">        follows the ``@``.</span>
+</span><span data-line="65">
+</span><span data-line="66"><span class="sd">        :param text: The proxy to parse</span>
+</span><span data-line="67"><span class="sd">        :param id: Identifier for the proxy. Defaults to ``host:port``.</span>
+</span><span data-line="68"><span class="sd">        :param fields: Any other :class:`Proxy` fields to set, e.g. ``country_code="US"``</span>
+</span><span data-line="69"><span class="sd">        :raises ValueError: If the text is not one of the accepted forms</span>
+</span><span data-line="70">
+</span><span data-line="71"><span class="sd">        Example:</span>
+</span><span data-line="72"><span class="sd">            &gt;&gt;&gt; Proxy.from_string("203.0.113.7:8080:user:pass").to_url()</span>
+</span><span data-line="73"><span class="sd">            'http://user:pass@203.0.113.7:8080'</span>
+</span><span data-line="74"><span class="sd">        """</span>
+</span><span data-line="75">        <span class="n">parsed</span> <span class="o">=</span> <span class="n">parse_proxy_string</span><span class="p">(</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="76">        <span class="k">if</span> <span class="nb">id</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="77">            <span class="nb">id</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">parsed</span><span class="p">[</span><span class="s1">'proxy_address'</span><span class="p">]</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">parsed</span><span class="p">[</span><span class="s1">'port'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="78">        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span><span class="nb">id</span><span class="o">=</span><span class="nb">id</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">parsed</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">})</span></div>
 
-</span><span data-line="78">
+</span><span data-line="79">
 <div class="viewcode-block" id="Proxy.from_url">
 <a class="viewcode-back" href="../../../models.html#proxyproviders.models.proxy.Proxy.from_url">[docs]</a>
-</span><span data-line="79">    <span class="nd">@classmethod</span>
-</span><span data-line="80">    <span class="k">def</span><span class="w"> </span><span class="nf">from_url</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Proxy"</span><span class="p">:</span>
-</span><span data-line="81"><span class="w">        </span><span class="sd">"""Build a proxy from a URL such as ``http://user:pass@host:port``.</span>
-</span><span data-line="82">
-</span><span data-line="83"><span class="sd">        The reverse of :meth:`to_url`: percent-encoded credentials are decoded. See</span>
-</span><span data-line="84"><span class="sd">        :meth:`from_string`, which this is an alias of, for every accepted form.</span>
-</span><span data-line="85"><span class="sd">        """</span>
-</span><span data-line="86">        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="nb">id</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></div>
+</span><span data-line="80">    <span class="nd">@classmethod</span>
+</span><span data-line="81">    <span class="k">def</span><span class="w"> </span><span class="nf">from_url</span><span class="p">(</span><span class="bp">cls</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="nb">id</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"Proxy"</span><span class="p">:</span>
+</span><span data-line="82"><span class="w">        </span><span class="sd">"""Build a proxy from a URL such as ``http://user:pass@host:port``.</span>
+</span><span data-line="83">
+</span><span data-line="84"><span class="sd">        The reverse of :meth:`to_url`: percent-encoded credentials are decoded. See</span>
+</span><span data-line="85"><span class="sd">        :meth:`from_string`, which this is an alias of, for every accepted form.</span>
+</span><span data-line="86"><span class="sd">        """</span>
+</span><span data-line="87">        <span class="k">return</span> <span class="bp">cls</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="nb">id</span><span class="o">=</span><span class="nb">id</span><span class="p">,</span> <span class="o">**</span><span class="n">fields</span><span class="p">)</span></div>
 
-</span><span data-line="87">
-</span><span data-line="88">    <span class="nd">@property</span>
-</span><span data-line="89">    <span class="k">def</span><span class="w"> </span><span class="nf">scheme</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="90"><span class="w">        </span><span class="sd">"""The URL scheme used to connect to this proxy.</span>
-</span><span data-line="91">
-</span><span data-line="92"><span class="sd">        ``protocols`` lists what the proxy supports. A proxy that supports ``http`` or</span>
-</span><span data-line="93"><span class="sd">        ``https`` (or does not say) is reached over ``http``. A SOCKS-only proxy, e.g.</span>
-</span><span data-line="94"><span class="sd">        ``protocols=["socks5"]``, is reached over that SOCKS scheme.</span>
-</span><span data-line="95"><span class="sd">        """</span>
-</span><span data-line="96">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocols</span><span class="p">:</span>
-</span><span data-line="97">            <span class="k">return</span> <span class="s2">"http"</span>
-</span><span data-line="98">        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">protocol</span> <span class="ow">in</span> <span class="n">TARGET_SCHEMES</span> <span class="k">for</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocols</span><span class="p">):</span>
-</span><span data-line="99">            <span class="k">return</span> <span class="s2">"http"</span>
-</span><span data-line="100">        <span class="k">for</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocols</span><span class="p">:</span>
-</span><span data-line="101">            <span class="k">if</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="n">SOCKS_SCHEMES</span><span class="p">:</span>
-</span><span data-line="102">                <span class="k">return</span> <span class="n">protocol</span>
-</span><span data-line="103">        <span class="k">return</span> <span class="s2">"http"</span>
-</span><span data-line="104">
+</span><span data-line="88">
+</span><span data-line="89">    <span class="nd">@property</span>
+</span><span data-line="90">    <span class="k">def</span><span class="w"> </span><span class="nf">scheme</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="91"><span class="w">        </span><span class="sd">"""The URL scheme used to connect to this proxy.</span>
+</span><span data-line="92">
+</span><span data-line="93"><span class="sd">        ``protocols`` lists what the proxy supports. A proxy that supports ``http`` or</span>
+</span><span data-line="94"><span class="sd">        ``https`` (or does not say) is reached over ``http``. A SOCKS-only proxy, e.g.</span>
+</span><span data-line="95"><span class="sd">        ``protocols=["socks5"]``, is reached over that SOCKS scheme.</span>
+</span><span data-line="96"><span class="sd">        """</span>
+</span><span data-line="97">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocols</span><span class="p">:</span>
+</span><span data-line="98">            <span class="k">return</span> <span class="s2">"http"</span>
+</span><span data-line="99">        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="n">protocol</span> <span class="ow">in</span> <span class="n">TARGET_SCHEMES</span> <span class="k">for</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocols</span><span class="p">):</span>
+</span><span data-line="100">            <span class="k">return</span> <span class="s2">"http"</span>
+</span><span data-line="101">        <span class="k">for</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">protocols</span><span class="p">:</span>
+</span><span data-line="102">            <span class="k">if</span> <span class="n">protocol</span> <span class="ow">in</span> <span class="n">SOCKS_SCHEMES</span><span class="p">:</span>
+</span><span data-line="103">                <span class="k">return</span> <span class="n">protocol</span>
+</span><span data-line="104">        <span class="k">return</span> <span class="s2">"http"</span>
+</span><span data-line="105">
 <div class="viewcode-block" id="Proxy.to_url">
 <a class="viewcode-back" href="../../../models.html#proxyproviders.models.proxy.Proxy.to_url">[docs]</a>
-</span><span data-line="105">    <span class="k">def</span><span class="w"> </span><span class="nf">to_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="106"><span class="w">        </span><span class="sd">"""Convert proxy to URL format for use with HTTP clients.</span>
-</span><span data-line="107">
-</span><span data-line="108"><span class="sd">        :param protocol: The protocol to use in the URL. Defaults to :attr:`scheme`, which is</span>
-</span><span data-line="109"><span class="sd">            ``http`` unless the proxy only supports SOCKS.</span>
-</span><span data-line="110"><span class="sd">        :return: Proxy URL in format 'protocol://username:password@host:port'.</span>
-</span><span data-line="111"><span class="sd">            The username and password are percent-encoded, so characters such</span>
-</span><span data-line="112"><span class="sd">            as ``@``, ``:``, ``#`` or ``/`` in them do not change where the URL</span>
-</span><span data-line="113"><span class="sd">            points. A proxy with no username and no password gives</span>
-</span><span data-line="114"><span class="sd">            'protocol://host:port'.</span>
-</span><span data-line="115">
-</span><span data-line="116"><span class="sd">        Example:</span>
-</span><span data-line="117"><span class="sd">            &gt;&gt;&gt; proxy.to_url()</span>
-</span><span data-line="118"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
-</span><span data-line="119"><span class="sd">            &gt;&gt;&gt; proxy.to_url('https')</span>
-</span><span data-line="120"><span class="sd">            'https://user:pass@192.168.1.1:8080'</span>
-</span><span data-line="121"><span class="sd">        """</span>
-</span><span data-line="122">        <span class="k">if</span> <span class="n">protocol</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="123">            <span class="n">protocol</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scheme</span>
-</span><span data-line="124">        <span class="n">host</span> <span class="o">=</span> <span class="n">host_for_url</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">proxy_address</span><span class="p">)</span>
-</span><span data-line="125">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">username</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span><span class="p">:</span>
-</span><span data-line="126">            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">protocol</span><span class="si">}</span><span class="s2">://</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span>
-</span><span data-line="127">        <span class="n">username</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">username</span><span class="p">,</span> <span class="n">safe</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
-</span><span data-line="128">        <span class="n">password</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">password</span><span class="p">,</span> <span class="n">safe</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
-</span><span data-line="129">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">protocol</span><span class="si">}</span><span class="s2">://</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">password</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span></div>
+</span><span data-line="106">    <span class="k">def</span><span class="w"> </span><span class="nf">to_url</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">protocol</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="107"><span class="w">        </span><span class="sd">"""Convert proxy to URL format for use with HTTP clients.</span>
+</span><span data-line="108">
+</span><span data-line="109"><span class="sd">        :param protocol: The protocol to use in the URL. Defaults to :attr:`scheme`, which is</span>
+</span><span data-line="110"><span class="sd">            ``http`` unless the proxy only supports SOCKS.</span>
+</span><span data-line="111"><span class="sd">        :return: Proxy URL in format 'protocol://username:password@host:port'.</span>
+</span><span data-line="112"><span class="sd">            The username and password are percent-encoded, so characters such</span>
+</span><span data-line="113"><span class="sd">            as ``@``, ``:``, ``#`` or ``/`` in them do not change where the URL</span>
+</span><span data-line="114"><span class="sd">            points. A proxy with no username and no password gives</span>
+</span><span data-line="115"><span class="sd">            'protocol://host:port'.</span>
+</span><span data-line="116">
+</span><span data-line="117"><span class="sd">        Example:</span>
+</span><span data-line="118"><span class="sd">            &gt;&gt;&gt; proxy.to_url()</span>
+</span><span data-line="119"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
+</span><span data-line="120"><span class="sd">            &gt;&gt;&gt; proxy.to_url('https')</span>
+</span><span data-line="121"><span class="sd">            'https://user:pass@192.168.1.1:8080'</span>
+</span><span data-line="122"><span class="sd">        """</span>
+</span><span data-line="123">        <span class="k">if</span> <span class="n">protocol</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="124">            <span class="n">protocol</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">scheme</span>
+</span><span data-line="125">        <span class="n">host</span> <span class="o">=</span> <span class="n">host_for_url</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">proxy_address</span><span class="p">)</span>
+</span><span data-line="126">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">username</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">password</span><span class="p">:</span>
+</span><span data-line="127">            <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">protocol</span><span class="si">}</span><span class="s2">://</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span>
+</span><span data-line="128">        <span class="n">username</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="n">login_text</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">username</span><span class="p">),</span> <span class="n">safe</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+</span><span data-line="129">        <span class="n">password</span> <span class="o">=</span> <span class="n">quote</span><span class="p">(</span><span class="n">login_text</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">password</span><span class="p">),</span> <span class="n">safe</span><span class="o">=</span><span class="s2">""</span><span class="p">)</span>
+</span><span data-line="130">        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">protocol</span><span class="si">}</span><span class="s2">://</span><span class="si">{</span><span class="n">username</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="n">password</span><span class="si">}</span><span class="s2">@</span><span class="si">{</span><span class="n">host</span><span class="si">}</span><span class="s2">:</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">port</span><span class="si">}</span><span class="s2">"</span></div>
 
-</span><span data-line="130">
-</span><span data-line="131">    <span class="nd">@overload</span>
-</span><span data-line="132">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
-</span><span data-line="133">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="134">        <span class="n">format_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span>
-</span><span data-line="135">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">URL</span><span class="p">,</span>
-</span><span data-line="136">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">HTTPX</span><span class="p">,</span>
-</span><span data-line="137">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">AIOHTTP</span><span class="p">,</span>
-</span><span data-line="138">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">SCRAPY</span><span class="p">,</span>
-</span><span data-line="139">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">HOST_PORT_USER_PASS</span><span class="p">,</span>
-</span><span data-line="140">            <span class="s2">"url"</span><span class="p">,</span>
-</span><span data-line="141">            <span class="s2">"httpx"</span><span class="p">,</span>
-</span><span data-line="142">            <span class="s2">"aiohttp"</span><span class="p">,</span>
-</span><span data-line="143">            <span class="s2">"scrapy"</span><span class="p">,</span>
-</span><span data-line="144">            <span class="s2">"host_port_user_pass"</span><span class="p">,</span>
-</span><span data-line="145">        <span class="p">]</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
-</span><span data-line="146">        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-</span><span data-line="147">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
-</span><span data-line="148">
-</span><span data-line="149">    <span class="nd">@overload</span>
-</span><span data-line="150">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
-</span><span data-line="151">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="152">        <span class="n">format_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span>
-</span><span data-line="153">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">REQUESTS</span><span class="p">,</span>
-</span><span data-line="154">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">URLLIB</span><span class="p">,</span>
-</span><span data-line="155">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">PLAYWRIGHT</span><span class="p">,</span>
-</span><span data-line="156">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">ENV</span><span class="p">,</span>
-</span><span data-line="157">            <span class="s2">"requests"</span><span class="p">,</span>
-</span><span data-line="158">            <span class="s2">"urllib"</span><span class="p">,</span>
-</span><span data-line="159">            <span class="s2">"playwright"</span><span class="p">,</span>
-</span><span data-line="160">            <span class="s2">"env"</span><span class="p">,</span>
-</span><span data-line="161">        <span class="p">],</span>
-</span><span data-line="162">        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
-</span><span data-line="163">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span> <span class="o">...</span>
-</span><span data-line="164">
-</span><span data-line="165">    <span class="nd">@overload</span>
-</span><span data-line="166">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
-</span><span data-line="167">        <span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="n">ProxyFormat</span><span class="o">.</span><span class="n">CURL</span><span class="p">,</span> <span class="s2">"curl"</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
-</span><span data-line="168">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span> <span class="o">...</span>
-</span><span data-line="169">
-</span><span data-line="170">    <span class="nd">@overload</span>
-</span><span data-line="171">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
-</span><span data-line="172">        <span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ProxyFormat</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
-</span><span data-line="173">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FormattedProxy</span><span class="p">:</span> <span class="o">...</span>
-</span><span data-line="174">
+</span><span data-line="131">
+</span><span data-line="132">    <span class="nd">@overload</span>
+</span><span data-line="133">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
+</span><span data-line="134">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="135">        <span class="n">format_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span>
+</span><span data-line="136">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">URL</span><span class="p">,</span>
+</span><span data-line="137">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">HTTPX</span><span class="p">,</span>
+</span><span data-line="138">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">AIOHTTP</span><span class="p">,</span>
+</span><span data-line="139">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">SCRAPY</span><span class="p">,</span>
+</span><span data-line="140">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">HOST_PORT_USER_PASS</span><span class="p">,</span>
+</span><span data-line="141">            <span class="s2">"url"</span><span class="p">,</span>
+</span><span data-line="142">            <span class="s2">"httpx"</span><span class="p">,</span>
+</span><span data-line="143">            <span class="s2">"aiohttp"</span><span class="p">,</span>
+</span><span data-line="144">            <span class="s2">"scrapy"</span><span class="p">,</span>
+</span><span data-line="145">            <span class="s2">"host_port_user_pass"</span><span class="p">,</span>
+</span><span data-line="146">        <span class="p">]</span> <span class="o">=</span> <span class="o">...</span><span class="p">,</span>
+</span><span data-line="147">        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span data-line="148">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>
+</span><span data-line="149">
+</span><span data-line="150">    <span class="nd">@overload</span>
+</span><span data-line="151">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
+</span><span data-line="152">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="153">        <span class="n">format_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span>
+</span><span data-line="154">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">REQUESTS</span><span class="p">,</span>
+</span><span data-line="155">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">URLLIB</span><span class="p">,</span>
+</span><span data-line="156">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">PLAYWRIGHT</span><span class="p">,</span>
+</span><span data-line="157">            <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">ENV</span><span class="p">,</span>
+</span><span data-line="158">            <span class="s2">"requests"</span><span class="p">,</span>
+</span><span data-line="159">            <span class="s2">"urllib"</span><span class="p">,</span>
+</span><span data-line="160">            <span class="s2">"playwright"</span><span class="p">,</span>
+</span><span data-line="161">            <span class="s2">"env"</span><span class="p">,</span>
+</span><span data-line="162">        <span class="p">],</span>
+</span><span data-line="163">        <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span data-line="164">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span> <span class="o">...</span>
+</span><span data-line="165">
+</span><span data-line="166">    <span class="nd">@overload</span>
+</span><span data-line="167">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
+</span><span data-line="168">        <span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="n">ProxyFormat</span><span class="o">.</span><span class="n">CURL</span><span class="p">,</span> <span class="s2">"curl"</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
+</span><span data-line="169">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span> <span class="o">...</span>
+</span><span data-line="170">
+</span><span data-line="171">    <span class="nd">@overload</span>
+</span><span data-line="172">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
+</span><span data-line="173">        <span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ProxyFormat</span><span class="p">,</span> <span class="nb">str</span><span class="p">],</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
+</span><span data-line="174">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FormattedProxy</span><span class="p">:</span> <span class="o">...</span>
+</span><span data-line="175">
 <div class="viewcode-block" id="Proxy.format">
 <a class="viewcode-back" href="../../../models.html#proxyproviders.models.proxy.Proxy.format">[docs]</a>
-</span><span data-line="175">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
-</span><span data-line="176">        <span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ProxyFormat</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">URL</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
-</span><span data-line="177">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FormattedProxy</span><span class="p">:</span>
-</span><span data-line="178"><span class="w">        </span><span class="sd">"""Format proxy for different HTTP clients and tools.</span>
-</span><span data-line="179">
-</span><span data-line="180"><span class="sd">        A SOCKS-only proxy (``protocols=["socks5"]``) is formatted with its SOCKS scheme.</span>
-</span><span data-line="181"><span class="sd">        Your HTTP client needs SOCKS support for that: ``requests[socks]`` or</span>
-</span><span data-line="182"><span class="sd">        ``httpx[socks]``. httpx takes SOCKS5 only, and ``socks5h`` needs httpx 0.28.</span>
-</span><span data-line="183"><span class="sd">        Playwright takes a SOCKS proxy only if it has no login. aiohttp, Crawlee, urllib</span>
-</span><span data-line="184"><span class="sd">        and Scrapy's default downloader have no built-in SOCKS support.</span>
-</span><span data-line="185">
-</span><span data-line="186"><span class="sd">        :param format_type: Output format (default: URL string). See :class:`ProxyFormat`</span>
-</span><span data-line="187"><span class="sd">            for every format and what it is passed to.</span>
-</span><span data-line="188"><span class="sd">        :param kwargs: Format-specific options: ``protocol`` for ``URL`` and</span>
-</span><span data-line="189"><span class="sd">            ``PLAYWRIGHT``, ``protocols`` for ``REQUESTS`` and ``URLLIB``</span>
-</span><span data-line="190"><span class="sd">        :return: Formatted proxy data</span>
-</span><span data-line="191">
-</span><span data-line="192"><span class="sd">        Examples:</span>
-</span><span data-line="193"><span class="sd">            &gt;&gt;&gt; proxy.format()  # Default URL string</span>
-</span><span data-line="194"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
-</span><span data-line="195">
-</span><span data-line="196"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.REQUESTS)  # requests.get(url, proxies=...)</span>
-</span><span data-line="197"><span class="sd">            {'http': 'http://user:pass@192.168.1.1:8080', 'https': 'http://user:pass@192.168.1.1:8080'}</span>
-</span><span data-line="198">
-</span><span data-line="199"><span class="sd">            &gt;&gt;&gt; proxy.format('curl')  # String also works</span>
-</span><span data-line="200"><span class="sd">            ['-x', 'http://user:pass@192.168.1.1:8080']</span>
-</span><span data-line="201">
-</span><span data-line="202"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HTTPX)  # httpx.Client(proxy=...)</span>
-</span><span data-line="203"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
-</span><span data-line="204">
-</span><span data-line="205"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.PLAYWRIGHT)  # browser.new_context(proxy=...)</span>
-</span><span data-line="206"><span class="sd">            {'server': 'http://192.168.1.1:8080', 'username': 'user', 'password': 'pass'}</span>
-</span><span data-line="207">
-</span><span data-line="208"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HOST_PORT_USER_PASS)</span>
-</span><span data-line="209"><span class="sd">            '192.168.1.1:8080:user:pass'</span>
-</span><span data-line="210"><span class="sd">        """</span>
-</span><span data-line="211">        <span class="k">return</span> <span class="n">format_proxy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+</span><span data-line="176">    <span class="k">def</span><span class="w"> </span><span class="nf">format</span><span class="p">(</span>
+</span><span data-line="177">        <span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="n">ProxyFormat</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="n">ProxyFormat</span><span class="o">.</span><span class="n">URL</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
+</span><span data-line="178">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">FormattedProxy</span><span class="p">:</span>
+</span><span data-line="179"><span class="w">        </span><span class="sd">"""Format proxy for different HTTP clients and tools.</span>
+</span><span data-line="180">
+</span><span data-line="181"><span class="sd">        A SOCKS-only proxy (``protocols=["socks5"]``) is formatted with its SOCKS scheme.</span>
+</span><span data-line="182"><span class="sd">        Your HTTP client needs SOCKS support for that: ``requests[socks]`` or</span>
+</span><span data-line="183"><span class="sd">        ``httpx[socks]``. httpx takes SOCKS5 only, and ``socks5h`` needs httpx 0.28.</span>
+</span><span data-line="184"><span class="sd">        Playwright takes a SOCKS proxy only if it has no login. aiohttp, Crawlee, urllib</span>
+</span><span data-line="185"><span class="sd">        and Scrapy's default downloader have no built-in SOCKS support.</span>
+</span><span data-line="186">
+</span><span data-line="187"><span class="sd">        :param format_type: Output format (default: URL string). See :class:`ProxyFormat`</span>
+</span><span data-line="188"><span class="sd">            for every format and what it is passed to.</span>
+</span><span data-line="189"><span class="sd">        :param kwargs: Format-specific options: ``protocol`` for ``URL`` and</span>
+</span><span data-line="190"><span class="sd">            ``PLAYWRIGHT``, ``protocols`` for ``REQUESTS`` and ``URLLIB``</span>
+</span><span data-line="191"><span class="sd">        :return: Formatted proxy data</span>
+</span><span data-line="192">
+</span><span data-line="193"><span class="sd">        Examples:</span>
+</span><span data-line="194"><span class="sd">            &gt;&gt;&gt; proxy.format()  # Default URL string</span>
+</span><span data-line="195"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
+</span><span data-line="196">
+</span><span data-line="197"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.REQUESTS)  # requests.get(url, proxies=...)</span>
+</span><span data-line="198"><span class="sd">            {'http': 'http://user:pass@192.168.1.1:8080', 'https': 'http://user:pass@192.168.1.1:8080'}</span>
+</span><span data-line="199">
+</span><span data-line="200"><span class="sd">            &gt;&gt;&gt; proxy.format('curl')  # String also works</span>
+</span><span data-line="201"><span class="sd">            ['-x', 'http://user:pass@192.168.1.1:8080']</span>
+</span><span data-line="202">
+</span><span data-line="203"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HTTPX)  # httpx.Client(proxy=...)</span>
+</span><span data-line="204"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
+</span><span data-line="205">
+</span><span data-line="206"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.PLAYWRIGHT)  # browser.new_context(proxy=...)</span>
+</span><span data-line="207"><span class="sd">            {'server': 'http://192.168.1.1:8080', 'username': 'user', 'password': 'pass'}</span>
+</span><span data-line="208">
+</span><span data-line="209"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HOST_PORT_USER_PASS)</span>
+</span><span data-line="210"><span class="sd">            '192.168.1.1:8080:user:pass'</span>
+</span><span data-line="211"><span class="sd">        """</span>
+</span><span data-line="212">        <span class="k">return</span> <span class="n">format_proxy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 </div>
 
 </span></pre></div>

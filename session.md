@@ -25,13 +25,17 @@ proxy, the proxy is reported with
 is tried again on the next one, up to `max_retries` more times. It works with any
 provider, including [`ProxyList`](https://davidteather.github.io/proxyproviders/providers/proxy_list.md#proxyproviders.providers.proxy_list.ProxyList).
 
+Connections are reused, so a gateway that changes the address itself keeps the same
+one for `https`. See [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.md#rotating-gateway).
+
 What counts as a failed proxy, and when the request is sent again:
 
-* Failing to connect to the proxy, or to open a tunnel through it: retried for any
-  HTTP method, because the request never reached the target.
+* Failing to connect to the proxy, or a proxy that refuses to open a tunnel: retried
+  for any HTTP method, because the request never reached the target.
 * Any other connection error or timeout, such as a proxy that drops the connection
-  or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. Other
-  methods may already have been acted on, so the error is raised instead.
+  or stops responding, also while it opens a tunnel: retried for `GET`, `HEAD`
+  and `OPTIONS` only. Other methods may already have been acted on, so the error
+  is raised instead.
 * A `407 Proxy Authentication Required` response, or any status you list in
   `retry_statuses`: retried for any method.
 
@@ -160,7 +164,8 @@ What counts as a failed proxy:
 Anything else is returned or raised exactly as httpx would. httpx reports a failed
 TLS handshake with the target as a connect error, so that also counts against the
 proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are
-reused when a proxy comes round again.
+reused when a proxy comes round again. A gateway that changes the address itself
+then keeps the same one for `https`, see [A new address from a rotating gateway](https://davidteather.github.io/proxyproviders/rotation.md#rotating-gateway).
 
 * **Parameters:**
   * **provider** -- Where proxies come from

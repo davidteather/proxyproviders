@@ -275,10 +275,11 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="set-it-aside-for-longer">
 <h2>Set it aside for longer<a class="headerlink" href="#set-it-aside-for-longer" title="Link to this heading">#</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">cooldown</span></code> is in seconds and replaces <code class="docutils literal notranslate"><span class="pre">failure_cooldown</span></code> for this one report. <code class="docutils literal notranslate"><span class="pre">float(&quot;inf&quot;)</span></code> lasts until you call <code class="docutils literal notranslate"><span class="pre">report_success</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">cooldown</span></code> is in seconds and replaces <code class="docutils literal notranslate"><span class="pre">failure_cooldown</span></code> for this one report. <code class="docutils literal notranslate"><span class="pre">float(&quot;inf&quot;)</span></code> lasts until <code class="docutils literal notranslate"><span class="pre">report_success</span></code> is called.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">,</span> <span class="n">cooldown</span><span class="o">=</span><span class="mi">600</span><span class="p">)</span>
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> and the httpx transports call <code class="docutils literal notranslate"><span class="pre">report_success</span></code> after every request that works. A request that was already running through the proxy can therefore bring it back, so report it again when it is blocked again.</p>
 </section>
 <section id="good-to-know">
 <h2>Good to know<a class="headerlink" href="#good-to-know" title="Link to this heading">#</a></h2>

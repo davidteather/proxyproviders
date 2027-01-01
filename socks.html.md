@@ -28,3 +28,5 @@ python -m pip install "proxyproviders[socks]"
 | aiohttp, Crawlee, urllib, Scrapy's default downloader | None built in                                                                                                        |
 
 If your client has none, use an HTTP proxy. It carries `https://` requests too.
+
+httpx ignores its `timeout` while a SOCKS proxy logs it in and connects to the website, so a proxy that stops answering there can block the request. The httpx transports have the same problem. In async code, put `asyncio.wait_for(client.get(url), 10)` around the request. The proxy is not reported then, and the request keeps its place in httpx's pool, so create a new client after repeated timeouts.

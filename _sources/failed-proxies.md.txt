@@ -67,11 +67,13 @@ A browser context keeps the proxy it was created with. When `page.goto` fails be
 
 ## Set it aside for longer
 
-`cooldown` is in seconds and replaces `failure_cooldown` for this one report. `float("inf")` lasts until you call `report_success`.
+`cooldown` is in seconds and replaces `failure_cooldown` for this one report. `float("inf")` lasts until `report_success` is called.
 
 ```python
 provider.report_failure(proxy, cooldown=600)
 ```
+
+`RotatingSession` and the httpx transports call `report_success` after every request that works. A request that was already running through the proxy can therefore bring it back, so report it again when it is blocked again.
 
 ## Good to know
 

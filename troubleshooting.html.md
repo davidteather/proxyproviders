@@ -11,7 +11,7 @@ Find your error below. To see whether a request uses the proxy at all, open `htt
 
 Create the provider once and call `get_proxy()` for every request. A new provider starts at the first proxy again, and asks the vendor for the list again.
 
-Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See [how to get one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider).
+Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See [how to get one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider). If the website keeps seeing the same address, [do not reuse the connection](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway).
 
 ## My script hangs
 

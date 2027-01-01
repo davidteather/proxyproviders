@@ -244,13 +244,16 @@ proxy, the proxy is reported with
 <a class="reference internal" href="proxyprovider.html#proxyproviders.proxy_provider.ProxyProvider.report_failure" title="proxyproviders.proxy_provider.ProxyProvider.report_failure"><code class="xref py py-meth docutils literal notranslate"><span class="pre">report_failure()</span></code></a> and the request
 is tried again on the next one, up to <code class="docutils literal notranslate"><span class="pre">max_retries</span></code> more times. It works with any
 provider, including <a class="reference internal" href="providers/proxy_list.html#proxyproviders.providers.proxy_list.ProxyList" title="proxyproviders.providers.proxy_list.ProxyList"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProxyList</span></code></a>.</p>
+<p>Connections are reused, so a gateway that changes the address itself keeps the same
+one for <code class="docutils literal notranslate"><span class="pre">https</span></code>. See <a class="reference internal" href="rotation.html#rotating-gateway"><span class="std std-ref">A new address from a rotating gateway</span></a>.</p>
 <p>What counts as a failed proxy, and when the request is sent again:</p>
 <ul class="simple">
-<li><p>Failing to connect to the proxy, or to open a tunnel through it: retried for any
-HTTP method, because the request never reached the target.</p></li>
+<li><p>Failing to connect to the proxy, or a proxy that refuses to open a tunnel: retried
+for any HTTP method, because the request never reached the target.</p></li>
 <li><p>Any other connection error or timeout, such as a proxy that drops the connection
-or stops responding: retried for <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> and <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> only. Other
-methods may already have been acted on, so the error is raised instead.</p></li>
+or stops responding, also while it opens a tunnel: retried for <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">HEAD</span></code>
+and <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> only. Other methods may already have been acted on, so the error
+is raised instead.</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code> response, or any status you list in
 <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code>: retried for any method.</p></li>
 </ul>
@@ -375,7 +378,8 @@ because the request never reached the target</p></li>
 <p>Anything else is returned or raised exactly as httpx would. httpx reports a failed
 TLS handshake with the target as a connect error, so that also counts against the
 proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are
-reused when a proxy comes round again.</p>
+reused when a proxy comes round again. A gateway that changes the address itself
+then keeps the same one for <code class="docutils literal notranslate"><span class="pre">https</span></code>, see <a class="reference internal" href="rotation.html#rotating-gateway"><span class="std std-ref">A new address from a rotating gateway</span></a>.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

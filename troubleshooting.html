@@ -230,7 +230,7 @@ data-aria-dark="Switch to auto color mode">
 <section id="i-always-get-the-same-proxy">
 <h2>I always get the same proxy<a class="headerlink" href="#i-always-get-the-same-proxy" title="Link to this heading">#</a></h2>
 <p>Create the provider once and call <code class="docutils literal notranslate"><span class="pre">get_proxy()</span></code> for every request. A new provider starts at the first proxy again, and asks the vendor for the list again.</p>
-<p>Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See <a class="reference internal" href="get-a-proxy.html#create-the-provider"><span class="std std-ref">how to get one for each IP</span></a>.</p>
+<p>Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See <a class="reference internal" href="get-a-proxy.html#create-the-provider"><span class="std std-ref">how to get one for each IP</span></a>. If the website keeps seeing the same address, <a class="reference internal" href="rotation.html#a-new-address-from-a-rotating-gateway"><span class="std std-ref">do not reuse the connection</span></a>.</p>
 </section>
 <section id="my-script-hangs">
 <h2>My script hangs<a class="headerlink" href="#my-script-hangs" title="Link to this heading">#</a></h2>

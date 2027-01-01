@@ -48,6 +48,8 @@ The [provider reference](https://davidteather.github.io/proxyproviders/proxyprov
 
 `ProxyMonster` gives you one proxy for each IP of a static ISP or dedicated datacenter service. Any other service is one proxy, a gateway that changes the address for you.
 
+With either gateway, a client that reuses its connection [keeps the same address](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway) for `https`.
+
 ## Your vendor is not here
 
 Load its proxies as [your own list](https://davidteather.github.io/proxyproviders/proxy-list.html.md). If the vendor has an API, you can [write a provider](https://davidteather.github.io/proxyproviders/write-a-provider.html.md) or [open an issue](https://github.com/davidteather/proxyproviders/issues).

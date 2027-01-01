@@ -18,6 +18,8 @@ You can find your API key in the Webshare dashboard [here](https://dashboard.web
 
 You can find a list of all available parameters in the Webshare API documentation [here](https://apidocs.webshare.io/proxy-list/list#parameters)
 
+A residential plan needs `search_params={"mode": "backbone"}`. Webshare then sends no address, so the proxies use its gateway, `p.webshare.io`. This follows Webshare's documentation and has not been tried with such a plan.
+
 * **Parameters:**
   * **api_key** -- Your Webshare API key
   * **search_params** -- Optional parameters to include in the API requests

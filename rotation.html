@@ -117,6 +117,9 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#when-a-request-is-sent-again">When a request is sent again</a></li>
+<li><a class="reference internal" href="#rotating-gateway">A new address from a rotating gateway</a></li>
+<li><a class="reference internal" href="#when-a-website-blocks-you-with-a-cookie">When a website blocks you with a cookie</a></li>
+<li><a class="reference internal" href="#which-proxy-was-used">Which proxy was used</a></li>
 <li><a class="reference internal" href="#when-a-post-is-sent-twice">When a <code class="docutils literal notranslate"><span class="pre">POST</span></code> is sent twice</a></li>
 <li><a class="reference internal" href="#proxies-for-only-http-or-https">Proxies for only <code class="docutils literal notranslate"><span class="pre">http</span></code> or <code class="docutils literal notranslate"><span class="pre">https</span></code></a></li>
 <li><a class="reference internal" href="#use-another-algorithm">Use another algorithm</a></li>
@@ -260,10 +263,10 @@ data-aria-dark="Switch to auto color mode">
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Could not connect to the proxy, or open a tunnel through it</p></td>
+<tr class="row-even"><td><p>Could not connect to the proxy, or the proxy refused to open a tunnel</p></td>
 <td><p>Every method, because the request never reached the website</p></td>
 </tr>
-<tr class="row-odd"><td><p>Any other connection error or timeout, such as a proxy that drops the connection or stops responding</p></td>
+<tr class="row-odd"><td><p>Any other connection error or timeout, such as a proxy that drops the connection or stops responding, also while it opens a tunnel</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> and <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> only. A <code class="docutils literal notranslate"><span class="pre">POST</span></code> may already have been acted on, so the error is raised instead of sending it twice</p></td>
 </tr>
 <tr class="row-even"><td><p>A <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code> response, or any status you list in <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code></p></td>
@@ -276,6 +279,36 @@ data-aria-dark="Switch to auto color mode">
 <p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> is how many more proxies to try, 2 by default. When they run out, you get the last error or the last response.</p>
 <p>File uploads and streamed bodies are sent once and never retried.</p>
 <p><code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> raises a TLS error without blaming the proxy, because it usually comes from the website. httpx reports it as a connection error, so the transports do try the next proxy.</p>
+<p>The httpx transports pick a new proxy for every redirect, while <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises <code class="docutils literal notranslate"><span class="pre">TooManyRedirects</span></code>. Use <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> with a list of proxies for such a website.</p>
+</section>
+<section id="rotating-gateway">
+<span id="a-new-address-from-a-rotating-gateway"></span><h2>A new address from a rotating gateway<a class="headerlink" href="#rotating-gateway" title="Link to this heading">#</a></h2>
+<p>A gateway, such as Bright Data's super proxy or the one of a proxy.monster service, is one proxy that changes the address for you. For <code class="docutils literal notranslate"><span class="pre">https</span></code> it can only do that on a new connection. <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> and the httpx transports reuse an open connection, as most clients do, so the website keeps seeing the same address. With <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code>, even a retry for <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code> can come from the blocked address.</p>
+<p>To get a new address for every request, do not reuse connections. In requests:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">session</span> <span class="o">=</span> <span class="n">RotatingSession</span><span class="p">(</span><span class="n">provider</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">session</span><span class="o">.</span><span class="n">headers</span><span class="p">[</span><span class="s2">"Connection"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"close"</span>
+</span></pre></div>
+</div>
+<p>In httpx, with <code class="docutils literal notranslate"><span class="pre">RotatingTransport</span></code> or <code class="docutils literal notranslate"><span class="pre">AsyncRotatingTransport</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">limits</span> <span class="o">=</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Limits</span><span class="p">(</span><span class="n">max_connections</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">max_keepalive_connections</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">transport</span> <span class="o">=</span> <span class="n">RotatingTransport</span><span class="p">(</span><span class="n">provider</span><span class="p">,</span> <span class="n">limits</span><span class="o">=</span><span class="n">limits</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>A plain <code class="docutils literal notranslate"><span class="pre">requests.Session</span></code> takes the same header, and a plain <code class="docutils literal notranslate"><span class="pre">httpx.Client</span></code> the same <code class="docutils literal notranslate"><span class="pre">limits</span></code>. Leave <code class="docutils literal notranslate"><span class="pre">http2</span></code> off for this, because requests over HTTP/2 can share a connection.</p>
+<p>Each request then takes longer, because it opens a new connection. With requests, an <code class="docutils literal notranslate"><span class="pre">https</span></code> website also sees the <code class="docutils literal notranslate"><span class="pre">Connection:</span> <span class="pre">close</span></code> header.</p>
+</section>
+<section id="when-a-website-blocks-you-with-a-cookie">
+<h2>When a website blocks you with a cookie<a class="headerlink" href="#when-a-website-blocks-you-with-a-cookie" title="Link to this heading">#</a></h2>
+<p>Some websites give a blocked visitor a cookie. <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> keeps cookies, like every <code class="docutils literal notranslate"><span class="pre">requests.Session</span></code>, so a retry sends that cookie through the next proxy, which is then blocked too. If you do not need the website's cookies, keep them out of the session. Cookies you set yourself are still sent.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">http.cookiejar</span><span class="w"> </span><span class="kn">import</span> <span class="n">DefaultCookiePolicy</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">session</span><span class="o">.</span><span class="n">cookies</span><span class="o">.</span><span class="n">set_policy</span><span class="p">(</span><span class="n">DefaultCookiePolicy</span><span class="p">(</span><span class="n">allowed_domains</span><span class="o">=</span><span class="p">[]))</span>
+</span></pre></div>
+</div>
+</section>
+<section id="which-proxy-was-used">
+<h2>Which proxy was used<a class="headerlink" href="#which-proxy-was-used" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">last_proxy</span></code> is the proxy of the most recent request. When several requests run at once, that is often another request's proxy, so do not pass it to <code class="docutils literal notranslate"><span class="pre">report_failure</span></code> then. List the statuses in <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code> instead, or give each thread its own <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> with the same provider.</p>
 </section>
 <section id="when-a-post-is-sent-twice">
 <h2>When a <code class="docutils literal notranslate"><span class="pre">POST</span></code> is sent twice<a class="headerlink" href="#when-a-post-is-sent-twice" title="Link to this heading">#</a></h2>
