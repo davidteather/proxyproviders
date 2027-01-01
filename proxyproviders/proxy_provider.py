@@ -201,7 +201,6 @@ class ProxyProvider(ABC):
         headers = {"Authorization": authorization}
         cookies = RequestsCookieJar()
         for _ in range(31):
-            invalid: Optional[Exception] = None
             try:
                 response = send(
                     url,
@@ -213,28 +212,30 @@ class ProxyProvider(ABC):
                     **kwargs,
                 )
             except (ValueError, requests.exceptions.RequestException) as e:
-                proxies = [url for kind, url in getproxies().items() if kind != "no"]
+                proxies = [
+                    proxy
+                    for kind, proxy in getproxies().items()
+                    if kind in ("http", "https", "all")
+                ]
                 error_holds_proxy = type(e) in (
                     ValueError,
                     UnicodeEncodeError,
                     requests.exceptions.InvalidURL,
                 )
                 login_read_as_host = any(
-                    re.match(r"(\w+://)?[^/?#\\]*[/?#\\].*@", proxy)
+                    re.search(r"[/?#\\].*@", re.sub(r"^\w+://", "", proxy), re.S)
                     for proxy in proxies
                 )
-                if not proxies or not (error_holds_proxy or login_read_as_host):
-                    raise
-                message = (
-                    "The URL, the timeout, or the proxy in HTTPS_PROXY, HTTP_PROXY or "
-                    "ALL_PROXY is not valid"
-                )
-                if isinstance(e, UnicodeEncodeError):
-                    invalid = UnicodeEncodeError(e.encoding, "?", 0, 1, message)
-                else:
-                    invalid = type(e)(message)
-            if invalid is not None:
-                raise invalid
+                if proxies and (error_holds_proxy or login_read_as_host):
+                    e.args = (
+                        "The URL, the timeout, or the proxy in HTTPS_PROXY, HTTP_PROXY "
+                        "or ALL_PROXY is not valid",
+                    )
+                    if isinstance(e, UnicodeEncodeError):
+                        e.object, e.start, e.end, e.reason = "?", 0, 1, e.args[0]
+                        e.args = (e.encoding, e.object, e.start, e.end, e.reason)
+                    e.__cause__ = e.__context__ = None
+                raise
             target = getattr(getattr(response, "next", None), "url", None)
             if not isinstance(target, str):
                 return response

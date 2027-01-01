@@ -210,7 +210,7 @@ def test_malformed_proxy_in_the_environment_is_not_repeated(
 def test_other_errors_keep_their_message_with_a_proxy_in_the_environment(
     fetch, url, authorization, monkeypatch
 ):
-    monkeypatch.setenv("https_proxy", "http://127.0.0.1:1")
+    monkeypatch.setenv("https_proxy", "http://user:pass@127.0.0.1:1")
     responses.get(url, status=302, headers={"Location": "ftp://other.example/"})
 
     with pytest.raises(ProxyFetchException, match="ftp://other.example/"):
@@ -221,7 +221,7 @@ def test_other_errors_keep_their_message_with_a_proxy_in_the_environment(
     "proxies, message",
     [
         ({}, "connect timeout to 0"),
-        ({"no": "localhost"}, "connect timeout to 0"),
+        ({"no": "localhost", "ftp": "ftp://a/b@c"}, "connect timeout to 0"),
         ({"https": "http://127.0.0.1:1"}, "the timeout"),
     ],
 )
