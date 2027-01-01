@@ -1,3 +1,4 @@
+import re
 from typing import Dict, List, Optional
 from urllib.parse import quote
 
@@ -21,7 +22,7 @@ class ProxyMonster(ProxyProvider):
 
     The API documentation is `here <https://github.com/proxy-monster/docs>`_
 
-    A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway rotates the exit IP.
+    A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway rotates the exit IP. The list does not say where a proxy is, so ``country_code`` is always None.
 
     :param api_key: Your proxy.monster API key
     :param service_id: The ID of the service to fetch proxies for
@@ -59,13 +60,11 @@ class ProxyMonster(ProxyProvider):
         config: Optional[ProxyConfig] = None,
     ):
         super().__init__(config)
-        if not service_id:
-            raise ValueError("service_id is required")
+        if not isinstance(service_id, str) or service_id in ("", ".", ".."):
+            raise ValueError("service_id must be the ID of a service, as a string")
         if protocol not in self._PROTOCOLS:
             raise ValueError('protocol must be "http" or "socks5"')
-        if country is not None and not (
-            len(country) == 2 and country.isascii() and country.isalpha()
-        ):
+        if country is not None and not re.fullmatch("[A-Za-z]{2}", str(country)):
             raise ValueError("country must be a 2-letter country code, e.g. 'US'")
         self.api_key = api_key
         self.service_id = service_id
@@ -79,45 +78,35 @@ class ProxyMonster(ProxyProvider):
             params["country"] = self.country
 
         try:
-            response = requests.get(
+            response = self._send_with_api_key(
+                requests.get,
                 f"{self._BASE_URL}/services/{quote(self.service_id, safe='')}/proxy-list",
+                f"Bearer {self.api_key}",
                 params=params,
-                headers={"Authorization": f"Bearer {self.api_key}"},
-                timeout=self.config.timeout,
             )
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
-            raise ProxyFetchException(f"Failed to fetch proxies: {str(e)}") from e
+            raise ProxyFetchException(
+                f"Failed to fetch proxies: {str(e)}",
+                status_code=None if e.response is None else e.response.status_code,
+            ) from e
 
-        # The body holds proxy passwords, so it is left out of the exception
         try:
             lines = response.json()["lines"]
-        except (ValueError, KeyError, TypeError) as e:
-            raise ProxyInvalidResponseException(
-                "The response has no list of proxies"
-            ) from e
+        except (ValueError, KeyError, TypeError):
+            lines = None
         if not isinstance(lines, list):
-            raise ProxyInvalidResponseException("The response has no list of proxies")
+            raise ProxyInvalidResponseException("'lines' is not a list")
 
         return [self._convert_to_proxy(line) for line in lines]
 
     def _convert_to_proxy(self, line: str) -> Proxy:
         """Converts a ``host:port:username:password`` line to the shared Proxy format."""
         try:
-            host, port, username, password = line.split(":", 3)
-            port_number = int(port)
-        except (AttributeError, ValueError):
-            # "from None" because the original error can quote part of the line
+            return Proxy.from_string(
+                line, protocols=list(self._PROTOCOLS[self.protocol])
+            )
+        except (AttributeError, ValueError) as e:
             raise ProxyConversionException(
-                "Failed to convert proxy data: expected host:port:username:password"
-            ) from None
-
-        return Proxy(
-            id=f"{host}:{port_number}",
-            username=username,
-            password=password,
-            proxy_address=host,
-            port=port_number,
-            country_code=self.country,
-            protocols=list(self._PROTOCOLS[self.protocol]),
-        )
+                f"Failed to convert proxy data: {str(e)}"
+            ) from e

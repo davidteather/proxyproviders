@@ -104,7 +104,7 @@ Getting credentials:
 
 - **Webshare:** create an account [here](https://go.dteather.com/webshare?src=proxyproviders&placement=readme) (affiliate link), then generate a token in the [API tab](https://dashboard.webshare.io/userapi/keys).
 - **Bright Data:** create an account [here](https://go.dteather.com/brightdata?src=proxyproviders&placement=readme) (affiliate link), then create an API token in the [account settings](https://brightdata.com/cp/setting/users).
-- **proxy.monster:** create an account [here](https://proxy.monster), then create an API key in the [dashboard](https://dashboard.proxy.monster) under Developers.
+- **proxy.monster:** create an account [here](https://proxy.monster), then create an API key with the read permission in the [dashboard](https://dashboard.proxy.monster) under Developers. The service ID is the `id` that [`GET /services`](https://github.com/proxy-monster/docs/blob/main/docs/api-reference/services.md#list-services) returns.
 
 Keep API tokens out of your code and repository; the examples below read them from environment variables. Each provider's options are in the [provider documentation](https://davidteather.github.io/proxyproviders/#proxyproviders-supported-providers). Don't see your vendor? [Add a provider](#making-your-own-proxy-provider) or open an issue.
 

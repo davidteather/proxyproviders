@@ -1,3 +1,5 @@
+import traceback
+
 import pytest
 import requests
 import responses
@@ -63,7 +65,7 @@ def test_country_and_socks5():
 
     proxy = provider(country="de", protocol="socks5").get_proxy()
 
-    assert proxy.country_code == "DE"
+    assert proxy.country_code is None
     assert proxy.to_url() == "socks5://user:pass_country-DE@gw.example.com:1081"
 
 
@@ -96,7 +98,18 @@ def test_http_error(status):
 
     with pytest.raises(ProxyFetchException) as error:
         provider().list_proxies()
+    assert error.value.status_code == status
     assert "test-api-key" not in str(error.value)
+
+
+@responses.activate
+@pytest.mark.parametrize("key", ["s3cret\n", "s3cret\r\n"])
+def test_key_with_a_line_break_is_not_repeated(key):
+    add_lines([])
+
+    with pytest.raises(ProxyFetchException, match="API key") as error:
+        ProxyMonster(api_key=key, service_id="svc_1").list_proxies()
+    assert "s3cret" not in "".join(traceback.format_exception(error.value))
 
 
 @responses.activate
@@ -106,8 +119,9 @@ def test_http_error(status):
 def test_network_error(exception):
     responses.add(responses.GET, URL, body=exception("network down"))
 
-    with pytest.raises(ProxyFetchException):
+    with pytest.raises(ProxyFetchException) as error:
         provider().list_proxies()
+    assert error.value.status_code is None
 
 
 @responses.activate
@@ -118,16 +132,35 @@ def test_invalid_response(body):
     with pytest.raises(ProxyInvalidResponseException) as error:
         provider().list_proxies()
     assert "secret" not in str(error.value)
+    assert error.value.__context__ is None
 
 
 @responses.activate
-@pytest.mark.parametrize("line", ["203.0.113.1:8080", "host:secret:user:pass", None])
+@pytest.mark.parametrize(
+    "line",
+    [
+        "203.0.113.1",
+        "host:port:user:secret",
+        "host:0:user:secret",
+        "host:65536:user:secret",
+        "2001:0:5::1:8080:user:secret",
+        {"password": "secret"},
+        None,
+    ],
+)
 def test_malformed_line(line):
     add_lines([line])
 
     with pytest.raises(ProxyConversionException) as error:
         provider().list_proxies()
-    assert "secret" not in str(error.value)
+    assert "secret" not in "".join(traceback.format_exception(error.value))
+
+
+@responses.activate
+def test_ipv6_line():
+    add_lines(["[2001:db8::1]:8080:user:pass"])
+
+    assert provider().get_proxy().to_url() == "http://user:pass@[2001:db8::1]:8080"
 
 
 @responses.activate
@@ -143,6 +176,8 @@ def test_passes_the_configured_timeout():
         {"country": "USA"},
         {"country": "1A"},
         {"country": ""},
+        {"country": "US\n"},
+        {"country": 49},
         {"protocol": "https"},
     ],
 )
@@ -151,6 +186,7 @@ def test_rejects_bad_arguments(kwargs):
         provider(**kwargs)
 
 
-def test_requires_a_service_id():
-    with pytest.raises(ValueError):
-        ProxyMonster(api_key="k", service_id="")
+@pytest.mark.parametrize("service_id", ["", ".", "..", 5, None])
+def test_rejects_a_service_id_that_is_not_one(service_id):
+    with pytest.raises(ValueError, match="service_id"):
+        ProxyMonster(api_key="k", service_id=service_id)
