@@ -419,6 +419,7 @@ class TestValuesThatAreNotText:
 
         assert proxy.to_url() == f"http://{url}proxy.example.com:8080"
         assert proxy.format("requests")["https"] == proxy.to_url()
+        assert proxy.format("playwright")["username"] == str(username)
         assert proxy.format("playwright")["password"] == playwright
         if line:
             assert proxy.format("host_port_user_pass") == (

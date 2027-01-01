@@ -724,6 +724,17 @@ def test_values_that_can_be_read_once_are_sent_again(
     assert target.bodies == [body]
 
 
+def test_an_empty_generator_still_leaves_out_the_params_of_the_session(
+    http_proxy, target
+):
+    session = session_for([dead_proxy(), http_proxy.proxy()])
+    session.params = {"key": "K"}
+
+    session.get(target.url, params=iter([]), timeout=10)
+
+    assert http_proxy.requests == [("GET", target.url)]
+
+
 def test_upload_with_values_that_can_be_read_once_is_not_retried(http_proxy, target):
     session = session_for([dead_proxy(), http_proxy.proxy()])
 

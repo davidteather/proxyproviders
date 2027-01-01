@@ -226,7 +226,7 @@ class RotatingSession(requests.Session):
         replayable = self._replayable(options)
         if replayable:
             for name in ("params", "data"):
-                options[name] = _reusable(options.get(name))
+                options[name] = _reusable(options.get(name)) or options.get(name)
 
         return self._rotate(method_name, replayable, attempt)
 
