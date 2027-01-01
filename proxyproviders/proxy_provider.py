@@ -211,7 +211,7 @@ class ProxyProvider(ABC):
             target = getattr(getattr(response, "next", None), "url", None)
             if not isinstance(target, str):
                 return response
-            if cast(Any, requests.Session()).should_strip_auth(url, target):
+            if headers and cast(Any, requests.Session()).should_strip_auth(url, target):
                 headers = {}
             cast(Any, extract_cookies_to_jar)(cookies, response.request, response.raw)
             url, kwargs = target, {**kwargs, "params": None}

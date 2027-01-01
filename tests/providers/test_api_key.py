@@ -160,6 +160,22 @@ def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
 
 
 @both_vendors
+@responses.activate
+def test_malformed_redirect_from_another_host_is_a_fetch_error(
+    fetch, url, authorization, monkeypatch
+):
+    for name in ("http_proxy", "https_proxy", "all_proxy", "no_proxy"):
+        monkeypatch.delenv(name, raising=False)
+        monkeypatch.delenv(name.upper(), raising=False)
+    other = "https://other.example"
+    responses.get(url, status=302, headers={"Location": f"{other}/"})
+    responses.get(f"{other}/", status=302, headers={"Location": f"{other}:port/"})
+
+    with pytest.raises(ProxyFetchException):
+        fetch("s3cret")
+
+
+@both_vendors
 def test_a_stand_in_for_requests_needs_nothing_new(
     fetch, url, authorization, monkeypatch
 ):

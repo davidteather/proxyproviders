@@ -1,4 +1,5 @@
 import os
+from unittest.mock import Mock
 
 import pytest
 import responses
@@ -358,6 +359,7 @@ def test_unexpected_body_raises_without_repeating_it(mock_webshare, body):
     "entry",
     [
         {**WEBSHARE_PROXY, "port": None},
+        {**WEBSHARE_PROXY, "port": float("inf")},
         {**WEBSHARE_PROXY, "created_at": 1683722096},
         "s3cret",
         None,
@@ -391,3 +393,28 @@ def test_proxies_do_not_share_a_protocols_list(mock_webshare):
         "http",
         "https",
     ]
+
+
+@pytest.mark.parametrize(
+    "pages, ids",
+    [
+        pytest.param([("1", 2), ("", 3), ("", 4)], "1", id="empty pages"),
+        pytest.param([("1", 2), ("1", 2)], "1", id="same answer"),
+        pytest.param([("1", 2), ("", 3), ("2", None)], "12", id="one empty page"),
+        pytest.param([("1", 2), ("1", 3), ("2", None)], "112", id="list moved"),
+    ],
+)
+def test_paging_ends_only_when_the_vendor_is_stuck(
+    mock_webshare, monkeypatch, pages, ids
+):
+    answer = {}
+    pages = iter(pages)
+
+    def get(url, **kwargs):
+        results, answer["next"] = next(pages)
+        answer["results"] = [{**WEBSHARE_PROXY, "id": i} for i in results]
+        return Mock(json=lambda: answer)
+
+    monkeypatch.setattr("proxyproviders.providers.webshare.requests.get", get)
+
+    assert "".join(proxy.id for proxy in mock_webshare.list_proxies()) == ids
