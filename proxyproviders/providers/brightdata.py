@@ -224,8 +224,10 @@ class BrightData(ProxyProvider):
             ) from e
 
         if response.status_code != 200:
+            key = (self.api_key or "").strip()
+            text = response.text.replace(key, "<api_key>") if key else response.text
             raise ProxyFetchException(
-                f"Failed to fetch from BrightData, got status code {response.status_code}, text: {response.text}",
+                f"Failed to fetch from BrightData, got status code {response.status_code}, text: {text}",
                 status_code=response.status_code,
             )
 

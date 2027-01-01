@@ -1,8 +1,10 @@
 import json
+import traceback
 
 import pytest
 import responses
 
+from proxyproviders import BrightData
 from proxyproviders.exceptions import (
     ProxyConversionException,
     ProxyFetchException,
@@ -289,3 +291,20 @@ def test_proxies_do_not_share_a_protocols_list(brightdata_provider):
 
     first.protocols.remove("https")
     assert second.protocols == ["http", "https"]
+
+
+@pytest.mark.parametrize("api_key", ["s3cret", "s3cret ", "", None])
+@responses.activate
+def test_error_status_keeps_the_reason_without_the_api_key(api_key):
+    responses.get(
+        "https://api.brightdata.com/status",
+        body=f"Invalid token {(api_key or '').strip()}",
+        status=401,
+    )
+
+    with pytest.raises(ProxyFetchException, match="text: Invalid token") as caught:
+        BrightData(api_key=api_key, zone="zone").list_proxies()
+
+    assert caught.value.status_code == 401
+    shown = "".join(traceback.format_exception(None, caught.value, caught.tb))
+    assert "s3cret" not in shown + str(caught.value) + repr(caught.value)
