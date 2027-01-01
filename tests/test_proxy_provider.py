@@ -1,4 +1,8 @@
+import copy
 import logging
+import math
+import multiprocessing
+import pickle
 import threading
 import time
 from datetime import timedelta
@@ -7,6 +11,7 @@ from typing import List
 import pytest
 
 from proxyproviders.models.proxy import Proxy
+from proxyproviders.providers.proxy_list import ProxyList
 from proxyproviders.proxy_provider import ProxyConfig, ProxyProvider
 
 
@@ -193,6 +198,17 @@ def test_failed_refresh_is_not_retried_on_every_call():
     assert provider._retry_refresh_after is None
 
 
+def test_failed_refresh_with_no_retry_serves_previous_list():
+    provider = CountingProvider(ProxyConfig(refresh_retry_delay=math.inf))
+    provider.list_proxies()
+    provider.fail = True
+    make_stale(provider)
+
+    for _ in range(3):
+        assert provider.list_proxies() == ["proxy-1"]
+    assert provider.calls == 2
+
+
 def test_failed_first_fetch_raises():
     provider = CountingProvider()
     provider.fail = True
@@ -209,6 +225,90 @@ def test_failed_force_refresh_raises_and_keeps_previous_list():
         provider.list_proxies(force_refresh=True)
 
     assert provider.list_proxies() == ["proxy-1"]
+
+
+class GeneratorProvider(CountingProvider):
+    def _fetch_proxies(self):
+        self.calls += 1
+        yield f"proxy-{self.calls}"
+        if self.fail:
+            raise RuntimeError("provider went down halfway")
+        yield f"proxy-{self.calls}-b"
+
+
+def test_proxies_from_a_generator_are_kept():
+    provider = GeneratorProvider()
+
+    for _ in range(3):
+        assert provider.list_proxies() == ["proxy-1", "proxy-1-b"]
+    assert provider.calls == 1
+
+
+def test_generator_that_fails_halfway_serves_previous_list():
+    provider = GeneratorProvider()
+    provider.list_proxies()
+    provider.fail = True
+    make_stale(provider)
+
+    assert provider.list_proxies() == ["proxy-1", "proxy-1-b"]
+    assert provider.calls == 2
+
+
+def test_list_from_the_provider_is_not_copied():
+    provider = MockProxyProvider(config=ProxyConfig(refresh_interval=0))
+    pool = ["proxy-1"]
+    provider._fetch_proxies = lambda: pool
+    provider.list_proxies()
+
+    pool.append("proxy-2")
+
+    assert provider.list_proxies() == ["proxy-1", "proxy-2"]
+
+
+@pytest.mark.parametrize("nothing", [None, [], ()])
+def test_no_proxies_is_an_empty_list(nothing):
+    provider = MockProxyProvider()
+    provider._fetch_proxies = lambda: nothing
+
+    assert provider.list_proxies() == []
+    with pytest.raises(ValueError, match="No proxies available"):
+        provider.get_proxy()
+
+
+def provider_with_a_failure():
+    provider = ProxyList(["http://user:pass@203.0.113.1:80", "203.0.113.2:80"])
+    provider.report_failure(provider.get_proxy())
+    return provider
+
+
+@pytest.mark.parametrize(
+    "duplicate", [copy.copy, copy.deepcopy, lambda p: pickle.loads(pickle.dumps(p))]
+)
+def test_copy_has_its_own_locks_and_cooldowns(duplicate):
+    provider = provider_with_a_failure()
+    first, second = provider.list_proxies()
+
+    other = duplicate(provider)
+
+    assert other._lock is not provider._lock
+    assert other._refresh_lock is not provider._refresh_lock
+    assert other.list_proxies() == [first, second]
+    assert other.available_proxies() == [second]
+
+    other.report_success(first)
+    other.report_failure(second)
+    assert other.available_proxies() == [first]
+    assert provider.available_proxies() == [second]
+
+
+def available_addresses(provider):
+    return [proxy.proxy_address for proxy in provider.available_proxies()]
+
+
+def test_provider_can_be_sent_to_a_new_process():
+    with multiprocessing.get_context("spawn").Pool(1) as pool:
+        result = pool.apply_async(available_addresses, [provider_with_a_failure()])
+        assert result.get(timeout=30) == ["203.0.113.2"]
 
 
 def test_config_defaults():

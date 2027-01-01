@@ -1,12 +1,13 @@
 import re
 import traceback
+from functools import partial
 from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 import pytest
 import responses
 
-from proxyproviders import BrightData, ProxyFetchException, Webshare
+from proxyproviders import BrightData, ProxyConfig, ProxyFetchException, Webshare
 from proxyproviders.providers import brightdata, webshare
 
 WEBSHARE_URL = "https://proxy.webshare.io/api/v2/proxy/list"
@@ -173,6 +174,41 @@ def test_malformed_redirect_from_another_host_is_a_fetch_error(
 
     with pytest.raises(ProxyFetchException):
         fetch("s3cret")
+
+
+@both_vendors
+@pytest.mark.parametrize(
+    "location",
+    [
+        "http://[bad",
+        "//[bad",
+        "https://s3cret:s3cret@a\u2100.example/",
+        "http://a\xe9..b/",
+    ],
+)
+@responses.activate
+def test_redirect_to_an_address_that_is_not_valid(fetch, url, authorization, location):
+    responses.get(url, status=307, headers={"Location": location})
+
+    with pytest.raises(ProxyFetchException, match="redirected to an address") as caught:
+        fetch("s3cret")
+
+    assert caught.value.status_code == 307
+    shown = "".join(traceback.format_exception(caught.value))
+    assert "s3cret" not in shown.replace('fetch("s3cret")', "")
+    assert "bad" not in str(caught.value) and "http" not in str(caught.value)
+
+
+@pytest.mark.parametrize("timeout", ["abc", -1])
+@pytest.mark.parametrize("vendor", [Webshare, partial(BrightData, zone="zone")])
+def test_error_about_the_timeout_is_kept(vendor, timeout, monkeypatch):
+    provider = vendor(api_key="s3cret", config=ProxyConfig(timeout=timeout))
+    monkeypatch.setattr(provider, "_BASE_URL", "http://127.0.0.1:1")
+
+    with pytest.raises(ValueError, match="timeout|Timeout") as caught:
+        provider.list_proxies()
+
+    assert type(caught.value) is ValueError
 
 
 @both_vendors

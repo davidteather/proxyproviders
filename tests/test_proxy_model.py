@@ -216,6 +216,28 @@ class TestProxyFormat:
         expected = {"server": "http://192.168.1.1:8080"}
         assert result == expected
 
+    @pytest.mark.parametrize(
+        "username, password, login",
+        [
+            ("api-key", "", {"username": "api-key", "password": ""}),
+            ("api-key", None, {"username": "api-key", "password": ""}),
+            ("", "secret", {"username": "", "password": "secret"}),
+            (None, "secret", {"username": "", "password": "secret"}),
+        ],
+    )
+    def test_format_playwright_keeps_half_a_login(self, username, password, login):
+        proxy = Proxy(
+            id="half",
+            username=username,
+            password=password,
+            proxy_address="192.168.1.1",
+            port=8080,
+        )
+        assert proxy.format(ProxyFormat.PLAYWRIGHT) == {
+            "server": "http://192.168.1.1:8080",
+            **login,
+        }
+
     def test_format_playwright_string_format(self, sample_proxy):
         """Test format for Playwright using string format."""
         result = sample_proxy.format("playwright")
@@ -508,3 +530,10 @@ class TestSocksFormatting:
         assert socks_proxy.format(ProxyFormat.PLAYWRIGHT)["server"] == (
             "socks5://proxy.example.com:1080"
         )
+
+    def test_playwright_has_no_socks5h(self, socks_proxy):
+        socks_proxy.protocols = ["socks5h"]
+        assert socks_proxy.format(ProxyFormat.PLAYWRIGHT)["server"] == (
+            "socks5://proxy.example.com:1080"
+        )
+        assert socks_proxy.to_url().startswith("socks5h://")

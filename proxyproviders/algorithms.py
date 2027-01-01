@@ -3,7 +3,7 @@
 import random
 import threading
 from abc import ABC, abstractmethod
-from typing import List
+from typing import Any, Dict, List, Optional
 
 from .models.proxy import Proxy
 
@@ -58,7 +58,8 @@ class Random(Algorithm):
 class RoundRobin(Algorithm):
     """Round-robin proxy selection algorithm with state tracking.
 
-    Cycles through proxies in order, maintaining state across calls.
+    Cycles through proxies in order, maintaining state across calls. When the list
+    changes, for example because a proxy failed, it continues with the proxy that was next.
     Each RoundRobin instance maintains its own independent state.
 
     Example:
@@ -70,6 +71,17 @@ class RoundRobin(Algorithm):
     def __init__(self) -> None:
         """Initialize round-robin algorithm with state tracking."""
         self._current_index = 0
+        self._next: Optional[Proxy] = None
+        self._lock = threading.Lock()
+
+    def __getstate__(self) -> Dict[str, Any]:
+        with self._lock:
+            state = self.__dict__.copy()
+        del state["_lock"]
+        return state
+
+    def __setstate__(self, state: Dict[str, Any]) -> None:
+        self.__dict__.update(state)
         self._lock = threading.Lock()
 
     def select(self, proxies: List[Proxy]) -> Proxy:
@@ -83,10 +95,13 @@ class RoundRobin(Algorithm):
             raise ValueError("Cannot select from empty proxy list")
 
         with self._lock:
-            selected_proxy = proxies[self._current_index % len(proxies)]
-            self._current_index = (self._current_index + 1) % len(proxies)
+            index = self._current_index % len(proxies)
+            if proxies[index] != self._next and self._next in proxies:
+                index = proxies.index(self._next)
+            self._current_index = (index + 1) % len(proxies)
+            self._next = proxies[self._current_index]
 
-        return selected_proxy
+        return proxies[index]
 
 
 class First(Algorithm):

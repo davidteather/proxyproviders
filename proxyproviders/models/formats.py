@@ -109,13 +109,15 @@ def _format_playwright(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
     if proxy.protocols and protocol not in proxy.protocols:
         # The requested protocol is not one the proxy supports, so use its first
         protocol = proxy.protocols[0]
+    if protocol == "socks5h":
+        protocol = "socks5"
 
     host = host_for_url(proxy.proxy_address)
     playwright_proxy = {"server": f"{protocol}://{host}:{proxy.port}"}
 
-    if proxy.username and proxy.password:
-        playwright_proxy["username"] = proxy.username
-        playwright_proxy["password"] = proxy.password
+    if proxy.username or proxy.password:
+        playwright_proxy["username"] = proxy.username or ""
+        playwright_proxy["password"] = proxy.password or ""
 
     return playwright_proxy
 

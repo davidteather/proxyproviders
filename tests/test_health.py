@@ -1,10 +1,12 @@
 """report_failure / report_success: opt-in feedback that get_proxy() acts on."""
 
-from datetime import timedelta
+import math
+import sys
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from proxyproviders import Proxy, ProxyConfig, ProxyList, ProxyProvider
+from proxyproviders import Proxy, ProxyConfig, ProxyList, ProxyProvider, proxy_provider
 from proxyproviders.algorithms import First, Random
 
 
@@ -94,6 +96,65 @@ def test_cooldown_comes_from_config_or_the_call():
 
     assert provider.available_proxies() == [second]
     assert ProxyConfig().failure_cooldown == 60
+
+
+@pytest.mark.parametrize("forever", [math.inf, sys.maxsize, 1e12])
+def test_cooldown_can_be_forever(forever):
+    provider = ProxyList(
+        ["203.0.113.1:8080", "203.0.113.2:8080", "203.0.113.3:8080"],
+        config=ProxyConfig(failure_cooldown=forever),
+    )
+    first, second, third = provider.list_proxies()
+
+    provider.report_failure(first)
+    provider.report_failure(second, cooldown=forever)
+    assert provider.available_proxies() == [third]
+
+    provider.report_success(first)
+    assert provider.available_proxies() == [first, third]
+
+
+def test_cooldown_is_not_longer_when_the_clocks_go_back(monkeypatch):
+    now = datetime(2027, 11, 7, 5, 59, tzinfo=timezone.utc)
+
+    class NewYorkClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            offset = timedelta(hours=4 if now.hour < 6 else 5)
+            return now if tz else (now - offset).replace(tzinfo=None)
+
+    monkeypatch.setattr(proxy_provider, "datetime", NewYorkClock)
+    provider = ProxyList(
+        ["203.0.113.1:8080", "203.0.113.2:8080"],
+        config=ProxyConfig(refresh_interval=600),
+    )
+    first, second = provider.list_proxies()
+    provider.report_failure(first)
+    assert provider.available_proxies() == [second]
+
+    now += timedelta(seconds=61)
+    assert provider.available_proxies() == [first, second]
+    assert not provider.should_refresh()
+
+    now += timedelta(seconds=600)
+    assert provider.should_refresh()
+
+
+@pytest.mark.parametrize("dead", range(3))
+def test_dead_proxy_does_not_keep_round_robin_off_a_good_one(provider, dead):
+    proxies = provider.list_proxies()
+    answered = []
+
+    while len(answered) < 8:
+        proxy = provider.get_proxy()
+        if proxy is proxies[dead]:
+            provider.report_failure(proxy)
+            proxy = provider.get_proxy()
+        answered.append(proxy)
+        expire_cooldowns(provider)
+
+    alive = [proxy for proxy in proxies if proxy is not proxies[dead]]
+    assert [answered.count(proxy) for proxy in alive] == [4, 4]
 
 
 def test_failure_survives_a_refresh():
