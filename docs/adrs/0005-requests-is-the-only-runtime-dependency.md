@@ -47,7 +47,7 @@ Fewer packages to trust and to update.
 ## Verification
 
 `scripts/verify_release.py` imports the built wheel and sdist with only their declared
-dependencies, and fails if those change. An import inside a function is not caught, so review looks for that.
+dependencies. It fails if those change, unless the change is on its list. An import inside a function is not caught, so review looks for that.
 
 ## Related
 

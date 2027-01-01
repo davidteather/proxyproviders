@@ -60,7 +60,8 @@ def probe_api():
         abstract = sorted(getattr(cls, "__abstractmethods__", ()))
         facts[f"{name} methods a subclass has to write"] = ", ".join(abstract)
         if issubclass(cls, enum.Enum):
-            facts.update({f"{name}.{m.name}": repr(m.value) for m in cls})
+            members = cls.__members__.items()
+            facts.update({f"{name}.{key}": repr(m.value) for key, m in members})
             return
         if inspect.isfunction(cls.__init__):
             add_parameters(name, cls.__init__)
@@ -86,7 +87,8 @@ def probe_api():
             if is_class or inspect.isfunction(value):
                 if value.__module__.startswith("proxyproviders"):
                     facts[f"{module}.{key}"] = "can be imported"
-                    (add_class if is_class else add_parameters)(value.__name__, value)
+                    path = f"{value.__module__}.{value.__name__}"
+                    (add_class if is_class else add_parameters)(path, value)
             elif key in exported or isinstance(value, (str, tuple)):
                 facts[f"{module}.{key}"] = repr(value)
     return facts
@@ -153,10 +155,11 @@ def did_not_run(result):
 def run_tests(python, packages, folder, *arguments):
     report = folder / "report.xml"
     options = ["-q", "--tb=short", "-p", "no:cacheprovider", f"--junitxml={report}"]
+    options.append("--continue-on-collection-errors")
     groups = tomllib.loads((folder / "pyproject.toml").read_text())["dependency-groups"]
     command = ["pytest", *options, *arguments]
     result = run(python, [*packages, *groups["dev"]], folder, *command)
-    if not report.exists():
+    if result.returncode not in (0, 1):
         raise did_not_run(result)
     facts = {}
     for case in ElementTree.parse(report).iter("testcase"):
@@ -164,7 +167,7 @@ def run_tests(python, packages, folder, *arguments):
         outcome = {child.tag: child.get("message", "") for child in case}
         bad = outcome.get("failure", outcome.get("error"))
         if bad is not None:
-            facts[name] = f"failed: {bad[:200].splitlines()[:1]}"
+            facts[name] = "failed: " + bad[:200].partition("\n")[0]
         elif name not in facts:
             facts[name] = "skipped" if "skipped" in outcome else "passed"
     return facts
@@ -248,8 +251,11 @@ def install(release, last):
             command = [__file__, "--probe=install"]
             found = run_python(python, packages, release.folder, *command)
             for item, value in found.items():
-                where = f"{kind}, {python}: " if item.startswith("import ") else ""
-                facts[where + item] = value
+                where = f"{kind}, {python}: "
+                if item.startswith("import "):
+                    facts[where + item] = value
+                elif facts.setdefault(item, value) != value:
+                    facts[item] += f", but {where}{value}"
     if TAG:
         same = TAG == f"v{release.version}" or release.version == last
         facts["tag"] = "same as the version" if same else TAG
@@ -279,27 +285,34 @@ CHECKS = {
 
 def verify(name, releases):
     last = releases[0].version
+    versions = [release.version for release in releases]
     try:
         with ThreadPoolExecutor() as pool:
-            old, new = pool.map(lambda r: CHECKS[name][0](r, last), releases)
+            old, new = (
+                {item: " ".join(value.split()) for item, value in facts.items()}
+                for facts in pool.map(lambda r: CHECKS[name][0](r, last), releases)
+            )
     except Exception as error:
-        return {"broken": [f"did not run, see the log: {error}"[:500]]}
+        text = f"did not run, see the log: {error}"
+        return {"versions": versions, "broken": [text[:500]]}
     listed = tomllib.loads((ROOT / "scripts" / "changed-on-purpose.toml").read_text())
     entries = [
         entry
         for entry in listed.get("change", ())
-        if entry["check"] == name and listed["last_release"] == last
+        if listed["last_release"] == last
+        and (entry["check"] == name or entry["check"] not in CHECKS)
     ]
     broken, on_purpose, unknown = [], [], []
     for item in sorted(old.keys() | new.keys()):
         before, now = old.get(item, "missing"), new.get(item, "missing")
-        failed = now.startswith("failed")
-        text = " ".join(f"`{item}`: `{before}` -> `{now}`".split())
-        entry = {"item": item, "now": "failed" if failed else now}
+        text = f"`{item}`: `{before}` -> `{now}`"
+        entry = {"item": item, "now": now}
         known = [e for e in entries if entry.items() <= e.items()]
-        if before.startswith("failed"):
-            unknown += [text] if failed else []
-        elif now in (before, "passed") or (item not in old and not failed):
+        if now == "passed" or (before.startswith("failed") and now == "missing"):
+            continue
+        elif before.startswith("failed") or (now == "skipped" and before != "passed"):
+            unknown.append(text)
+        elif now == before or (before == "missing" and not now.startswith("failed")):
             continue
         elif known:
             entries.remove(known[0])
@@ -311,6 +324,7 @@ def verify(name, releases):
         broken.append("nothing passed, so this check says nothing")
     found = {"broken": broken, "cannot tell": unknown, "changed on purpose": on_purpose}
     return {
+        "versions": versions,
         "columns": [count(old), count(new)],
         **{k: v for k, v in found.items() if v},
     }
@@ -321,8 +335,12 @@ def count(facts):
     return f"{passed} of {len(facts)} pass" if passed else f"{len(facts)} facts"
 
 
-def report(results, last, new):
+def report(results):
+    versions = {tuple(r.pop("versions")) for r in results.values() if "versions" in r}
+    last, new = max(versions, default=("the last release", "unknown"))
     rows, details = [], []
+    if len(versions) > 1:
+        rows.append("| All | | | ❌ compared different versions, run all jobs again |")
     for name, (_, label) in CHECKS.items():
         if name not in results:
             continue
@@ -332,6 +350,7 @@ def report(results, last, new):
         rows.append(f"| {label} | {' | '.join(columns)} | {sign} {verdict} |")
         for kind, lines in results[name].items():
             details += [f"\n**{label}: {kind}**\n", *(f"- {x}" for x in lines[:50])]
+            details += [f"- and {len(lines) - 50} more"] if len(lines) > 50 else []
     table = "\n".join([*rows, *details])
     if "❌" in table:
         answer = f"❌ Code that works with {last} may not work with this build. "
@@ -364,19 +383,19 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(temporary).resolve()
         dist = args.dist or folder / "dist"
-        if not args.dist:
-            command = ["uv", "build", "-q", "--no-sources", "--out-dir", dist]
-            subprocess.run(command, cwd=ROOT, check=True)
-        releases = find_releases(dist, folder)
         if args.table:
             outcome = {name: {"broken": ["did not run"]} for name in CHECKS}
             for file in args.table.glob("*.json"):
                 outcome |= json.loads(file.read_text())
         else:
+            if not args.dist:
+                command = ["uv", "build", "-q", "--no-sources", "--out-dir", dist]
+                subprocess.run(command, cwd=ROOT, check=True)
+            releases = find_releases(dist, folder)
             outcome = {n: verify(n, releases) for n in args.checks or CHECKS}
     if args.save:
         args.save.write_text(json.dumps(outcome))
-    text = report(outcome, *(release.version for release in releases))
+    text = report(outcome)
     print(text)
     if args.table and "GITHUB_STEP_SUMMARY" in os.environ:
         Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(text)

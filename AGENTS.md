@@ -60,7 +60,7 @@ all before saying a change is finished.
 | `tests/integration/` | One live check per vendor, run by `.github/workflows/vendor-apis.yml` after a push to `main` and weekly. Skipped unless credentials are set. Its `conftest.py` fails a test that connects to anything but the vendor's API. In GitHub Actions, where the log is public, it also cuts a failure down to the error type, HTTP status and source lines. They need their own pytest call there, or a session fixture that fails in teardown is reported in full on a unit test |
 | `.sphinx/` | Documentation source. Guides include the matching README sections, and `conf.py` builds the published `llms.txt` from `llms.txt` here plus a list of every page |
 | `examples/` | Runnable examples |
-| `scripts/` | `verify_release.py` compares the built package with the last release on PyPI, in CI on every pull request and before each upload. `public_api_program.py` is the program it runs with both, and `changed-on-purpose.toml` lists what may differ |
+| `scripts/` | `verify_release.py` compares the built package with the last release on PyPI, in CI on every pull request to `main` and before each upload. `public_api_program.py` is the program it runs with both, and `changed-on-purpose.toml` lists what may differ |
 | `docs/` | `goals.md`, and `adrs/` with one record per decision. Not part of the published documentation |
 | `.claude/skills/` | Step-by-step guides: `add-provider`, `release`, and `review-docs` for a larger change to the docs |
 

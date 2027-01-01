@@ -34,7 +34,7 @@ their own, as [AGENTS.md](../../../AGENTS.md) describes.
 
 ### Read the table
 
-Every pull request and every push to `main` compares the built package with the last
+Every pull request to `main` and every push to it compares the built package with the last
 release on PyPI. The table is in the summary of the `Package` run. To make it here, in
 about a minute and without keys or real proxies:
 
@@ -50,11 +50,11 @@ breaks with this build. They see only what they try, see
 |---|---|
 | `ok` | Nothing |
 | `changed on purpose` | Check that the release notes have it |
-| `cannot tell` | The same test fails with the last release too, so it proves nothing about this one. Find out why, often a new version of another package. It does not stop the release |
-| `broken` | Something is gone, differs, fails only with the new files or did not run. Fix it. If [decision 0002](../../../docs/adrs/0002-working-code-keeps-working.md) allows the change, list it |
+| `cannot tell` | The same test fails or is skipped with the last release too, so it proves nothing about this one. Find out why, often a new version of another package. It does not stop the release, unless nothing else in the check passed |
+| `broken` | Something is gone, differs, fails only with the new files or did not run, or nothing in the check passed. Fix it. If [decision 0002](../../../docs/adrs/0002-working-code-keeps-working.md) allows the change, list it |
 
-To list a change, add this to `scripts/changed-on-purpose.toml`, with the values from the
-table. If `last_release` there is older, set it to the last release and remove the old
+To list a change, add this to `scripts/changed-on-purpose.toml`. Copy `item` and `now` from
+a run on your machine, because GitHub shows a URL with a login as `***`. If `last_release` there is older, set it to the last release and remove the old
 entries first.
 
 ```toml
@@ -65,7 +65,7 @@ now = "'key'"
 reason = "One sentence for the release notes, with the pull request (#12)."
 ```
 
-`check` is the name of the job. For a test that fails, `now` is `"failed"`. Add a name to
+`check` is the name of the job. For a test that fails, `now` starts with `failed: `. Add a name to
 `scripts/public_api_program.py` only after its release, because the last release runs that
 program too.
 
@@ -133,6 +133,15 @@ gh run list --workflow publish.yml --limit 1 --json headBranch,status,conclusion
 only when it passes the run waits for the approval. Give the maintainer the link and the
 first line of the table in its summary. They choose "Review deployments", then `pypi`, then
 "Approve and deploy". If `build` or `verify` failed, nothing was uploaded.
+
+What to run again when a job failed for a reason outside the code, such as an outage:
+
+- `build` or `verify`: "Re-run failed jobs". If the table says that the jobs compared
+  different versions, "Re-run all jobs".
+- `publish`: look at the files of the version on PyPI first. If there are none, "Re-run
+  failed jobs", which asks for the approval again. If one is there, stop and tell the
+  maintainer. A second upload of the same file fails.
+- `Install from PyPI`: only this job. Never run `publish` again after an upload.
 
 ## 6. Check what users get
 

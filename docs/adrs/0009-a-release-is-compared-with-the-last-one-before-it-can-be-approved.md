@@ -9,28 +9,29 @@
 [0002](0002-working-code-keeps-working.md) promises that working code keeps working, and
 [0007](0007-ci-builds-a-release-and-a-person-approves-it.md) lets a person approve each
 upload. But nothing showed that person whether the promise held. Our own tests change with
-the code, so they pass either way: all 465 unit tests of 0.3.1 also passed after seven
-changes that a user can notice.
+the code, so they pass either way. The 465 unit tests of 0.3.1 also passed on `main` when
+it had the eight differences that the first list names.
 
 ## Decision
 
 - `scripts/verify_release.py` runs the last release on PyPI and the new files side by side
   and compares them. Anything that is gone, differs or fails only with the new files is
   broken.
-- It runs on every pull request. In `publish.yml` it runs on the files that get uploaded,
-  and the approval does not appear until it passes.
+- It runs on every pull request to `main`. In `publish.yml` it runs on the files that get
+  uploaded, and the approval does not appear until it passes.
 - A change on purpose goes into `scripts/changed-on-purpose.toml`, with its exact new value
   and a reason that the release notes can use. An entry that matches nothing fails.
-- The list counts only for the release it names. After an upload it stops counting, so
-  `main` does not fail that day, and the next change on purpose starts a new list.
+- The list counts only for the release it names. Once `main` is compared with a newer
+  release, the old list stops counting. So `main` does not fail on the day of an upload,
+  and the next change on purpose starts a new list.
 - A test that fails with both releases shows as "cannot tell", not as fine.
 
 ## Alternatives considered
 
 - **Only the unit tests of the last release.** They missed Bright Data's new port, because
   they compare it with our own constant.
-- **Only compare names and signatures.** It sees none of those seven changes either. Six are
-  in what a call returns and one is in the dependencies.
+- **Only compare names and signatures.** It sees none of those eight either. Seven are in
+  what a call returns and one is in the dependencies.
 - **An entry without its new value.** It would also hide a later mistake in the same place.
 - **The newest clients as their own check.** The unit tests already run with them.
 
