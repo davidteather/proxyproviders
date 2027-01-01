@@ -35,7 +35,7 @@ uv run mypy                                # strict type checking of the package
 uv run ruff check . && uv run ruff format --check .   # lint and formatting
 uv run ruff check --fix . && uv run ruff format .     # apply fixes
 uv run coverage run -m pytest tests/ --ignore=tests/integration && uv run coverage report --fail-under=95
-cd .sphinx && uv run --group docs make html           # build the docs
+cd .sphinx && uv run --group docs make html SPHINXOPTS=-W   # build the docs
 uv build                                   # build the wheel and sdist
 ```
 
@@ -56,10 +56,10 @@ Run all four before saying a change is finished.
 | `proxyproviders/exceptions.py` | The exception hierarchy under `ProxyProviderException` |
 | `tests/` | Unit tests. `tests/local_servers.py` has a local target server and proxy for end-to-end tests |
 | `tests/integration/` | Tests that call real vendor APIs. Skipped unless credentials are set. In GitHub Actions, where the log is public, its `conftest.py` cuts a failure down to the error type and source lines. They need their own pytest call there, or a session fixture that fails in teardown is reported in full on a unit test |
-| `.sphinx/` | Documentation source, including `llms.txt` |
+| `.sphinx/` | Documentation source. Guides include the matching README sections, and `conf.py` builds the published `llms.txt` from `llms.txt` here plus a list of every page |
 | `examples/` | Runnable examples |
 | `docs/` | `goals.md`, and `adrs/` with one record per decision. Not part of the published documentation |
-| `.claude/skills/` | Step-by-step guides: `add-provider` and `release` |
+| `.claude/skills/` | Step-by-step guides: `add-provider`, `release`, and `review-docs` for a larger change to the docs |
 
 ## Rules that are easy to break
 
@@ -84,6 +84,10 @@ Run all four before saying a change is finished.
   specific error code and a reason.
 - **Docs are part of the change.** A new provider, format or public method needs the
   README, the relevant `.sphinx/` page and `.sphinx/llms.txt` updated in the same change.
+  A guide shows its README section up to "Read more:", so text both need goes above that
+  line in the README, and details only in the guide. A new page needs a description at the
+  top and a line in a `toctree`. When you rename or move a page or a heading, keep old
+  links working in `.sphinx/_static/legacy-anchors.js`.
 
 ## Common tasks
 

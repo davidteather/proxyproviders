@@ -70,8 +70,11 @@ dev = [
 docs = [
     "httpx",
     "myst-parser",
+    "shibuya",
     "sphinx",
-    "sphinx-rtd-theme",
+    "sphinx-copybutton",
+    "sphinx-llm",
+    "sphinx-sitemap",
     "toml>=0.10.2",
 ]
 

@@ -14,7 +14,9 @@ provider = Webshare(api_key="your-api-key")  # or BrightData(...), or ProxyList(
 proxy = provider.get_proxy()
 
 response = requests.get(
-    "https://httpbin.org/ip", proxies=proxy.format(ProxyFormat.REQUESTS)
+    "https://httpbin.org/ip",
+    proxies=proxy.format(ProxyFormat.REQUESTS),
+    timeout=10,
 )
 ```
 
@@ -104,7 +106,7 @@ Getting credentials:
 - **Webshare:** create an account [here](https://go.dteather.com/webshare?src=proxyproviders&placement=readme) (affiliate link), then generate a token in the [API tab](https://dashboard.webshare.io/userapi/keys).
 - **Bright Data:** create an account [here](https://go.dteather.com/brightdata?src=proxyproviders&placement=readme) (affiliate link), then create an API token in the [account settings](https://brightdata.com/cp/setting/users).
 
-Keep API tokens out of your code and repository; the examples below read them from environment variables. Each provider's options are in the [provider documentation](https://davidteather.github.io/proxyproviders/#proxyproviders-supported-providers). Don't see your vendor? [Add a provider](#making-your-own-proxy-provider) or open an issue.
+Keep API tokens out of your code and repository; the examples below read them from environment variables. Each provider's options are in the [provider documentation](https://davidteather.github.io/proxyproviders/proxyproviders.html). Don't see your vendor? [Add a provider](#making-your-own-proxy-provider) or open an issue.
 
 ## Quick Start Guide
 
@@ -131,7 +133,7 @@ Providers take their own options. `Webshare` passes `search_params` to the [Webs
 
 ```py
 provider = Webshare(
-    api_key=os.environ["WEBSHARE_API_KEY"], search_params={"country_code_in": "US"}
+    api_key=os.environ["WEBSHARE_API_KEY"], search_params={"country_code__in": "US"}
 )
 ```
 
@@ -146,7 +148,9 @@ from proxyproviders import BrightData, ProxyFormat, ProxyProvider, Webshare
 def fetch_ip(provider: ProxyProvider) -> str:
     proxy = provider.get_proxy()
     response = requests.get(
-        "https://httpbin.org/ip", proxies=proxy.format(ProxyFormat.REQUESTS)
+        "https://httpbin.org/ip",
+        proxies=proxy.format(ProxyFormat.REQUESTS),
+        timeout=10,
     )
     return response.json()["origin"]
 
@@ -169,11 +173,15 @@ from proxyproviders import ProxyFormat
 
 proxy = provider.get_proxy()
 response = requests.get(
-    "https://httpbin.org/ip", proxies=proxy.format(ProxyFormat.REQUESTS)
+    "https://httpbin.org/ip",
+    proxies=proxy.format(ProxyFormat.REQUESTS),
+    timeout=10,
 )
 ```
 
 Each `get_proxy()` call returns the next proxy, so calling it per request rotates through your proxies. To have rotation and retries done for you, use [`RotatingSession`](#automatic-rotation-and-retries).
+
+If you make a `Proxy` for an HTTP proxy yourself, set `protocols` to both `http` and `https`, or leave it out. With only one of them, requests and urllib open addresses of the other kind without the proxy, so the website sees your own IP.
 
 ### httpx Proxy
 
@@ -183,26 +191,45 @@ httpx (0.26 or newer) takes one proxy URL in its `proxy=` argument, for both the
 import httpx
 from proxyproviders import ProxyFormat
 
-with httpx.Client(proxy=provider.get_proxy().format(ProxyFormat.HTTPX)) as client:
-    response = client.get("https://httpbin.org/ip")
+proxy = provider.get_proxy()
+with httpx.Client(proxy=proxy.format(ProxyFormat.HTTPX)) as client:
+    print(client.get("https://httpbin.org/ip").json())
+```
 
-async with httpx.AsyncClient(
-    proxy=provider.get_proxy().format(ProxyFormat.HTTPX)
-) as client:
-    response = await client.get("https://httpbin.org/ip")
+```py
+import asyncio
+import httpx
+from proxyproviders import ProxyFormat
+
+
+async def main():
+    proxy = provider.get_proxy()
+    async with httpx.AsyncClient(proxy=proxy.format(ProxyFormat.HTTPX)) as client:
+        response = await client.get("https://httpbin.org/ip")
+        print(response.json())
+
+
+asyncio.run(main())
 ```
 
 ### aiohttp Proxy
 
 ```py
+import asyncio
 import aiohttp
 from proxyproviders import ProxyFormat
 
-async with aiohttp.ClientSession() as session:
-    async with session.get(
-        "https://httpbin.org/ip", proxy=provider.get_proxy().format(ProxyFormat.AIOHTTP)
-    ) as response:
-        print(await response.json())
+
+async def main():
+    proxy = provider.get_proxy()
+    async with aiohttp.ClientSession() as session:
+        async with session.get(
+            "https://httpbin.org/ip", proxy=proxy.format(ProxyFormat.AIOHTTP)
+        ) as response:
+            print(await response.json())
+
+
+asyncio.run(main())
 ```
 
 ### Playwright Proxy in Python
@@ -293,7 +320,9 @@ provider = ProxyList(
 provider = ProxyList.from_file("proxies.txt")
 ```
 
-A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`. An IPv6 host needs square brackets, as in `[2001:db8::1]:8080`. A line such as `user:123:abc@gw.example.com:8080` fits two forms and is read as `host:port:user:pass`. If you mean the other one, write it as a URL: `http://user:123:abc@gw.example.com:8080`. With an IP address after the `@`, it is read as `user:pass@host:port`.
+A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`.
+
+Read more: [Your own proxy list](https://davidteather.github.io/proxyproviders/proxy-list.html) covers IPv6 addresses and passwords with a colon.
 
 ## Automatic Rotation and Retries
 
@@ -308,17 +337,7 @@ response = session.get("https://httpbin.org/ip", timeout=10)
 print(response.json(), session.last_proxy)
 ```
 
-It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it treats as a failed proxy, and when it sends the request again:
-
-- **Could not connect to the proxy, or open a tunnel through it:** retried for any HTTP method, because the request never reached the target.
-- **Any other connection error or timeout**, such as a proxy that drops the connection or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
-- **A `407 Proxy Authentication Required` response**, or any status you list in `retry_statuses`: retried for any method.
-
-A `POST` can still be sent more than once after the target has answered it. If following its redirect, or a request made by your own response hook, then fails before it could be sent, because it cannot connect or the proxy refuses to open a tunnel, the `POST` is sent again. Pass `allow_redirects=False` to rule out the redirect case.
-
-A proxy whose `protocols` lists `http` but not `https` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy. `session.get()` and the other request methods first look for a proxy for that scheme in `session.proxies` and the environment.
-
-Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried. Deciding that a response means your proxy is blocked is up to you, for example:
+It is opt-in: nothing changes for code that calls `get_proxy()` itself. Ordinary error statuses such as 404 or 500 are returned as usual. Deciding that a response means your proxy is blocked is up to you, for example:
 
 ```py
 session = RotatingSession(provider, max_retries=3, retry_statuses={403, 429})
@@ -328,16 +347,29 @@ For httpx 0.26 or newer (before 1.0), sync or async, the same behaviour comes as
 
 ```py
 import httpx
-from proxyproviders.httpx_transport import AsyncRotatingTransport, RotatingTransport
+from proxyproviders.httpx_transport import RotatingTransport
 
 with httpx.Client(transport=RotatingTransport(provider, max_retries=3)) as client:
     response = client.get("https://httpbin.org/ip")
-
-async with httpx.AsyncClient(transport=AsyncRotatingTransport(provider)) as client:
-    response = await client.get("https://httpbin.org/ip")
 ```
 
-`RotatingSession` and the httpx transports keep a connection open for every proxy they have used, so a very long list, or a new login for every request, can reach the open file limit of your system.
+```py
+import asyncio
+import httpx
+from proxyproviders.httpx_transport import AsyncRotatingTransport
+
+
+async def main():
+    transport = AsyncRotatingTransport(provider, max_retries=3)
+    async with httpx.AsyncClient(transport=transport) as client:
+        response = await client.get("https://httpbin.org/ip")
+        print(response.json())
+
+
+asyncio.run(main())
+```
+
+Read more: [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.html) lists what counts as a failed proxy, and when a `POST` is sent again.
 
 ## Reporting Failed Proxies
 
@@ -355,6 +387,8 @@ except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
 ```
 
 `provider.report_success(proxy)` puts it back early, and `provider.available_proxies()` lists the ones not currently set aside. If every proxy has failed, `get_proxy()` still returns one instead of raising. This works the same with every HTTP client, sync or async.
+
+Read more: [Failed proxies](https://davidteather.github.io/proxyproviders/failed-proxies.html)
 
 ## Choosing Which Proxy You Get
 
@@ -394,9 +428,11 @@ class USProxyAlgorithm(Algorithm):
 proxy = provider.get_proxy(USProxyAlgorithm())
 ```
 
+Read more: [Choosing a proxy](https://davidteather.github.io/proxyproviders/choosing-a-proxy.html)
+
 ## Configuration
 
-Options shared by every provider live in `ProxyConfig` ([full reference](https://davidteather.github.io/proxyproviders/#proxyproviders.proxy_provider.ProxyConfig)):
+Options shared by every provider live in `ProxyConfig`:
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -422,6 +458,8 @@ ws.list_proxies()  # calls the API again, since more than 3s have passed
 
 `list_proxies()` and `get_proxy()` are safe to call from several threads.
 
+Read more: [Configuration](https://davidteather.github.io/proxyproviders/configuration.html) covers failed refreshes and async code.
+
 ## SOCKS Proxies
 
 A proxy whose `protocols` only lists a SOCKS scheme, e.g. `["socks5"]`, is formatted with that scheme for every client:
@@ -439,7 +477,7 @@ Your HTTP client needs SOCKS support for this to work. For requests, install it 
 python -m pip install "proxyproviders[socks]"
 ```
 
-httpx needs `httpx[socks]`. It takes SOCKS5 only, and `socks5h://` needs httpx 0.28 or newer. Playwright takes a SOCKS proxy only if it has no login, and then gets `socks5://` for `socks5h://`, which also leaves the name to the proxy. aiohttp, Crawlee, urllib and Scrapy's default downloader have no built-in SOCKS support.
+Read more: [SOCKS proxies](https://davidteather.github.io/proxyproviders/socks.html) lists which clients support SOCKS, and what each one needs.
 
 ## Making Your Own Proxy Provider
 
@@ -474,6 +512,8 @@ proxy = provider.get_proxy()
 Do not call `list_proxies()` inside `_fetch_proxies`. It waits for the fetch that is running, so neither would ever finish.
 
 If you write one for a vendor other people use, please contribute it back. [CONTRIBUTING.md](https://github.com/davidteather/proxyproviders/blob/main/CONTRIBUTING.md) has the steps, and the repository includes an `add-provider` skill that walks a coding agent such as Claude Code through the whole process.
+
+Read more: [Write a provider](https://davidteather.github.io/proxyproviders/write-a-provider.html)
 
 ## How to Support The Project
 

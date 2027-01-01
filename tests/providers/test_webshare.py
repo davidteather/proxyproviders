@@ -320,8 +320,8 @@ def test_documented_search_params_example_works():
     """The README and docstring example: the keyword is search_params, not params."""
     from proxyproviders import Webshare
 
-    provider = Webshare(api_key="key", search_params={"country_code_in": "US"})
-    assert provider.search_params == {"country_code_in": "US"}
+    provider = Webshare(api_key="key", search_params={"country_code__in": "US"})
+    assert provider.search_params == {"country_code__in": "US"}
 
 
 WEBSHARE_PROXY = {

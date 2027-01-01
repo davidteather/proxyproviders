@@ -153,8 +153,9 @@ class ProxyProvider(ABC):
         """Tell the provider a proxy just failed, so :meth:`get_proxy` avoids it for a while.
 
         Nothing calls this for you unless you use
-        :class:`~proxyproviders.session.RotatingSession`; it is how your own code feeds
-        back a connection error, a ban or a bad response. The proxy stays in
+        :class:`~proxyproviders.session.RotatingSession` or a transport from
+        ``proxyproviders.httpx_transport``; it is how your own code feeds back a
+        connection error, a ban or a bad response. The proxy stays in
         :meth:`list_proxies` and comes back into rotation once the cooldown has passed. If
         every proxy is cooling down, :meth:`get_proxy` still returns one.
 

@@ -253,9 +253,11 @@ maintainer needs to know.
 
 Add the provider to each place users look:
 
-- `.sphinx/providers/<vendor>.rst`, copying `.sphinx/providers/webshare.rst`, and an
-  `.. include::` for it plus a bullet in `.sphinx/proxyproviders.rst`
-- the "Supported Proxy Providers" table and the "Getting credentials" list in `README.md`
+- `.sphinx/providers/<vendor>.rst`, copying `.sphinx/providers/webshare.rst` with its
+  description and title, plus a bullet and a `toctree` line in `.sphinx/proxyproviders.rst`
+- the "Supported Proxy Providers" table and the "Getting credentials" list in `README.md`.
+  The docs page "Get a proxy" includes both, with `placement=readme` in the links changed
+  to `placement=docs`
 - the provider list in `.sphinx/llms.txt`
 - the class docstring (how to get credentials, every parameter, a working example)
 
@@ -279,6 +281,7 @@ link.
 ## 8. Check everything
 
 ```bash
+(cd .sphinx && uv run --group docs make html SPHINXOPTS=-W)
 uv run ruff check . && uv run ruff format --check .
 uv run mypy
 uv run coverage run -m pytest tests/ --ignore=tests/integration && uv run coverage report --fail-under=95
