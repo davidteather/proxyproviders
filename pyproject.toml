@@ -61,7 +61,7 @@ dev = [
     "aiohttp",
     "httpx[socks]",
     "mypy>=1.15.0",
-    "pytest>=8.3.4",
+    "pytest>=9",
     "requests[socks]",
     "responses>=0.25.6",
     "ruff>=0.17.5",
