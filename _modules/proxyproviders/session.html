@@ -74,12 +74,14 @@
 <span class="sd">"""</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">inspect</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">threading</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">TYPE_CHECKING</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Callable</span><span class="p">,</span> <span class="n">Collection</span><span class="p">,</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="w"> </span><span class="kn">import</span> <span class="n">urlsplit</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">requests.utils</span><span class="w"> </span><span class="kn">import</span> <span class="n">select_proxy</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">urllib3.exceptions</span><span class="w"> </span><span class="kn">import</span> <span class="n">ConnectTimeoutError</span><span class="p">,</span> <span class="n">NewConnectionError</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">.models.formats</span><span class="w"> </span><span class="kn">import</span> <span class="n">TARGET_SCHEMES</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.models.proxy</span><span class="w"> </span><span class="kn">import</span> <span class="n">Proxy</span><span class="p">,</span> <span class="n">ProxyFormat</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.proxy_provider</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProxyProvider</span>
 
@@ -93,6 +95,31 @@
 <span class="n">_ALWAYS_PROXY_FAILURE_STATUSES</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">({</span><span class="mi">407</span><span class="p">})</span>
 
 <span class="n">_REQUEST_SIGNATURE</span> <span class="o">=</span> <span class="n">inspect</span><span class="o">.</span><span class="n">signature</span><span class="p">(</span><span class="n">requests</span><span class="o">.</span><span class="n">Session</span><span class="o">.</span><span class="n">request</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">_RotatedProxyURL</span><span class="p">(</span><span class="nb">str</span><span class="p">):</span>
+    <span class="k">pass</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_has_proxies</span><span class="p">(</span><span class="n">proxies</span><span class="p">:</span> <span class="n">Any</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="n">value</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">for</span> <span class="n">value</span> <span class="ow">in</span> <span class="p">(</span><span class="n">proxies</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_refuse_direct</span><span class="p">(</span><span class="n">request</span><span class="p">:</span> <span class="n">requests</span><span class="o">.</span><span class="n">PreparedRequest</span><span class="p">,</span> <span class="n">proxies</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="n">rotated</span> <span class="o">=</span> <span class="p">[</span><span class="n">k</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">proxies</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">_RotatedProxyURL</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">rotated</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">url</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">url</span> <span class="ow">or</span> <span class="s2">""</span>
+    <span class="n">scheme</span> <span class="o">=</span> <span class="n">urlsplit</span><span class="p">(</span><span class="n">url</span><span class="p">)</span><span class="o">.</span><span class="n">scheme</span>
+    <span class="k">if</span> <span class="n">scheme</span> <span class="ow">in</span> <span class="n">TARGET_SCHEMES</span> <span class="ow">and</span> <span class="n">select_proxy</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">proxies</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">InvalidSchema</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"The proxy picked for this request lists </span><span class="si">{</span><span class="n">rotated</span><span class="si">}</span><span class="s2"> in its protocols, not "</span>
+            <span class="sa">f</span><span class="s2">"'</span><span class="si">{</span><span class="n">scheme</span><span class="si">}</span><span class="s2">', so this </span><span class="si">{</span><span class="n">scheme</span><span class="si">}</span><span class="s2"> URL was not requested. If it came from a "</span>
+            <span class="sa">f</span><span class="s2">"redirect, the request that was redirected had already been sent. If the "</span>
+            <span class="sa">f</span><span class="s2">"proxy can carry </span><span class="si">{</span><span class="n">scheme</span><span class="si">}</span><span class="s2">, add '</span><span class="si">{</span><span class="n">scheme</span><span class="si">}</span><span class="s2">' to its protocols or leave them "</span>
+            <span class="sa">f</span><span class="s2">"unset. Otherwise use proxies that list '</span><span class="si">{</span><span class="n">scheme</span><span class="si">}</span><span class="s2">'."</span><span class="p">,</span>
+            <span class="n">request</span><span class="o">=</span><span class="n">request</span><span class="p">,</span>
+        <span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_never_sent</span><span class="p">(</span><span class="n">error</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
@@ -156,9 +183,20 @@
 <span class="sd">    response means "banned" is left to you: list statuses in ``retry_statuses`` or call</span>
 <span class="sd">    ``report_failure`` yourself.</span>
 
+<span class="sd">    A proxy whose ``protocols`` lists ``http`` but not ``https`` cannot carry an</span>
+<span class="sd">    ``https`` URL, and the other way round. When such a proxy is picked, the request or</span>
+<span class="sd">    redirect raises ``requests.exceptions.InvalidSchema`` instead of going out without a</span>
+<span class="sd">    proxy. The proxy is not reported and no other one is tried. :meth:`request` uses a</span>
+<span class="sd">    proxy for that scheme from ``session.proxies`` or the environment instead, if there is</span>
+<span class="sd">    one. :meth:`send` uses only one from the environment, and only after a redirect.</span>
+
 <span class="sd">    A request made with an explicit ``proxies=`` argument is sent as given, with no</span>
-<span class="sd">    rotation. Requests that upload files or stream their body are sent once and never</span>
-<span class="sd">    retried, since the body cannot be read twice.</span>
+<span class="sd">    rotation. In :meth:`request`, a map that is empty or has only ``None`` values counts</span>
+<span class="sd">    as not given, so the request is rotated. Use ``{"http": "", "https": ""}`` to send one</span>
+<span class="sd">    without a proxy. Settings from :meth:`merge_environment_settings` hold proxies only if</span>
+<span class="sd">    you pass some or ``session.proxies`` covers the URL, so a prepared request sent with</span>
+<span class="sd">    them is otherwise rotated. Requests that upload files or stream their body are sent</span>
+<span class="sd">    once and never retried, since the body cannot be read twice.</span>
 
 <span class="sd">    :param provider: Where proxies come from</span>
 <span class="sd">    :param algorithm: Selection algorithm, as for ``provider.get_proxy()``. Defaults to the</span>
@@ -196,7 +234,6 @@
         <span class="bp">self</span><span class="o">.</span><span class="n">retry_statuses</span> <span class="o">=</span> <span class="nb">frozenset</span><span class="p">(</span><span class="n">retry_statuses</span><span class="p">)</span> <span class="o">|</span> <span class="n">_ALWAYS_PROXY_FAILURE_STATUSES</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">last_proxy</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 <span class="w">        </span><span class="sd">"""The proxy used for the most recent request, whether it succeeded or not."""</span>
-        <span class="bp">self</span><span class="o">.</span><span class="n">_local</span> <span class="o">=</span> <span class="n">threading</span><span class="o">.</span><span class="n">local</span><span class="p">()</span>
 
 <div class="viewcode-block" id="RotatingSession.request">
 <a class="viewcode-back" href="../../session.html#proxyproviders.session.RotatingSession.request">[docs]</a>
@@ -214,7 +251,7 @@
         <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"self"</span><span class="p">,</span> <span class="s2">"method"</span><span class="p">,</span> <span class="s2">"url"</span><span class="p">):</span>
             <span class="n">options</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
 
-        <span class="k">if</span> <span class="n">options</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proxies"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">_has_proxies</span><span class="p">(</span><span class="n">options</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proxies"</span><span class="p">)):</span>
             <span class="k">return</span> <span class="n">requests</span><span class="o">.</span><span class="n">Session</span><span class="o">.</span><span class="n">request</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">method</span><span class="p">,</span> <span class="n">url</span><span class="p">,</span> <span class="o">**</span><span class="n">options</span><span class="p">)</span>
 
         <span class="n">method_name</span> <span class="o">=</span> <span class="p">(</span>
@@ -235,16 +272,44 @@
         <span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">:</span> <span class="n">requests</span><span class="o">.</span><span class="n">PreparedRequest</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">Any</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">requests</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Send a prepared request. Rotates like :meth:`request` unless ``proxies`` is given."""</span>
-        <span class="k">if</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_local</span><span class="p">,</span> <span class="s2">"rotating"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span> <span class="ow">or</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proxies"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">kwargs</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"proxies"</span><span class="p">):</span>
+            <span class="n">_refuse_direct</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">kwargs</span><span class="p">[</span><span class="s2">"proxies"</span><span class="p">])</span>
             <span class="k">return</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">attempt</span><span class="p">(</span><span class="n">proxies</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">requests</span><span class="o">.</span><span class="n">Response</span><span class="p">:</span>
+            <span class="n">_refuse_direct</span><span class="p">(</span><span class="n">request</span><span class="p">,</span> <span class="n">proxies</span><span class="p">)</span>
             <span class="k">return</span> <span class="n">requests</span><span class="o">.</span><span class="n">Session</span><span class="o">.</span><span class="n">send</span><span class="p">(</span>
                 <span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="o">**</span><span class="p">{</span><span class="o">**</span><span class="n">kwargs</span><span class="p">,</span> <span class="s2">"proxies"</span><span class="p">:</span> <span class="n">proxies</span><span class="p">}</span>
             <span class="p">)</span>
 
         <span class="n">replayable</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">body</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">body</span><span class="p">,</span> <span class="p">(</span><span class="nb">str</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">))</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_rotate</span><span class="p">((</span><span class="n">request</span><span class="o">.</span><span class="n">method</span> <span class="ow">or</span> <span class="s2">"GET"</span><span class="p">)</span><span class="o">.</span><span class="n">upper</span><span class="p">(),</span> <span class="n">replayable</span><span class="p">,</span> <span class="n">attempt</span><span class="p">)</span></div>
+
+
+<div class="viewcode-block" id="RotatingSession.merge_environment_settings">
+<a class="viewcode-back" href="../../session.html#proxyproviders.session.RotatingSession.merge_environment_settings">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">merge_environment_settings</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">url</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">proxies</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">stream</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">verify</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span> <span class="n">cert</span><span class="p">:</span> <span class="n">Any</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="n">given</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">proxies</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">dict</span><span class="p">(</span><span class="n">proxies</span><span class="p">)</span>
+        <span class="n">own</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">proxies</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="n">given</span> <span class="ow">or</span> <span class="p">{})}</span>
+        <span class="n">keep</span> <span class="o">=</span> <span class="n">_has_proxies</span><span class="p">(</span><span class="n">given</span><span class="p">)</span> <span class="ow">or</span> <span class="n">select_proxy</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">own</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+        <span class="n">settings</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">merge_environment_settings</span><span class="p">(</span><span class="n">url</span><span class="p">,</span> <span class="n">given</span><span class="p">,</span> <span class="n">stream</span><span class="p">,</span> <span class="n">verify</span><span class="p">,</span> <span class="n">cert</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">keep</span><span class="p">:</span>
+            <span class="n">settings</span><span class="p">[</span><span class="s2">"proxies"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+        <span class="k">return</span> <span class="n">settings</span></div>
+
+
+<div class="viewcode-block" id="RotatingSession.rebuild_proxies">
+<a class="viewcode-back" href="../../session.html#proxyproviders.session.RotatingSession.rebuild_proxies">[docs]</a>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rebuild_proxies</span><span class="p">(</span>
+        <span class="bp">self</span><span class="p">,</span> <span class="n">prepared_request</span><span class="p">:</span> <span class="n">requests</span><span class="o">.</span><span class="n">PreparedRequest</span><span class="p">,</span> <span class="n">proxies</span><span class="p">:</span> <span class="n">Any</span>
+    <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+        <span class="n">rebuilt</span> <span class="o">=</span> <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="n">rebuild_proxies</span><span class="p">(</span>  <span class="c1"># type: ignore[no-untyped-call]  # untyped in types-requests</span>
+            <span class="n">prepared_request</span><span class="p">,</span> <span class="n">proxies</span>
+        <span class="p">)</span>
+        <span class="n">prepared_request</span><span class="o">.</span><span class="n">headers</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"Proxy-Authorization"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">rebuilt</span></div>
 
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_rotate</span><span class="p">(</span>
@@ -260,11 +325,9 @@
             <span class="n">proxy</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">algorithm</span><span class="p">)</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">last_proxy</span> <span class="o">=</span> <span class="n">proxy</span>
 
-            <span class="c1"># Marks the nested send() calls that requests makes as already handled here</span>
-            <span class="n">was_rotating</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_local</span><span class="p">,</span> <span class="s2">"rotating"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">_local</span><span class="o">.</span><span class="n">rotating</span> <span class="o">=</span> <span class="kc">True</span>
+            <span class="n">proxies</span> <span class="o">=</span> <span class="n">proxy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">ProxyFormat</span><span class="o">.</span><span class="n">REQUESTS</span><span class="p">)</span>
             <span class="k">try</span><span class="p">:</span>
-                <span class="n">response</span> <span class="o">=</span> <span class="n">attempt</span><span class="p">(</span><span class="n">proxy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">ProxyFormat</span><span class="o">.</span><span class="n">REQUESTS</span><span class="p">))</span>
+                <span class="n">response</span> <span class="o">=</span> <span class="n">attempt</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">_RotatedProxyURL</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">proxies</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
             <span class="k">except</span> <span class="n">requests</span><span class="o">.</span><span class="n">exceptions</span><span class="o">.</span><span class="n">SSLError</span><span class="p">:</span>
                 <span class="k">raise</span>
             <span class="k">except</span> <span class="p">(</span>
@@ -278,8 +341,6 @@
                 <span class="k">if</span> <span class="n">is_last</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">safe_to_resend</span><span class="p">:</span>
                     <span class="k">raise</span>
                 <span class="k">continue</span>
-            <span class="k">finally</span><span class="p">:</span>
-                <span class="bp">self</span><span class="o">.</span><span class="n">_local</span><span class="o">.</span><span class="n">rotating</span> <span class="o">=</span> <span class="n">was_rotating</span>
 
             <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status_code</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">retry_statuses</span><span class="p">:</span>
                 <span class="bp">self</span><span class="o">.</span><span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>

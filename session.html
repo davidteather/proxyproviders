@@ -48,6 +48,8 @@
 <li><a class="reference internal" href="#proxyproviders.session.RotatingSession.last_proxy"><code class="docutils literal notranslate"><span class="pre">RotatingSession.last_proxy</span></code></a></li>
 <li><a class="reference internal" href="#proxyproviders.session.RotatingSession.request"><code class="docutils literal notranslate"><span class="pre">RotatingSession.request()</span></code></a></li>
 <li><a class="reference internal" href="#proxyproviders.session.RotatingSession.send"><code class="docutils literal notranslate"><span class="pre">RotatingSession.send()</span></code></a></li>
+<li><a class="reference internal" href="#proxyproviders.session.RotatingSession.merge_environment_settings"><code class="docutils literal notranslate"><span class="pre">RotatingSession.merge_environment_settings()</span></code></a></li>
+<li><a class="reference internal" href="#proxyproviders.session.RotatingSession.rebuild_proxies"><code class="docutils literal notranslate"><span class="pre">RotatingSession.rebuild_proxies()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -120,9 +122,19 @@ proxy, since it usually comes from the target. A slow target cannot be told apar
 from a slow proxy, so a read timeout counts against the proxy. Deciding that a
 response means “banned” is left to you: list statuses in <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code> or call
 <code class="docutils literal notranslate"><span class="pre">report_failure</span></code> yourself.</p>
+<p>A proxy whose <code class="docutils literal notranslate"><span class="pre">protocols</span></code> lists <code class="docutils literal notranslate"><span class="pre">http</span></code> but not <code class="docutils literal notranslate"><span class="pre">https</span></code> cannot carry an
+<code class="docutils literal notranslate"><span class="pre">https</span></code> URL, and the other way round. When such a proxy is picked, the request or
+redirect raises <code class="docutils literal notranslate"><span class="pre">requests.exceptions.InvalidSchema</span></code> instead of going out without a
+proxy. The proxy is not reported and no other one is tried. <a class="reference internal" href="#proxyproviders.session.RotatingSession.request" title="proxyproviders.session.RotatingSession.request"><code class="xref py py-meth docutils literal notranslate"><span class="pre">request()</span></code></a> uses a
+proxy for that scheme from <code class="docutils literal notranslate"><span class="pre">session.proxies</span></code> or the environment instead, if there is
+one. <a class="reference internal" href="#proxyproviders.session.RotatingSession.send" title="proxyproviders.session.RotatingSession.send"><code class="xref py py-meth docutils literal notranslate"><span class="pre">send()</span></code></a> uses only one from the environment, and only after a redirect.</p>
 <p>A request made with an explicit <code class="docutils literal notranslate"><span class="pre">proxies=</span></code> argument is sent as given, with no
-rotation. Requests that upload files or stream their body are sent once and never
-retried, since the body cannot be read twice.</p>
+rotation. In <a class="reference internal" href="#proxyproviders.session.RotatingSession.request" title="proxyproviders.session.RotatingSession.request"><code class="xref py py-meth docutils literal notranslate"><span class="pre">request()</span></code></a>, a map that is empty or has only <code class="docutils literal notranslate"><span class="pre">None</span></code> values counts
+as not given, so the request is rotated. Use <code class="docutils literal notranslate"><span class="pre">{&quot;http&quot;:</span> <span class="pre">&quot;&quot;,</span> <span class="pre">&quot;https&quot;:</span> <span class="pre">&quot;&quot;}</span></code> to send one
+without a proxy. Settings from <a class="reference internal" href="#proxyproviders.session.RotatingSession.merge_environment_settings" title="proxyproviders.session.RotatingSession.merge_environment_settings"><code class="xref py py-meth docutils literal notranslate"><span class="pre">merge_environment_settings()</span></code></a> hold proxies only if
+you pass some or <code class="docutils literal notranslate"><span class="pre">session.proxies</span></code> covers the URL, so a prepared request sent with
+them is otherwise rotated. Requests that upload files or stream their body are sent
+once and never retried, since the body cannot be read twice.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -162,6 +174,34 @@ if this one fails. Takes the same arguments as <code class="docutils literal not
 <dt class="sig sig-object py" id="proxyproviders.session.RotatingSession.send">
 <span class="sig-name descname"><span class="pre">send</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">request</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">PreparedRequest</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Response</span></span></span><a class="reference internal" href="_modules/proxyproviders/session.html#RotatingSession.send"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.session.RotatingSession.send" title="Link to this definition"></a></dt>
 <dd><p>Send a prepared request. Rotates like <a class="reference internal" href="#proxyproviders.session.RotatingSession.request" title="proxyproviders.session.RotatingSession.request"><code class="xref py py-meth docutils literal notranslate"><span class="pre">request()</span></code></a> unless <code class="docutils literal notranslate"><span class="pre">proxies</span></code> is given.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="proxyproviders.session.RotatingSession.merge_environment_settings">
+<span class="sig-name descname"><span class="pre">merge_environment_settings</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">url</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">proxies</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stream</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">verify</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cert</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="reference internal" href="_modules/proxyproviders/session.html#RotatingSession.merge_environment_settings"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.session.RotatingSession.merge_environment_settings" title="Link to this definition"></a></dt>
+<dd><p>Check the environment and merge it with some settings.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="proxyproviders.session.RotatingSession.rebuild_proxies">
+<span class="sig-name descname"><span class="pre">rebuild_proxies</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">prepared_request</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">PreparedRequest</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">proxies</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">Any</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">Any</span></span></span><a class="reference internal" href="_modules/proxyproviders/session.html#RotatingSession.rebuild_proxies"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.session.RotatingSession.rebuild_proxies" title="Link to this definition"></a></dt>
+<dd><p>This method re-evaluates the proxy configuration by considering the
+environment variables. If we are redirected to a URL covered by
+NO_PROXY, we strip the proxy configuration. Otherwise, we set missing
+proxy keys for this URL (in case they were stripped by a previous
+redirect).</p>
+<p>This method also replaces the Proxy-Authorization header where
+necessary.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>dict</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
