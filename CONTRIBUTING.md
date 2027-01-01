@@ -102,6 +102,10 @@ paste the output into the pull request:
 RUN_INTEGRATION_TESTS=1 YOURVENDOR_API_KEY=... uv run pytest tests/integration/test_<vendor>_integration.py -v
 ```
 
+A failure on your machine can show proxy logins, so check the output before you paste it.
+On `main` the log is public, so a failure there shows only the error type and the source
+lines that led to it.
+
 ### 5. Documentation
 
 - `.sphinx/providers/<vendor>.rst`, plus a bullet and an include in `.sphinx/proxyproviders.rst`

@@ -42,7 +42,8 @@ jobs:
             PROXY_MONSTER_API_KEY: ${{ secrets.PROXY_MONSTER_API_KEY }}
             PROXY_MONSTER_SERVICE_ID: ${{ secrets.PROXY_MONSTER_SERVICE_ID }}
         run: |
-          uv run coverage run -m pytest
+          uv run coverage run -m pytest --ignore=tests/integration
+          uv run coverage run --append -m pytest tests/integration
           uv run coverage report --fail-under=95
           uv run coverage xml
 
