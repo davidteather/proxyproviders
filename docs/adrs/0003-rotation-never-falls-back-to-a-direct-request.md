@@ -6,8 +6,8 @@
 
 ## Context
 
-People use a proxy so that the target does not see their own IP address. A request that
-skips the proxy still works, so nobody notices.
+People use a proxy to hide their own IP address. A request that skips it still works, so
+nobody notices.
 
 In 0.3.0 `RotatingSession` did this in several cases. `session.send()` in a response hook
 was taken for a call that already had a proxy. An `https` URL through a proxy that only lists
@@ -23,36 +23,39 @@ skip the proxy only when the user asks for that.
   `RotatingSession` raises `requests.exceptions.InvalidSchema`. The httpx transports use
   the proxy anyway.
 - The provider has no proxies: `ValueError`.
-- Every proxy is cooling down after a failure: one of them is used anyway.
+- Every proxy is cooling down: one of them is used anyway.
 
-Asking for it means passing `proxies={"http": "", "https": ""}`. Any map with a value that
-is not `None` is used as given. In `session.get()` and the other request methods,
-`session.proxies` and the proxy variables of the environment can cover a scheme that the
-picked proxy does not list.
+Asking for it means passing your own `proxies`, such as `{"http": "", "https": ""}`. The map
+is used as `requests` would use it, so a scheme it does not cover goes out directly. An
+empty map does not count, and in `session.get()` and the other request methods neither does
+one with only `None` values.
+
+In those methods, `session.proxies` and the environment can name another proxy for a
+scheme that the picked one does not list. An empty string in `session.proxies` sends that
+scheme directly.
 
 ## Alternatives considered
 
-- **Log a warning and send it.** The IP address is already out when somebody reads the log.
+- **Log a warning and send it.** The IP address is out before somebody reads the log.
 - **Try the next proxy.** A wrong `protocols` list is a setup mistake, and this hides it.
-- **Leave it to the docs.** They were right about the format, but the session promises a
-  proxy for each request.
+- **Leave it to the docs.** The session promises a proxy for each request.
 
 ## Consequences
 
 **Good**
 
-- A missing proxy is an error you see, not a leak you find later.
+- A missing proxy is an error, not a leak you find later.
 
 **Bad, and known limits**
 
-- Since 0.3.1, code that relied on a direct request goes through a proxy or raises.
+- Since 0.3.1, code that relied on a direct request is rotated or raises.
 - This covers the rotating helpers. With `proxy.format(ProxyFormat.REQUESTS)` and plain
   `requests`, a scheme that is not listed still goes out directly.
 - A `Proxy` subclass whose `format()` returns an empty map is still sent directly.
 
 ## Security and operations
 
-This protects the user's IP address. Treat a new way around it as a security bug.
+Treat a new way around this as a security bug.
 
 ## Verification
 

@@ -40,7 +40,7 @@ repository secret. It does not know the proxy logins that the vendor returns.
 
 **Bad, and known limits**
 
-- Gap: a malformed proxy in the environment still shows its login, also in our own
+- Gap: a malformed proxy in the environment can still show its login, also in our own
   `ProxyFetchException`.
 - Gap: some vendor errors quote the vendor's answer, which could hold a login or key.
 - In the CI log a refused key and a timeout are both just `ProxyFetchException`.
