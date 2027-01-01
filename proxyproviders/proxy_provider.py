@@ -1,4 +1,6 @@
 import logging
+import math
+import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -17,7 +19,6 @@ from typing import (
 import requests
 from requests.cookies import RequestsCookieJar, extract_cookies_to_jar
 
-from .algorithms import _Lock
 from .exceptions import ProxyFetchException
 from .models.proxy import Proxy
 
@@ -79,9 +80,9 @@ class ProxyProvider(ABC):
         # Proxies reported as failing, and when each may be handed out again
         self._cooldowns: Dict[Tuple[str, int, str, str], datetime] = {}
         # Guards the cached proxies and timestamps
-        self._lock = _Lock()
+        self._lock = threading.Lock()
         # Held while fetching, so concurrent callers trigger one fetch instead of one each
-        self._refresh_lock = _Lock()
+        self._refresh_lock = threading.Lock()
 
         # Initialize default algorithm (RoundRobin for state persistence)
         from .algorithms import RoundRobin
@@ -174,8 +175,10 @@ class ProxyProvider(ABC):
         if cooldown is None:
             cooldown = self.config.failure_cooldown
         with self._lock:
-            self._cooldowns[self._health_key(proxy)] = datetime.now() + timedelta(
-                seconds=min(cooldown, 1e9)
+            self._cooldowns[self._health_key(proxy)] = (
+                datetime.max
+                if cooldown == math.inf
+                else datetime.now() + timedelta(seconds=cooldown)
             )
 
     def report_success(self, proxy: Proxy) -> None:
@@ -211,38 +214,18 @@ class ProxyProvider(ABC):
                 "The API key has a line break or a non-ASCII character in it"
             )
 
-        answers: List[requests.Response] = []
-
-        def note_answers(request: requests.PreparedRequest) -> requests.PreparedRequest:
-            cast(Any, request).register_hook(
-                "response", lambda answer, **_: answers.append(answer)
-            )
-            return request
-
         headers = {"Authorization": authorization}
         cookies = RequestsCookieJar()
         for _ in range(31):
-            try:
-                response = send(
-                    url,
-                    headers=headers,
-                    cookies=cookies,
-                    auth=note_answers,
-                    timeout=self.config.timeout,
-                    allow_redirects=False,
-                    **kwargs,
-                )
-            except ValueError as e:
-                if (
-                    isinstance(e, requests.exceptions.RequestException)
-                    or not answers
-                    or not answers[-1].is_redirect
-                ):
-                    raise
-                raise ProxyFetchException(
-                    "The provider's API redirected to an address that is not valid",
-                    status_code=answers[-1].status_code,
-                ) from None
+            response = send(
+                url,
+                headers=headers,
+                cookies=cookies,
+                auth=lambda request: request,
+                timeout=self.config.timeout,
+                allow_redirects=False,
+                **kwargs,
+            )
             target = getattr(getattr(response, "next", None), "url", None)
             if not isinstance(target, str):
                 return response
@@ -304,8 +287,11 @@ class ProxyProvider(ABC):
             with self._lock:
                 has_proxies = bool(self._proxies)
                 if has_proxies and not force_refresh:
-                    self._retry_refresh_after = datetime.now() + timedelta(
-                        seconds=min(self.config.refresh_retry_delay, 1e9)
+                    delay = self.config.refresh_retry_delay
+                    self._retry_refresh_after = (
+                        datetime.max
+                        if delay == math.inf
+                        else datetime.now() + timedelta(seconds=delay)
                     )
             if force_refresh or not has_proxies:
                 raise

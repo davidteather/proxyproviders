@@ -115,7 +115,9 @@ def _format_playwright(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
     host = host_for_url(proxy.proxy_address)
     playwright_proxy = {"server": f"{protocol}://{host}:{proxy.port}"}
 
-    if proxy.username or proxy.password:
+    if (proxy.username and proxy.password) or (
+        protocol.startswith("http") and (proxy.username or proxy.password)
+    ):
         playwright_proxy["username"] = proxy.username or ""
         playwright_proxy["password"] = proxy.password or ""
 

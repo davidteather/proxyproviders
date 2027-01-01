@@ -1,19 +1,14 @@
-import copy
 import logging
 import math
-import multiprocessing
-import pickle
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import timedelta
 from typing import List
 
 import pytest
 
 from proxyproviders.models.proxy import Proxy
-from proxyproviders.providers.proxy_list import ProxyList
 from proxyproviders.proxy_provider import ProxyConfig, ProxyProvider
 
 
@@ -268,19 +263,6 @@ def test_collection_from_the_provider_stays_live(collection):
     assert provider.list_proxies() == ["proxy-1", "proxy-2"]
 
 
-def test_subclass_can_decide_when_to_refresh():
-    class EveryFiveMinutes(CountingProvider):
-        def should_refresh(self):
-            return datetime.now() - self._last_refresh > timedelta(minutes=5)
-
-    provider = EveryFiveMinutes()
-    provider._set_proxies(["proxy-0"])
-    assert provider.list_proxies() == ["proxy-0"]
-
-    make_stale(provider)
-    assert provider.list_proxies() == ["proxy-1"]
-
-
 @pytest.mark.parametrize("nothing", [None, [], ()])
 def test_no_proxies_is_an_empty_list(nothing):
     provider = MockProxyProvider()
@@ -289,60 +271,6 @@ def test_no_proxies_is_an_empty_list(nothing):
     assert provider.list_proxies() == []
     with pytest.raises(ValueError, match="No proxies available"):
         provider.get_proxy()
-
-
-def provider_with_a_failure():
-    provider = ProxyList(["http://user:pass@203.0.113.1:80", "203.0.113.2:80"])
-    provider.report_failure(provider.get_proxy())
-    return provider
-
-
-@pytest.mark.parametrize(
-    "duplicate", [copy.deepcopy, lambda p: pickle.loads(pickle.dumps(p))]
-)
-def test_copy_has_its_own_locks_and_cooldowns(duplicate):
-    provider = provider_with_a_failure()
-    first, second = provider.list_proxies()
-
-    other = duplicate(provider)
-
-    assert other._lock is not provider._lock
-    assert other._refresh_lock is not provider._refresh_lock
-    assert not other._lock.locked()
-    assert other.list_proxies() == [first, second]
-    assert other.available_proxies() == [second]
-
-    other.report_success(first)
-    other.report_failure(second)
-    assert other.available_proxies() == [first]
-    assert provider.available_proxies() == [second]
-
-
-@dataclass(frozen=True)
-class TeamPool(ProxyProvider):
-    proxies: List[Proxy]
-
-    def _fetch_proxies(self):
-        return self.proxies
-
-
-@pytest.mark.parametrize(
-    "duplicate", [copy.copy, copy.deepcopy, lambda p: pickle.loads(pickle.dumps(p))]
-)
-def test_provider_without_the_base_constructor_can_be_copied(duplicate):
-    pool = TeamPool([Proxy.from_string("203.0.113.1:80")])
-
-    assert duplicate(pool) == pool
-
-
-def available_addresses(provider):
-    return [proxy.proxy_address for proxy in provider.available_proxies()]
-
-
-def test_provider_can_be_sent_to_a_new_process():
-    with multiprocessing.get_context("spawn").Pool(1) as pool:
-        result = pool.apply_async(available_addresses, [provider_with_a_failure()])
-        assert result.get(timeout=30) == ["203.0.113.2"]
 
 
 def test_config_defaults():

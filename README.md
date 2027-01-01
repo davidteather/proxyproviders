@@ -358,7 +358,7 @@ except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
 
 ## Choosing Which Proxy You Get
 
-`get_proxy()` takes a selection algorithm. The default is round robin. When the list changes, for example because a proxy failed, it continues with the proxy that was next.
+`get_proxy()` takes a selection algorithm. The default is round robin.
 
 ```py
 from proxyproviders.algorithms import First, Random, RoundRobin
@@ -420,7 +420,7 @@ time.sleep(5)
 ws.list_proxies()  # calls the API again, since more than 3s have passed
 ```
 
-`list_proxies()` and `get_proxy()` are safe to call from several threads. A provider can also be passed to another process, which then keeps its own list, cooldowns and position in the list. The copy holds your API key and the proxy passwords, so treat a pickled provider as a secret.
+`list_proxies()` and `get_proxy()` are safe to call from several threads.
 
 ## SOCKS Proxies
 

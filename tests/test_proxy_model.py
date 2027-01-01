@@ -531,6 +531,12 @@ class TestSocksFormatting:
             "socks5://proxy.example.com:1080"
         )
 
+    def test_playwright_leaves_half_a_socks_login_out(self, socks_proxy):
+        socks_proxy.username, socks_proxy.password = "user", ""
+        assert socks_proxy.format(ProxyFormat.PLAYWRIGHT) == {
+            "server": "socks5://proxy.example.com:1080"
+        }
+
     def test_playwright_has_no_socks5h(self, socks_proxy):
         socks_proxy.protocols = ["socks5h"]
         assert socks_proxy.format(ProxyFormat.PLAYWRIGHT)["server"] == (
