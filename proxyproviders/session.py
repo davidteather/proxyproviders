@@ -37,7 +37,7 @@ _REQUEST_SIGNATURE = inspect.signature(_Session.request)
 
 class _RotatedProxyURL(str):
     def __repr__(self) -> str:
-        return repr(re.sub("(//[^:]*):.*@", r"\1:***@", str(self)))
+        return repr(re.sub("(?s)(//[^:]*):.*@", r"\1:***@", str(self)))
 
 
 def _has_proxies(proxies: Any) -> bool:
@@ -113,8 +113,8 @@ class RotatingSession(requests.Session):
     * Any other connection error or timeout, such as a proxy that drops the connection
       or stops responding, also while it opens a tunnel: retried for ``GET``, ``HEAD``
       and ``OPTIONS`` only. Other methods may already have been acted on, so the error
-      is raised instead. A connection that breaks off in the middle of the answer raises
-      too: no other proxy is tried and the proxy is not reported.
+      is raised instead. If the connection breaks off in the middle of the answer, no
+      other proxy is tried and the proxy is not reported.
     * A ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method.
 

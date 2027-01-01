@@ -506,7 +506,7 @@ def test_url_format_of_a_subclass_with_its_own_to_url(proxy_class, url):
 def test_curl_refuses_a_login_that_it_would_ignore(proxy, field, character):
     unusable = replace(proxy, **{field: f"s3cret{character}"})
 
-    with pytest.raises(ValueError, match=f"The {field} of the proxy") as caught:
+    with pytest.raises(ValueError, match="username or password of the proxy") as caught:
         unusable.format(ProxyFormat.CURL)
 
     assert "s3cret" not in str(caught.value)

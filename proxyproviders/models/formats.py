@@ -37,9 +37,9 @@ class ProxyFormat(Enum):
     """``{"http": url, "https": url}`` for the ``proxies=`` argument of requests"""
 
     CURL = "curl"
-    """``["-x", url]`` arguments for the curl command line. A login with a line break or
-    another control character raises ``ValueError``, because curl would connect without
-    the proxy."""
+    """``["-x", url]`` arguments for the curl command line. A login with a line break, a
+    tab or another character below U+0020 raises ``ValueError``, because curl can connect
+    without the proxy then."""
 
     HTTPX = "httpx"
     """URL string for the ``proxy=`` argument of ``httpx.Client`` / ``httpx.AsyncClient``"""
@@ -63,8 +63,9 @@ class ProxyFormat(Enum):
 
     ENV = "env"
     """``HTTP_PROXY`` / ``HTTPS_PROXY`` (and ``ALL_PROXY`` for SOCKS) environment variables,
-    in upper and lower case, for subprocesses and tools that read them. curl connects
-    without the proxy if the login has a line break or another control character."""
+    in upper and lower case, for subprocesses and tools that read them. curl can
+    connect without the proxy if the login has a line break, a tab or another character
+    below U+0020."""
 
     HOST_PORT_USER_PASS = "host_port_user_pass"
     """``host:port:username:password``, the plain-text line many proxy tools import"""
@@ -114,13 +115,13 @@ def _format_scheme_map(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
 
 
 def _format_curl(proxy: "Proxy", **kwargs: Any) -> List[str]:
-    for field in ("username", "password"):
-        if re.search(r"[\x00-\x1f]", str(getattr(proxy, field))):
-            raise ValueError(
-                f"The {field} of the proxy has a line break or another control character "
-                "in it. curl would connect without the proxy."
-            )
-    return ["-x", proxy.to_url()]
+    url = proxy.to_url()
+    if re.match(r"(?:\w+://)?[^/?#]*%[01][0-9A-Fa-f][^/?#]*@", url):
+        raise ValueError(
+            "The username or password of the proxy has a line break or another control "
+            "character in it. curl can connect without the proxy then."
+        )
+    return ["-x", url]
 
 
 def _format_playwright(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:

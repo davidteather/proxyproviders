@@ -55,4 +55,4 @@ If you set `protocols` of an HTTP proxy, list both `http` and `https`. With only
 
 You get a `ValueError` such as `Proxy 3 in the list: Invalid port in proxy: it must be from 1 to 65535`. It gives the position and not the text, because the text can hold a password. Blank lines and comments in a file are not counted.
 
-Put a comment on its own line. After `host:port:user:pass` it becomes part of the password, and the proxy answers 407.
+Put a comment on its own line. After `host:port:user:pass` it becomes part of the password, and the proxy usually answers 407.
