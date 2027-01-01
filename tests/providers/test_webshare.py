@@ -503,8 +503,9 @@ def test_created_at_is_read_on_every_python_version(
 @pytest.mark.skipif(
     sys.version_info >= (3, 11), reason="Python itself reads or refuses this form"
 )
-def test_fraction_after_the_hour_is_read_on_python_3_10(mock_webshare):
-    created_at = mock_webshare._parse_timestamp("2025-02-27T15.5Z")
+@pytest.mark.parametrize("separator", ["T", "t", " "])
+def test_fraction_after_the_hour_is_read_on_python_3_10(mock_webshare, separator):
+    created_at = mock_webshare._parse_timestamp(f"2025-02-27{separator}15.5Z")
 
     assert created_at == datetime(2025, 2, 27, 15, 0, 0, 500000, timezone.utc)
 

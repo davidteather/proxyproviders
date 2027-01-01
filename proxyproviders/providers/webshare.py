@@ -148,13 +148,10 @@ class Webshare(ProxyProvider):
     def _parse_timestamp(self, timestamp: Optional[str]) -> Optional[datetime]:
         """Parses an ISO 8601 timestamp string into a datetime object."""
         if timestamp:
-            try:
-                timestamp = re.sub(
-                    r"(?<=[:T]\d\d)\.\d+",
-                    lambda part: part[0][:7].ljust(7, "0"),
-                    timestamp,
-                )
-                return datetime.fromisoformat(re.sub("Z$", "+00:00", timestamp))
-            except ValueError:
-                return None
+            padded = re.sub(r"\.\d+", lambda part: part[0][:7].ljust(7, "0"), timestamp)
+            for text in (timestamp, re.sub("Z$", "+00:00", padded)):
+                try:
+                    return datetime.fromisoformat(text)
+                except ValueError:
+                    continue
         return None
