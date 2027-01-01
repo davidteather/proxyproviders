@@ -267,6 +267,7 @@ Add the provider to each place users look:
 
 - `.sphinx/providers/<vendor>.rst`, copying `.sphinx/providers/webshare.rst` with its
   description and title, plus a bullet and a `toctree` line in `.sphinx/proxyproviders.rst`
+- its title for search results in `search_titles` in `.sphinx/conf.py`
 - the `Providers` row in `.sphinx/api.rst`, and the example under "Create the provider" in
   `.sphinx/get-a-proxy.md`
 - the "Supported Proxy Providers" table and the "Getting credentials" list in `README.md`.

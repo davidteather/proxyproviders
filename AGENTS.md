@@ -88,8 +88,9 @@ builds the docs on 3.13. Run them all before saying a change is finished.
   README, the relevant `.sphinx/` page and `.sphinx/llms.txt` updated in the same change.
   A guide shows its README section up to "Read more:", so text both need goes above that
   line in the README, and details only in the guide. A new page needs a description at the
-  top and a line in a `toctree`. When you rename or move a heading, keep old links
-  working in `.sphinx/_static/legacy-anchors.js`.
+  top and a line in a `toctree`, and a title for search results in `search_titles` in
+  `.sphinx/conf.py` if people could find it by searching. When you rename or move a
+  heading, keep old links working in `.sphinx/_static/legacy-anchors.js`.
   A guide for another library, such as `.sphinx/curl-cffi.md`, names the version it was
   tested with. CI does not run those examples, so run them through a local proxy when you
   change them.
