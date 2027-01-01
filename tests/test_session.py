@@ -92,6 +92,20 @@ def test_retry_statuses_moves_on_from_a_blocked_proxy(make_http_proxy, target):
     assert session.provider.available_proxies() == [working.proxy()]
 
 
+def test_a_response_hook_can_change_the_params_for_the_retry(make_http_proxy, target):
+    blocked = make_http_proxy(forced_status=403)
+    working = make_http_proxy()
+    session = session_for([blocked.proxy(), working.proxy()], retry_statuses={403})
+    params = {"key": "old"}
+
+    def renew_key(response, **kwargs):
+        params["key"] = "new"
+
+    session.get(target.url, params=params, hooks={"response": renew_key}, timeout=10)
+
+    assert working.requests == [("GET", target.url + "?key=new")]
+
+
 def test_status_is_returned_as_is_without_retry_statuses(make_http_proxy, target):
     blocked = make_http_proxy(forced_status=403)
     working = make_http_proxy()

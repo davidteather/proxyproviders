@@ -100,13 +100,17 @@ class RotatingSession(requests.Session):
     is tried again on the next one, up to ``max_retries`` more times. It works with any
     provider, including :class:`~proxyproviders.providers.proxy_list.ProxyList`.
 
+    Connections are reused, so a gateway that changes the address itself keeps the same
+    one for ``https``. See :ref:`rotating-gateway`.
+
     What counts as a failed proxy, and when the request is sent again:
 
-    * Failing to connect to the proxy, or to open a tunnel through it: retried for any
-      HTTP method, because the request never reached the target.
+    * Failing to connect to the proxy, or a proxy that refuses to open a tunnel: retried
+      for any HTTP method, because the request never reached the target.
     * Any other connection error or timeout, such as a proxy that drops the connection
-      or stops responding: retried for ``GET``, ``HEAD`` and ``OPTIONS`` only. Other
-      methods may already have been acted on, so the error is raised instead.
+      or stops responding, also while it opens a tunnel: retried for ``GET``, ``HEAD``
+      and ``OPTIONS`` only. Other methods may already have been acted on, so the error
+      is raised instead.
     * A ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method.
 

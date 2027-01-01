@@ -29,6 +29,8 @@ class BrightData(ProxyProvider):
     :param use_super_proxy: Optional flag to use super proxy instead of targeting specific IPs, this is enabled by default. If you want to target specific IPs or have consistent IPs for a session, set this to False.
     :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.
 
+    The super proxy changes the exit IP for you, but for ``https`` a client that reuses its connection keeps the same one. See :ref:`rotating-gateway`.
+
     Example:
 
     .. code-block:: python

@@ -10,6 +10,7 @@ from .formats import (
     ProxyFormat,
     format_proxy,
     host_for_url,
+    login_text,
     parse_proxy_string,
 )
 
@@ -124,8 +125,8 @@ class Proxy:
         host = host_for_url(self.proxy_address)
         if not self.username and not self.password:
             return f"{protocol}://{host}:{self.port}"
-        username = quote(self.username, safe="")
-        password = quote(self.password, safe="")
+        username = quote(login_text(self.username), safe="")
+        password = quote(login_text(self.password), safe="")
         return f"{protocol}://{username}:{password}@{host}:{self.port}"
 
     @overload
