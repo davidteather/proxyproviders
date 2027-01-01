@@ -270,6 +270,7 @@ class TestErrorsNeverRepeatTheText:
             "http://user:s3cret@host",
             "http://user:s3cret@host:0",
             "http://user:s3cret@host:abc",
+            "http://host:80:user:s3cret",
             "http://user:s3cret@host:99999",
             "http://user:s3cret@host:80/path",
             "http://user:s3cret@ho st:80",
@@ -287,6 +288,14 @@ class TestErrorsNeverRepeatTheText:
         with pytest.raises(ValueError) as caught:
             Proxy.from_string(text)
         assert "s3cret" not in "".join(traceback.format_exception(caught.value))
+        assert caught.value.__context__ is None
+
+    @pytest.mark.parametrize("separator", ["/", "?", "#"])
+    @pytest.mark.parametrize("scheme", ["", "http://"])
+    def test_reserved_character_in_a_login_is_named(self, scheme, separator):
+        with pytest.raises(ValueError, match="Percent-encode") as caught:
+            Proxy.from_string(f"{scheme}user:s3{separator}cret@203.0.113.7:8080")
+        assert "s3" not in str(caught.value)
 
     @pytest.mark.parametrize(
         "text", ["user:12345678:host:80", "http://user:pass@host:12345678"]
@@ -370,6 +379,8 @@ class TestTextThatParsedToTheWrongProxy:
         [
             "http//203.0.113.7:8080",
             "http//203.0.113.7:8080:user:pass",
+            "http//user:123:abc@203.0.113.7:8080",
+            "DOMAIN\\user:123:abc@gw.example.com:8080",
             "http://203.0.113.7:80\t25",
             "user:pass@203.0.113.7:80\n25",
         ],

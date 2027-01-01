@@ -1,6 +1,5 @@
 from datetime import datetime
 from typing import Any, Dict, List, Optional, cast
-from urllib.parse import urljoin
 
 import requests
 
@@ -82,25 +81,31 @@ class Webshare(ProxyProvider):
 
             params: Optional[Dict[str, Any]] = {**default_params, **self.search_params}
             headers = {"Authorization": authorization}
+            cookies = requests.cookies.RequestsCookieJar()
             url = f"{self._BASE_URL}/proxy/list"
             try:
-                for _ in range(30):
+                for _ in range(31):
                     response = requests.get(
                         url,
                         params=params,
                         headers=headers,
+                        cookies=cookies,
                         auth=lambda request: request,
                         timeout=self.config.timeout,
                         allow_redirects=False,
                     )
-                    if response.is_redirect is not True:
+                    redirect = getattr(response, "next", None)
+                    if not isinstance(redirect, requests.PreparedRequest):
                         break
-                    target = urljoin(url, response.headers["location"])
+                    target = str(redirect.url)
                     if cast(Any, requests.Session()).should_strip_auth(url, target):
                         headers = {}
+                    cookies.update(response.cookies)
                     url, params = target, None
                 else:
-                    raise requests.exceptions.TooManyRedirects("too many redirects")
+                    raise requests.exceptions.TooManyRedirects(
+                        "Exceeded 30 redirects.", response=response
+                    )
                 response.raise_for_status()  # Raises HTTPError for bad responses
             except requests.exceptions.RequestException as e:
                 raise ProxyFetchException(

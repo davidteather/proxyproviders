@@ -1,5 +1,4 @@
 from typing import Any, Dict, List, Optional, cast
-from urllib.parse import urljoin
 
 import requests
 
@@ -215,24 +214,28 @@ class BrightData(ProxyProvider):
             )
 
         headers = {"Authorization": authorization}
+        cookies = requests.cookies.RequestsCookieJar()
         url = f"{self._BASE_URL}{path}"
         try:
-            for _ in range(30):
+            for _ in range(31):
                 response = requests.request(
                     method,
                     url,
                     headers=headers,
                     params=params,
                     json=json,
+                    cookies=cookies,
                     auth=lambda request: request,
                     timeout=self.config.timeout,
                     allow_redirects=False,
                 )
-                if response.is_redirect is not True:
+                redirect = getattr(response, "next", None)
+                if not isinstance(redirect, requests.PreparedRequest):
                     break
-                target = urljoin(url, response.headers["location"])
+                target = str(redirect.url)
                 if cast(Any, requests.Session()).should_strip_auth(url, target):
                     headers = {}
+                cookies.update(response.cookies)
                 url, params = target, None
         except requests.exceptions.RequestException as e:
             raise ProxyFetchException(

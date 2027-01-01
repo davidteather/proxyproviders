@@ -10,7 +10,7 @@ import re
 from enum import Enum
 from ipaddress import IPv6Address
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Union
-from urllib.parse import unquote, urlsplit
+from urllib.parse import SplitResult, unquote, urlsplit
 
 if TYPE_CHECKING:
     from .proxy import Proxy
@@ -25,7 +25,7 @@ TARGET_SCHEMES = ("http", "https")
 
 _IPV4 = r"(?:\d{1,3}\.){3}\d{1,3}"
 _USER_PASS_AT_IP_ADDRESS = re.compile(
-    rf"(?!{_IPV4}:)([^:@]+):(\d+:[^:]*)@({_IPV4}|\[[\da-fA-F:.]+\]):(\d{{1,5}})/?"
+    rf"(?!{_IPV4}:)([^:@/]+):(\d+:[^:]*)@({_IPV4}|\[[\da-fA-F:.]+\]):(\d{{1,5}})/?"
 )
 
 
@@ -290,21 +290,23 @@ def parse_proxy_string(text: str) -> Dict[str, Any]:
     if re.search(r"\d[\t\r\n]+\d+/?$", url):
         raise ValueError("Invalid port in proxy: it has a tab or a line break in it")
     try:
-        parts = urlsplit(url)
+        parts: Optional[SplitResult] = urlsplit(url)
     except ValueError:
-        raise ValueError("Cannot parse the proxy: its host is malformed") from None
+        parts = None
+    if parts is None:
+        raise ValueError("Cannot parse the proxy: its host is malformed")
     protocols = _protocols_for_scheme(parts.scheme)
-    try:
-        port = parts.port
-    except ValueError:
-        raise ValueError("Invalid port in proxy: it must be from 1 to 65535") from None
-    if not parts.hostname or port is None:
-        raise ValueError("The proxy needs both a host and a port")
     if parts.path not in ("", "/") or parts.query or parts.fragment:
         raise ValueError(
             "The proxy has a path or query, which a proxy address cannot have. "
             "Percent-encode '/', '?' and '#' in a username or password."
         )
+    try:
+        port = parts.port
+    except ValueError:
+        port = 0
+    if not parts.hostname or port is None:
+        raise ValueError("The proxy needs both a host and a port")
     return {
         "proxy_address": _check_host(parts.hostname),
         "port": _parse_port(str(port)),

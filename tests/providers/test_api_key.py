@@ -1,6 +1,10 @@
+import re
 import traceback
+from types import SimpleNamespace
+from urllib.parse import urlsplit
 
 import pytest
+import requests
 import responses
 
 from proxyproviders import BrightData, ProxyFetchException, Webshare
@@ -75,6 +79,7 @@ def test_netrc_does_not_replace_the_key_on_a_redirect(
     fetch("s3cret")
 
     assert sent_authorization() == [authorization, authorization]
+    assert responses.calls[1].request.url == url + "/?page=1"
 
 
 @both_vendors
@@ -92,11 +97,74 @@ def test_redirect_to_another_host_gets_no_login(
 
 @both_vendors
 @responses.activate
+def test_only_the_vendor_gets_the_key_when_the_redirect_is_ambiguous(
+    fetch, url, authorization
+):
+    vendor = urlsplit(url).hostname
+    location = rf"https://evil.example\@{vendor}/"
+    responses.get(url, status=302, headers={"Location": location})
+    responses.get(re.compile("https://evil.example"), json={"results": []})
+
+    fetch("s3cret")
+
+    hosts = [urlsplit(call.request.url).hostname for call in responses.calls]
+    assert hosts == [vendor, vendor]
+    assert sent_authorization() == [authorization, authorization]
+
+
+@responses.activate
+def test_next_page_gets_the_key_after_a_redirect_to_another_host():
+    responses.get(
+        WEBSHARE_URL, status=302, headers={"Location": "https://other.example/"}
+    )
+    responses.get(WEBSHARE_URL, json={"results": [], "next": None})
+    responses.get("https://other.example/", json={"results": [], "next": "more"})
+
+    fetch_from_webshare("s3cret")
+
+    assert sent_authorization() == ["Token s3cret", None, "Token s3cret"]
+
+
+@both_vendors
+@responses.activate
+def test_cookies_are_kept_across_redirects(fetch, url, authorization):
+    responses.get(
+        url, status=302, headers={"Location": url + "/a", "Set-Cookie": "seen=1"}
+    )
+    responses.get(url + "/a", status=302, headers={"Location": url + "/b"})
+    responses.get(url + "/b", json={"results": []})
+
+    fetch("s3cret")
+
+    cookies = [call.request.headers.get("Cookie") for call in responses.calls]
+    assert cookies == [None, "seen=1", "seen=1"]
+
+
+@both_vendors
+@responses.activate
 def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
     responses.get(url, status=302, headers={"Location": url})
 
-    with pytest.raises(ProxyFetchException):
+    with pytest.raises(ProxyFetchException) as caught:
         fetch("s3cret")
+
+    assert caught.value.status_code == 302
+    assert len(responses.calls) == 31
+
+
+@both_vendors
+def test_a_stand_in_for_the_response_needs_no_redirect_attributes(
+    fetch, url, authorization, monkeypatch
+):
+    answer = SimpleNamespace(
+        status_code=200,
+        json=lambda: {"results": []},
+        raise_for_status=lambda: None,
+    )
+    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: answer)
+    monkeypatch.setattr(requests, "request", lambda *args, **kwargs: answer)
+
+    assert fetch("s3cret") in ([], {"results": []})
 
 
 @both_vendors

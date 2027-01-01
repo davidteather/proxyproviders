@@ -45,7 +45,7 @@ Common mistakes:
 - The Webshare option is `search_params=`, not `params=`.
 - `ProxyFormat.HTTPX` is a string for `proxy=`, which needs httpx 0.26 or newer. httpx removed the `proxies=` argument.
 - `list_proxies()` and `get_proxy()` are not coroutines; do not `await` them.
-- `Proxy.from_string` needs square brackets around an IPv6 host. It reads `user:123:abc@gw.example.com:8080` as `host:port:user:pass`, so write that one as a URL. Its `ValueError` never repeats the text, and `ProxyList` adds the position of the bad entry.
+- `Proxy.from_string` needs square brackets around an IPv6 host. It reads `user:123:abc@gw.example.com:8080` as `host:port:user:pass`, so write that one as a URL. With an IP address after the `@` it reads `user:pass@host:port`. Its `ValueError` never repeats the text, and `ProxyList` adds the position of the bad entry.
 - SOCKS proxies need `pip install "proxyproviders[socks]"` for requests, or `httpx[socks]` for httpx.
 
 ## Docs
