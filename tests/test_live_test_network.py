@@ -9,9 +9,7 @@ LIVE_CONFTEST = Path(__file__).parent / "integration" / "conftest.py"
 
 @pytest.fixture
 def run_live_test(pytester, monkeypatch, target, http_proxy):
-    for name in ("http_proxy", "all_proxy"):
-        monkeypatch.delenv(name, raising=False)
-        monkeypatch.delenv(name.upper(), raising=False)
+    monkeypatch.setenv("no_proxy", "*")
 
     def run(line, api_host):
         pytester.makeconftest(LIVE_CONFTEST.read_text())
@@ -62,7 +60,7 @@ def test_live_test_reaches_the_api(run_live_test, target):
         "requests.get(NOT_THE_API)",
         "ignore_errors(requests.get, NOT_THE_API)",
         "requests.get(API, proxies={'http': PROXY})",
-        "requests.get(API, proxies={'http': SOCKS_PROXY})",
+        "requests.get(API, proxies={'http': SOCKS_PROXY}, timeout=5)",
         "RotatingSession(ProxyList([PROXY])).get(API)",
         "httpx.get(API, proxy=PROXY)",
         "asyncio.run(aiohttp_get(NOT_THE_API))",
@@ -70,7 +68,10 @@ def test_live_test_reaches_the_api(run_live_test, target):
     ],
 )
 def test_live_test_reaches_nothing_else(line, run_live_test, target, http_proxy):
-    run_live_test(line, "localhost").assert_outcomes(failed=1)
+    result = run_live_test(line, "localhost")
+
+    result.assert_outcomes(failed=1)
+    assert "may only connect to its API_HOST" in result.stdout.str()
     assert target.hits == http_proxy.requests == http_proxy.rejected == []
 
 

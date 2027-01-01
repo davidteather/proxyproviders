@@ -22,8 +22,12 @@ gh run list --branch main --limit 5
 ```
 
 Use a patch version for fixes, docs and CI only, and a minor version for a new vendor,
-format, class or setting. What a breaking change means for the version number is in
+format, class or setting. A change that breaks working code waits for the next major
+version, with the exceptions in
 [decision 0002](../../../docs/adrs/0002-working-code-keeps-working.md).
+
+A red job in the `Vendor APIs` workflow is named after the vendor whose API or test account
+needs a look. Tell the maintainer, who decides whether the release waits for it.
 
 ## 2. Change the version in a pull request
 

@@ -91,8 +91,9 @@ above 95%.
 ### 4. Live API check
 
 Create `tests/integration/test_<vendor>_integration.py`, modelled on
-`test_webshare_integration.py`. It lists proxies through the vendor's API and checks that we
-can read them. It never sends a request through a proxy, because that costs money on every
+`test_webshare_integration.py`. It lists proxies through the vendor's API and passes them to
+`assert_readable`, which checks that we can read them. The other checks in that file are
+about Webshare. The test never sends a request through a proxy, because that costs money on every
 push, and a connection to anything but its `API_HOST` fails the test. Only call endpoints
 that read, and look up their price and rate limit in the vendor's docs.
 
@@ -110,7 +111,7 @@ A failure on your machine can show proxy logins, so check the output before you 
 On `main` the log is public, so a failure there shows only the error type, the HTTP status
 and the source lines that led to it.
 
-The maintainer adds the secrets to the repository. Until then the job is skipped. When a
+The maintainer adds the secrets to the repository. Until then the test is skipped. When a
 test account runs out, only that vendor's job turns red, and the maintainer renews it or
 deletes its secrets.
 

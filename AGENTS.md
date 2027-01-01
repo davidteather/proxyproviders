@@ -91,7 +91,7 @@ Run all four before saying a change is finished.
 
 **Add a proxy vendor.** Follow the `add-provider` skill in
 `.claude/skills/add-provider/SKILL.md`. It covers the whole process, including the two
-steps that need the maintainer: the affiliate link and the integration-test secret.
+steps that need the maintainer: the affiliate link and the secret for the live check.
 
 **Add an output format.** In `proxyproviders/models/formats.py`, add a `ProxyFormat`
 member with a docstring saying exactly which argument of which library it is passed to,

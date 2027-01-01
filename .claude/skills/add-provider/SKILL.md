@@ -245,15 +245,16 @@ Then:
 - Run it locally with a real key and keep the output for the pull request:
   `RUN_INTEGRATION_TESTS=1 YOURVENDOR_API_KEY=... uv run pytest tests/integration/test_<vendor>_integration.py -v -rs`
   A failure on your machine can show proxy logins, so check the output before pasting it.
-- Call the API only inside tests and fixtures, not at import or in a session fixture.
-  The log on `main` is public, so `conftest.py` cuts a failure there down to the error type,
-  the HTTP status if our error has one, and the source lines that led to it. It does not
+- Call the API only inside tests and module or function fixtures. The connection check does
+  not see code at import, a session fixture or a child process.
+- The log on `main` is public, so `conftest.py` cuts a failure there down to the error type,
+  the HTTP status if the error has one, and the source lines that led to it. It does not
   cover code that runs at import, a thread or task that outlives its test, or a login used in
   a skip reason or the name of a test or subtest.
 
 **What the maintainer does:** add each secret under Settings > Secrets and variables >
 Actions, with the name from the `env:` block. When a test account or key runs out, only
-that vendor's job turns red. Then renew it, or delete its secrets so that the job is
+that vendor's job turns red. Then renew it, or delete its secrets so that the test is
 skipped.
 
 If the contributor has no key and cannot get one, say so in the pull request instead of

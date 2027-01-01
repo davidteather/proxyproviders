@@ -21,7 +21,7 @@ the proxy logins that the vendor returns.
 - If an error from `requests` would show the login of a picked proxy, we replace its
   message and drop the error attached to it.
 - In GitHub Actions a failing live test shows its name, the error type, the HTTP status if
-  our error has one, and the source lines. Every other value is dropped.
+  the error has one, and the source lines. Every other value is dropped.
 
 Code that still shows a password or a key is a bug, also if the error comes from another
 library.
