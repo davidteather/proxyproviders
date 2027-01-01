@@ -150,7 +150,9 @@ class Webshare(ProxyProvider):
         if timestamp:
             try:
                 timestamp = re.sub(
-                    r"\.\d+", lambda part: part[0][:7].ljust(7, "0"), timestamp
+                    r"(?<=:\d\d)\.\d+",
+                    lambda part: part[0][:7].ljust(7, "0"),
+                    timestamp,
                 )
                 return datetime.fromisoformat(re.sub("Z$", "+00:00", timestamp))
             except ValueError:
