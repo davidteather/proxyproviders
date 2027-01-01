@@ -15,6 +15,7 @@ if os.getenv("GITHUB_ACTIONS"):
             report.longrepr = "\n".join([call.excinfo.typename, *map(str, frames)])
         return report
 
-    @pytest.hookimpl(tryfirst=True)
     def pytest_runtest_logreport(report):
         report.sections.clear()
+        if isinstance(report, pytest.SubtestReport):
+            report.context.kwargs.clear()
