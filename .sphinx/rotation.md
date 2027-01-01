@@ -27,6 +27,8 @@ Each of these sets the proxy aside, as [`report_failure`](failed-proxies.md) doe
 | A `407 Proxy Authentication Required` response, or any status you list in `retry_statuses` | Every method, `POST` included |
 :::
 
+With `RotatingSession`, a SOCKS5 proxy that drops the connection or stops responding before it has connected to the website belongs in the first row, so a `POST` is sent again too.
+
 `max_retries` is how many more proxies to try, 2 by default. When they run out, you get the last error or the last response.
 
 File uploads and streamed bodies are sent once and never retried.
