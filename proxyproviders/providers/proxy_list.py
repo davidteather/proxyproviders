@@ -16,7 +16,8 @@ class ProxyList(ProxyProvider):
         or text in any form :meth:`Proxy.from_string` accepts: a URL such as
         ``http://user:pass@host:port`` or ``socks5://host:port``, or ``host:port:user:pass``
     :param config: Configuration for the proxy provider. View the ProxyConfig class docs for more information.
-    :raises ValueError: If an entry cannot be parsed, or the list is empty
+    :raises ValueError: If an entry cannot be parsed, or the list is empty. The message
+        gives the position of the entry, not its text, which can hold a password.
 
     Example:
 
@@ -44,9 +45,12 @@ class ProxyList(ProxyProvider):
         config: Optional[ProxyConfig] = None,
     ):
         super().__init__(config)
-        self._source: List[Proxy] = [
-            p if isinstance(p, Proxy) else Proxy.from_string(p) for p in proxies
-        ]
+        self._source: List[Proxy] = []
+        for position, p in enumerate(proxies, start=1):
+            try:
+                self._source.append(p if isinstance(p, Proxy) else Proxy.from_string(p))
+            except ValueError as e:
+                raise ValueError(f"Proxy {position} in the list: {e}") from None
         if not self._source:
             raise ValueError("ProxyList needs at least one proxy")
 
@@ -56,7 +60,8 @@ class ProxyList(ProxyProvider):
     ) -> "ProxyList":
         """Load proxies from a text file with one proxy per line.
 
-        Blank lines and lines starting with ``#`` are skipped.
+        Blank lines and lines starting with ``#`` are skipped, and not counted in the
+        position that an error gives.
 
         :param path: Path to the file
         :param config: Configuration for the proxy provider

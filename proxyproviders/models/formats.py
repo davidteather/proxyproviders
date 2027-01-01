@@ -23,9 +23,9 @@ SOCKS_SCHEMES = ("socks5", "socks5h", "socks4", "socks4a")
 # URL schemes of the *target* request that HTTP clients key their proxy maps on.
 TARGET_SCHEMES = ("http", "https")
 
-_COULD_BE_USER_PASS_AT_HOST_PORT = re.compile(
-    r"(?:[^.:@]+:\d+:[^:]*@(?:.*@)?(?:[^:@]+|\[.+\])"
-    r"|[^:@]+:\d+:[^:@]*@(?:[\d.]+|\[.+\])):\d{1,5}/?"
+_IPV4 = r"(?:\d{1,3}\.){3}\d{1,3}"
+_USER_PASS_AT_IP_ADDRESS = re.compile(
+    rf"(?!{_IPV4}:)([^:@]+):(\d+:[^:]*)@({_IPV4}|\[[\da-fA-F:.]+\]):(\d{{1,5}})/?"
 )
 
 
@@ -214,10 +214,10 @@ def _split_host_port_line(text: str) -> Optional[List[str]]:
     """Split ``host:port[:user:pass]`` into its pieces, or None if it is not that form.
 
     The host may be a bracketed IPv6 address. The password is everything after the third
-    separator, so it may contain ``:`` and ``@``.
+    separator, so it may contain ``:`` and ``@``. In ``user:123:abc@203.0.113.7:8080``
+    nobody has the username ``abc@203.0.113.7``, so that is ``user:pass@host:port``.
 
-    :raises ValueError: if the host is an IPv6 address without brackets, or the text
-        reads equally well as ``user:pass@host:port``
+    :raises ValueError: if the host is an IPv6 address without brackets
     """
     if text.startswith("["):
         host, bracket, rest = text[1:].partition("]")
@@ -232,19 +232,20 @@ def _split_host_port_line(text: str) -> Optional[List[str]]:
     if text.startswith("["):
         return pieces
 
+    login_first = _USER_PASS_AT_IP_ADDRESS.fullmatch(text)
+    if login_first and 0 < int(login_first[4]) < 65536:
+        username, password, host, port = login_first.groups()
+        return [host.strip("[]"), port, unquote(username), unquote(password)]
+
     for colons in range(text.count(":")):
         try:
-            IPv6Address(text.rsplit(":", colons)[0])
+            address = IPv6Address(text.rsplit(":", colons)[0])
         except ValueError:
             continue
-        raise ValueError(
-            "An IPv6 proxy address needs square brackets, e.g. '[2001:db8::1]:8080'"
-        )
-    if _COULD_BE_USER_PASS_AT_HOST_PORT.fullmatch(text):
-        raise ValueError(
-            "Cannot tell whether the proxy is 'host:port:username:password' or "
-            "'username:password@host:port'. Write it as a URL, starting with http://"
-        )
+        if not address.is_reserved:
+            raise ValueError(
+                "An IPv6 proxy address needs square brackets, e.g. '[2001:db8::1]:8080'"
+            )
     return pieces
 
 
@@ -261,8 +262,8 @@ def parse_proxy_string(text: str) -> Dict[str, Any]:
     password is everything after the third colon, so it may itself contain ``:`` or
     ``@``. An IPv6 host is written in square brackets, e.g. ``[2001:db8::1]:8080``.
 
-    :raises ValueError: if the text is not one of these forms, or fits two of them. The
-        message never repeats the text, which can hold a password.
+    :raises ValueError: if the text is not one of these forms. The message never repeats
+        the text, which can hold a password.
     """
     text = text.strip()
     if not text:
@@ -286,8 +287,8 @@ def parse_proxy_string(text: str) -> Dict[str, Any]:
             )
 
     url = text if "://" in text else f"http://{text}"
-    if any(character in "\t\r\n" for character in url):
-        raise ValueError("A proxy URL cannot contain a tab or a line break")
+    if re.search(r"\d[\t\r\n]+\d+/?$", url):
+        raise ValueError("Invalid port in proxy: it has a tab or a line break in it")
     try:
         parts = urlsplit(url)
     except ValueError:
