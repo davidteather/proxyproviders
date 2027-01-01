@@ -48,7 +48,7 @@ print(response.json())
 ## Installation
 
 ```sh
-python -m pip install proxyproviders
+pip install proxyproviders
 ```
 
 Python 3.10 or newer. The full documentation is [here](https://davidteather.github.io/proxyproviders), and there are runnable [examples in the repository](https://github.com/davidteather/proxyproviders/tree/main/examples).
@@ -86,6 +86,9 @@ Rotation and retries are available if you want them ([`RotatingSession`](#automa
 | [Playwright](#playwright-proxy-in-python) | `browser.new_context(proxy=...)` | `ProxyFormat.PLAYWRIGHT` |
 | [Scrapy](#scrapy-proxy) | `Request(meta={"proxy": ...})` | `ProxyFormat.SCRAPY` |
 | [Crawlee](#crawlee-for-python-proxy) | `ProxyConfiguration(proxy_urls=[...])` | `proxy.to_url()` |
+| [curl_cffi](https://davidteather.github.io/proxyproviders/curl-cffi.html) | `curl_cffi.get(url, proxy=...)` | `proxy.to_url()` |
+| [youtube-transcript-api](https://davidteather.github.io/proxyproviders/youtube-transcript-api.html) | `GenericProxyConfig(http_url=...)` | `proxy.to_url()` |
+| [JobSpy](https://davidteather.github.io/proxyproviders/jobspy.html) | `scrape_jobs(proxies=[...])` | `proxy.to_url()` |
 | urllib | `urllib.request.ProxyHandler(...)` | `ProxyFormat.URLLIB` |
 | [curl](#curl-and-subprocesses) | `curl -x ...` | `ProxyFormat.CURL` |
 | [Any subprocess](#curl-and-subprocesses) | `HTTP_PROXY` / `HTTPS_PROXY` variables | `ProxyFormat.ENV` |
@@ -485,7 +488,7 @@ In requests and curl, `socks5://` looks up the site's name on your machine, whil
 Your HTTP client needs SOCKS support for this to work. For requests, install it with:
 
 ```sh
-python -m pip install "proxyproviders[socks]"
+pip install "proxyproviders[socks]"
 ```
 
 Read more: [SOCKS proxies](https://davidteather.github.io/proxyproviders/socks.html) lists which clients support SOCKS, and what each one needs.

@@ -4,7 +4,7 @@
 Bright Data
 ===========
 
-:doc:`/quickstart` shows how to send a request with it.
+:ref:`Create the provider <create-the-provider>` with your API key and zone, then :doc:`use it with your HTTP client </clients>`.
 
 .. _brightdata-certificate:
 
@@ -15,7 +15,7 @@ If ``https`` addresses fail with ``CERTIFICATE_VERIFY_FAILED``, you probably nee
 
 Download it from `Bright Data's certificate page <https://docs.brightdata.com/general/account/ssl-certificate>`__, unzip it and pass the path of ``brightdata_root_ca_44445.crt`` to your client. ``provider`` is your ``BrightData`` provider.
 
-With requests, and the same way with ``RotatingSession``:
+With requests. With ``RotatingSession``, pass ``verify=`` on each call too, because ``session.verify`` loses to the environment variable ``REQUESTS_CA_BUNDLE``:
 
 .. code-block:: python
 
@@ -44,7 +44,7 @@ With httpx:
     with httpx.Client(proxy=proxy, verify=context) as client:
         response = client.get("https://httpbin.org/ip")
 
-With a rotating transport, pass it there instead: ``RotatingTransport(provider, verify=context)``.
+With a rotating transport, pass it there instead: ``RotatingTransport(provider, verify=context)``, or ``AsyncRotatingTransport(provider, verify=context)`` in async code.
 
 The client then trusts only this certificate, so use it only for requests through Bright Data.
 

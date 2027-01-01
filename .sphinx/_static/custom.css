@@ -135,6 +135,15 @@ button.js-menu {
     visibility: hidden;
   }
 }
+@media (min-width: 768px) {
+  .sy-head-nav {
+    min-width: 0;
+  }
+  .sy-head-links {
+    min-width: 0;
+    flex-shrink: 9;
+  }
+}
 #copy-page-trigger button {
   scroll-margin-top: 5rem;
 }
