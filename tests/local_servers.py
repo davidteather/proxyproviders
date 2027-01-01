@@ -27,8 +27,7 @@ class _TargetHandler(http.server.BaseHTTPRequestHandler):
         if self.path in self.server.routes:
             status, location = self.server.routes[self.path]
             self.send_response(status)
-            if location:
-                self.send_header("Location", location)
+            self.send_header("Location", location)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
@@ -90,26 +89,11 @@ class _ProxyHandler(http.server.BaseHTTPRequestHandler):
         self.send_response(response.status)
         if response.getheader("Location"):
             self.send_header("Location", response.getheader("Location"))
-        if server.behaviour == "cut_body":
-            self.send_header("Transfer-Encoding", "chunked")
-            self.end_headers()
-            self.wfile.write(b"%x\r\n%s\r\n" % (len(payload), payload))
-            return
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
 
     do_GET = do_POST = do_HEAD = _forward
-
-    def do_CONNECT(self):
-        if self.server.behaviour != "close_tunnel":
-            self.send_error(501)
-            return
-        self.server.requests.append((self.command, self.path))
-        self.send_response(200)
-        self.end_headers()
-        self.connection.recv(65536)
-        self.close_connection = True
 
     def log_message(self, *args):
         pass
@@ -145,7 +129,7 @@ class TargetServer(_Server):
         return self.httpd.hits
 
     @property
-    def routes(self) -> Dict[str, Tuple[int, Optional[str]]]:
+    def routes(self) -> Dict[str, Tuple[int, str]]:
         return self.httpd.routes
 
 

@@ -5,18 +5,7 @@ Nothing else in the package uses this module, and it is the only one that needs 
 """
 
 import threading
-from functools import partial
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    AsyncIterator,
-    Callable,
-    Collection,
-    Dict,
-    Iterator,
-    Optional,
-    Tuple,
-)
+from typing import TYPE_CHECKING, Any, Collection, Dict, Optional, Tuple
 
 try:
     import anyio.to_thread
@@ -50,39 +39,6 @@ _PROXY_FAULTS = (
 
 # Over https a proxy's own 407 is raised as an error, so a 407 response is the target's
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
-
-
-class _ReportingStream(httpx.SyncByteStream):
-    def __init__(self, stream: Any, report_cut_off: Callable[[], None]):
-        self._stream = stream
-        self._report_cut_off = report_cut_off
-
-    def __iter__(self) -> Iterator[bytes]:
-        try:
-            yield from self._stream
-        except (httpx.ReadError, httpx.RemoteProtocolError):
-            self._report_cut_off()
-            raise
-
-    def close(self) -> None:
-        self._stream.close()
-
-
-class _AsyncReportingStream(httpx.AsyncByteStream):
-    def __init__(self, stream: Any, report_cut_off: Callable[[], None]):
-        self._stream = stream
-        self._report_cut_off = report_cut_off
-
-    async def __aiter__(self) -> AsyncIterator[bytes]:
-        try:
-            async for chunk in self._stream:
-                yield chunk
-        except (httpx.ReadError, httpx.RemoteProtocolError):
-            self._report_cut_off()
-            raise
-
-    async def aclose(self) -> None:
-        await self._stream.aclose()
 
 
 class _Rotation:
@@ -154,9 +110,8 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
       proxy's own 407 is a proxy error, so a 407 response comes from the target. Unless
       you list 407, it does not count against the proxy and is retried for ``GET``,
       ``HEAD`` and ``OPTIONS`` only.
-    * an error while the body is read: not retried, because httpx reads the body after the
-      transport has returned the response. A body cut short counts against the proxy, a
-      timeout does not
+    * an error while the body is read: neither retried nor counted against the proxy,
+      because httpx reads the body after the transport has returned the response
 
     Anything else is returned or raised exactly as httpx would. httpx reports a failed
     TLS handshake with the target as a connect error, so that also counts against the
@@ -224,9 +179,6 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
                 continue
 
             self.provider.report_success(proxy)
-            response.stream = _ReportingStream(
-                response.stream, partial(self.provider.report_failure, proxy)
-            )
             return response
 
         raise AssertionError(
@@ -307,9 +259,6 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
                 continue
 
             self.provider.report_success(proxy)
-            response.stream = _AsyncReportingStream(
-                response.stream, partial(self.provider.report_failure, proxy)
-            )
             return response
 
         raise AssertionError(

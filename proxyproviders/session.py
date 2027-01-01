@@ -5,21 +5,8 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
-from contextvars import ContextVar
-from dataclasses import dataclass
-from itertools import dropwhile
 from traceback import walk_tb
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    Callable,
-    Collection,
-    Dict,
-    Iterator,
-    List,
-    Optional,
-    Union,
-)
+from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
 from urllib.parse import urlsplit
 
 import requests
@@ -46,32 +33,17 @@ class _RotatedProxyURL(str):
     pass
 
 
-@dataclass
-class _Sent:
-    request: requests.PreparedRequest
-    through_proxy: bool
-    response: Optional[requests.Response] = None
-
-
-_sent_in_attempt: ContextVar[Optional[List[_Sent]]] = ContextVar(
-    "_sent_in_attempt", default=None
-)
-
-
 def _has_proxies(proxies: Any) -> bool:
     return any(value is not None for value in (proxies or {}).values())
 
 
-def _record_or_refuse(
-    request: requests.PreparedRequest, proxies: Dict[str, str]
-) -> _Sent:
+def _refuse_direct(request: requests.PreparedRequest, proxies: Dict[str, str]) -> None:
     rotated = [k for k, v in proxies.items() if isinstance(v, _RotatedProxyURL)]
     if not rotated:
-        return _Sent(request, through_proxy=False)
+        return
     url = request.url or ""
     scheme = urlsplit(url).scheme
-    selected = select_proxy(url, proxies)
-    if scheme in TARGET_SCHEMES and selected is None:
+    if scheme in TARGET_SCHEMES and select_proxy(url, proxies) is None:
         raise requests.exceptions.InvalidSchema(
             f"The proxy picked for this request lists {rotated} in its protocols, not "
             f"'{scheme}', so this {scheme} URL was not requested. If it came from a "
@@ -80,37 +52,6 @@ def _record_or_refuse(
             f"unset. Otherwise use proxies that list '{scheme}'.",
             request=request,
         )
-    sent = _Sent(request, selected is None or isinstance(selected, _RotatedProxyURL))
-    sent_in_attempt = _sent_in_attempt.get()
-    if sent_in_attempt is not None:
-        sent_in_attempt.append(sent)
-    return sent
-
-
-def _same_request(one: requests.PreparedRequest, other: Any) -> bool:
-    return isinstance(other, requests.PreparedRequest) and (
-        (one.method, one.url, one.body) == (other.method, other.url, other.body)
-    )
-
-
-def _causes(error: BaseException) -> Iterator[BaseException]:
-    # Why: __context__ is not followed, it holds whatever the *caller* was handling
-    seen = set()
-    pending = [error]
-    while pending:
-        current = pending.pop()
-        if id(current) in seen:
-            continue
-        seen.add(id(current))
-        yield current
-
-        linked = [
-            getattr(current, "reason", None),
-            getattr(current, "original_error", None),
-            current.__cause__,
-            *current.args,
-        ]
-        pending.extend(item for item in linked if isinstance(item, BaseException))
 
 
 def _never_sent(error: BaseException) -> bool:
@@ -120,13 +61,54 @@ def _never_sent(error: BaseException) -> bool:
     through it. ``requests`` also raises ``ProxyError`` when a proxy drops the connection
     *after* relaying the request, so the exception type alone does not answer this.
     """
-    for cause in _causes(error):
-        if isinstance(cause, (NewConnectionError, ConnectTimeoutError)):
+    # Why: __context__ is not followed, it holds whatever the *caller* was handling
+    seen = set()
+    pending = [error]
+    while pending:
+        current = pending.pop()
+        if id(current) in seen:
+            continue
+        seen.add(id(current))
+
+        if isinstance(current, (NewConnectionError, ConnectTimeoutError)):
             return True
-        if isinstance(cause, requests.exceptions.ConnectTimeout):
+        if isinstance(current, requests.exceptions.ConnectTimeout):
             return True
-        if isinstance(cause, OSError) and "Tunnel connection failed" in str(cause):
+        if isinstance(current, OSError) and "Tunnel connection failed" in str(current):
             return True
+
+        linked = [
+            getattr(current, "reason", None),
+            getattr(current, "original_error", None),
+            current.__cause__,
+            *current.args,
+        ]
+        pending.extend(item for item in linked if isinstance(item, BaseException))
+    return False
+
+
+def _same_request(one: Any, other: Any) -> bool:
+    return (
+        isinstance(one, requests.PreparedRequest)
+        and isinstance(other, requests.PreparedRequest)
+        and (one.method, one.url, one.body) == (other.method, other.url, other.body)
+    )
+
+
+def _was_answered(error: requests.RequestException, method_name: str) -> bool:
+    original = current = None
+    for frame, _ in walk_tb(error.__traceback__):
+        step = frame.f_code.co_name
+        if step == "send" and isinstance(frame.f_locals.get("self"), requests.Session):
+            current = frame.f_locals.get("request")
+            if original is None and getattr(current, "method", None) == method_name:
+                original = current
+        elif step == "prepare_request" and original is None:
+            return False
+        elif step == "resolve_redirects" and _same_request(original, current):
+            return True
+        elif step == "dispatch_hook" and _same_request(original, current):
+            return not _same_request(original, error.request)
     return False
 
 
@@ -143,39 +125,28 @@ class RotatingSession(requests.Session):
 
     * Failing to connect to the proxy, or to open a tunnel through it: retried for any
       HTTP method, because the request never reached the target.
-    * Any other connection error or timeout, such as a proxy that drops the connection,
-      cuts the body short or stops responding: retried for ``GET``, ``HEAD`` and
-      ``OPTIONS`` only. Other methods may already have been acted on, so the error is
-      raised instead.
+    * Any other connection error or timeout, such as a proxy that drops the connection
+      or stops responding: retried for ``GET``, ``HEAD`` and ``OPTIONS`` only. Other
+      methods may already have been acted on, so the error is raised instead.
     * A ``407 Proxy Authentication Required`` response to an ``http`` URL, or any status
       you list in ``retry_statuses``: retried for any method. For an ``https`` URL the
       proxy's own 407 is a failure to open the tunnel, so a 407 response comes from the
       target. Unless you list 407, it does not count against the proxy and is retried
       for ``GET``, ``HEAD`` and ``OPTIONS`` only.
 
-    Once the target has answered a ``POST``, a later failure, from following its redirect
-    or from a request that a response hook or auth handler makes, does not send the
-    ``POST`` again. Neither does the status of a page that it redirected to or that a hook
-    returned. The exception is a hook or auth handler that sends the same ``POST`` once
-    more, as digest login does: what happens to that one counts as if it was the first.
-
-    A ``GET`` is sent again when the later failure is a connection error or timeout, or
-    the status is one you listed, and its hooks run again. Other errors are raised at
-    once, such as an ``HTTPError`` from a hook, a certificate that cannot be verified, or
-    a body cut short or tunnel closed in a request that the hook made.
-
-    A request that a hook or auth handler makes with a session can count against the proxy
-    only if it is sent with the ``proxies`` the hook was given. With ``stream=True`` you
-    read the body after the request has returned, so a failure while reading it is neither
-    retried nor counted.
+    Once the target has answered a ``POST``, a failure to follow its redirect, or of a
+    request that a response hook makes, counts against the proxy but does not send the
+    ``POST`` again. The exception is a hook or auth handler that sends the same ``POST``
+    once more, as digest login does: if that one could not be sent, the ``POST`` starts
+    over on the next proxy. A status you listed is retried even if it is that of a page
+    the ``POST`` redirected to or that a hook returned.
 
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
-    raised exactly as ``requests`` would. A TLS error such as a certificate that cannot
-    be verified is raised without blaming the proxy, since it usually comes from the
-    target. A target that is slow or drops the connection cannot be told apart from a
-    proxy that does, so that counts against the proxy. Deciding that a response means
-    "banned" is left to you: list statuses in ``retry_statuses`` or call
-    ``report_failure`` yourself.
+    raised exactly as ``requests`` would. A TLS error is raised without blaming the
+    proxy, since it usually comes from the target. So is a body that is cut short. A slow
+    target cannot be told apart from a slow proxy, so a read timeout counts against the
+    proxy. Deciding that a response means "banned" is left to you: list statuses in
+    ``retry_statuses`` or call ``report_failure`` yourself.
 
     A proxy whose ``protocols`` lists ``http`` but not ``https`` cannot carry an
     ``https`` URL, and the other way round. When such a proxy is picked, the request or
@@ -268,16 +239,14 @@ class RotatingSession(requests.Session):
     ) -> requests.Response:
         """Send a prepared request. Rotates like :meth:`request` unless ``proxies`` is given."""
         if kwargs.get("proxies"):
-            sent = _record_or_refuse(request, kwargs["proxies"])
-            sent.response = super().send(request, **kwargs)
-            return sent.response
+            _refuse_direct(request, kwargs["proxies"])
+            return super().send(request, **kwargs)
 
         def attempt(proxies: Dict[str, str]) -> requests.Response:
-            sent = _record_or_refuse(request, proxies)
-            sent.response = requests.Session.send(
+            _refuse_direct(request, proxies)
+            return requests.Session.send(
                 self, request, **{**kwargs, "proxies": proxies}
             )
-            return sent.response
 
         replayable = request.body is None or isinstance(request.body, (str, bytes))
         return self._rotate((request.method or "GET").upper(), replayable, attempt)
@@ -316,89 +285,33 @@ class RotatingSession(requests.Session):
             self.last_proxy = proxy
 
             proxies = proxy.format(ProxyFormat.REQUESTS)
-            sent: List[_Sent] = []
-            token = _sent_in_attempt.set(sent)
             try:
                 response = attempt({k: _RotatedProxyURL(v) for k, v in proxies.items()})
+            except requests.exceptions.SSLError:
+                raise
             except (
                 requests.exceptions.ConnectionError,
                 requests.exceptions.Timeout,
-                requests.exceptions.ChunkedEncodingError,
             ) as error:
-                steps = [
-                    frame.f_code.co_name
-                    for frame, _ in walk_tb(error.__traceback__)
-                    if frame.f_code.co_name != "send"
-                    or isinstance(frame.f_locals.get("self"), requests.Session)
-                ]
-                sent_by_hook_or_auth = "send" in dropwhile(
-                    lambda step: step not in ("dispatch_hook", "prepare_request"), steps
-                )
-
-                tls_error = isinstance(error, requests.exceptions.SSLError)
-                cut_off = isinstance(
-                    error, requests.exceptions.ChunkedEncodingError
-                ) or (
-                    tls_error
-                    and any(type(e).__name__ == "SSLEOFError" for e in _causes(error))
-                )
-                if (tls_error and not cut_off) or (cut_off and sent_by_hook_or_auth):
-                    raise
-
-                unanswered = [s for s in sent if s.response is None]
-                last = unanswered[-1] if unanswered else None
-                failed = getattr(error, "request", None)
-                if (last is None or last.through_proxy) and (
-                    not sent_by_hook_or_auth
-                    or (last is not None and last.request is failed)
-                ):
-                    self.provider.report_failure(proxy)
-
-                answered = bool(unanswered) and (
-                    "resolve_redirects" in steps
-                    or "dispatch_hook" in steps
-                    and not _same_request(unanswered[0].request, failed)
-                )
+                self.provider.report_failure(proxy)
                 safe_to_resend = method_name in _IDEMPOTENT_METHODS or (
-                    _never_sent(error) and not answered
+                    _never_sent(error) and not _was_answered(error, method_name)
                 )
                 if is_last or not safe_to_resend:
                     raise
                 continue
-            finally:
-                _sent_in_attempt.reset(token)
 
             if response.status_code in self.retry_statuses:
-                through_proxy, answered = True, False
-                final = getattr(response, "request", None)
-                returned_by = [
-                    s for s in sent if getattr(s.response, "request", None) is final
-                ]
-                if returned_by and isinstance(final, requests.PreparedRequest):
-                    target_sent_407 = (
-                        response.status_code == 407
-                        and str(final.url).startswith("https:")
-                        and not self._retry_407_from_target
-                    )
-                    first, last = returned_by[0], returned_by[-1]
-                    sent_elsewhere = bool(
-                        (last.request.hooks or {}).get("response")
-                    ) and not _same_request(last.request, final)
-                    through_proxy = last.through_proxy and not (
-                        target_sent_407 or sent_elsewhere
-                    )
-                    redirected = first is not last and any(
-                        earlier.is_redirect for earlier in response.history
-                    )
-                    answered = (
-                        target_sent_407
-                        or sent_elsewhere
-                        or redirected
-                        or not _same_request(first.request, last.request)
-                    )
-                if through_proxy:
+                target_sent_407 = (
+                    response.status_code == 407
+                    and str(getattr(response, "url", "")).startswith("https:")
+                    and not self._retry_407_from_target
+                )
+                if not target_sent_407:
                     self.provider.report_failure(proxy)
-                if is_last or (answered and method_name not in _IDEMPOTENT_METHODS):
+                if is_last or (
+                    target_sent_407 and method_name not in _IDEMPOTENT_METHODS
+                ):
                     return response
                 response.close()
                 continue
