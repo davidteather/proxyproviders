@@ -5,8 +5,17 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
-from traceback import walk_tb
-from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
+from contextlib import contextmanager
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Callable,
+    Collection,
+    Dict,
+    Iterator,
+    Optional,
+    Union,
+)
 from urllib.parse import urlsplit
 
 import requests
@@ -23,7 +32,7 @@ if TYPE_CHECKING:
 # Why: a dropped connection may mean the server already acted, so only these are resent
 _IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
-# Over https a proxy's own 407 is raised as an error, so a 407 response is the target's
+# 407 Proxy Authentication Required can only come from the proxy, never the target
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
 
 _REQUEST_SIGNATURE = inspect.signature(requests.Session.request)
@@ -87,29 +96,16 @@ def _never_sent(error: BaseException) -> bool:
     return False
 
 
-def _same_request(one: Any, other: Any) -> bool:
-    return (
-        isinstance(one, requests.PreparedRequest)
-        and isinstance(other, requests.PreparedRequest)
-        and (one.method, one.url, one.body) == (other.method, other.url, other.body)
-    )
-
-
-def _was_answered(error: requests.RequestException, method_name: str) -> bool:
-    original = current = None
-    for frame, _ in walk_tb(error.__traceback__):
-        step = frame.f_code.co_name
-        if step == "send" and isinstance(frame.f_locals.get("self"), requests.Session):
-            current = frame.f_locals.get("request")
-            if original is None and getattr(current, "method", None) == method_name:
-                original = current
-        elif step == "prepare_request" and original is None:
-            return False
-        elif step == "resolve_redirects" and _same_request(original, current):
-            return True
-        elif step == "dispatch_hook" and _same_request(original, current):
-            return not _same_request(original, error.request)
-    return False
+@contextmanager
+def _marking_answered(
+    request: requests.PreparedRequest, is_original: bool = True
+) -> Iterator[None]:
+    try:
+        yield
+    except requests.RequestException as error:
+        redirected = vars(error).pop("_redirected", None)
+        vars(error)["_answered"] = is_original and redirected is request
+        raise
 
 
 class RotatingSession(requests.Session):
@@ -128,25 +124,21 @@ class RotatingSession(requests.Session):
     * Any other connection error or timeout, such as a proxy that drops the connection
       or stops responding: retried for ``GET``, ``HEAD`` and ``OPTIONS`` only. Other
       methods may already have been acted on, so the error is raised instead.
-    * A ``407 Proxy Authentication Required`` response to an ``http`` URL, or any status
-      you list in ``retry_statuses``: retried for any method. For an ``https`` URL the
-      proxy's own 407 is a failure to open the tunnel, so a 407 response comes from the
-      target. Unless you list 407, it does not count against the proxy and is retried
-      for ``GET``, ``HEAD`` and ``OPTIONS`` only.
+    * A ``407 Proxy Authentication Required`` response, or any status you list in
+      ``retry_statuses``: retried for any method.
 
-    Once the target has answered a ``POST``, a connection error or timeout in following
-    its redirect, or in a request that a response hook makes, counts against the proxy but
-    does not send the ``POST`` again. The exception is a hook or auth handler that sends
-    the same ``POST`` once more, as digest login does: if that one could not be sent, the
-    ``POST`` starts over on the next proxy. A status you listed is retried even if it is
-    that of a page the ``POST`` redirected to or that a hook returned.
+    If a connection error or timeout happens while following a redirect, the target has
+    already answered the request, so only ``GET``, ``HEAD`` and ``OPTIONS`` are sent
+    again. Other methods can still be sent again when a request made by a response hook
+    fails, and :meth:`request` in a subclass with its own :meth:`send` still repeats them
+    after a failed redirect.
 
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
     raised exactly as ``requests`` would. A TLS error is raised without blaming the
-    proxy, since it usually comes from the target. So is a body that is cut short. A slow
-    target cannot be told apart from a slow proxy, so a read timeout counts against the
-    proxy. Deciding that a response means "banned" is left to you: list statuses in
-    ``retry_statuses`` or call ``report_failure`` yourself.
+    proxy, since it usually comes from the target. A slow target cannot be told apart
+    from a slow proxy, so a read timeout counts against the proxy. Deciding that a
+    response means "banned" is left to you: list statuses in ``retry_statuses`` or call
+    ``report_failure`` yourself.
 
     A proxy whose ``protocols`` lists ``http`` but not ``https`` cannot carry an
     ``https`` URL, and the other way round. When such a proxy is picked, the request or
@@ -161,17 +153,14 @@ class RotatingSession(requests.Session):
     without a proxy. Settings from :meth:`merge_environment_settings` hold proxies only if
     you pass some or ``session.proxies`` covers the URL, so a prepared request sent with
     them is otherwise rotated. Requests that upload files or stream their body are sent
-    once and never retried, since the body cannot be read twice. The exception is a
-    prepared ``files=`` upload given to :meth:`send`: its body is in memory, so it is
-    retried like any other.
+    once and never retried, since the body cannot be read twice.
 
     :param provider: Where proxies come from
     :param algorithm: Selection algorithm, as for ``provider.get_proxy()``. Defaults to the
         provider's round robin.
     :param max_retries: How many more proxies to try after the first one fails
     :param retry_statuses: Extra response status codes treated as a failed proxy, e.g.
-        ``{403, 429}`` for a target that blocks proxies. 407 is always included for
-        ``http`` URLs.
+        ``{403, 429}`` for a target that blocks proxies. 407 is always included.
 
     Example:
 
@@ -185,8 +174,6 @@ class RotatingSession(requests.Session):
         response = session.get("https://httpbin.org/ip", timeout=10)
         print(response.json(), session.last_proxy)
     """
-
-    _retry_407_from_target = False
 
     def __init__(
         self,
@@ -202,7 +189,6 @@ class RotatingSession(requests.Session):
         self.algorithm = algorithm
         self.max_retries = max_retries
         self.retry_statuses = frozenset(retry_statuses) | _ALWAYS_PROXY_FAILURE_STATUSES
-        self._retry_407_from_target = 407 in retry_statuses
         self.last_proxy: Optional[Proxy] = None
         """The proxy used for the most recent request, whether it succeeded or not."""
 
@@ -240,16 +226,21 @@ class RotatingSession(requests.Session):
         """Send a prepared request. Rotates like :meth:`request` unless ``proxies`` is given."""
         if kwargs.get("proxies"):
             _refuse_direct(request, kwargs["proxies"])
-            return super().send(request, **kwargs)
+            is_original = self._is_rotated_by_request(kwargs["proxies"])
+            with _marking_answered(request, is_original):
+                return super().send(request, **kwargs)
 
         def attempt(proxies: Dict[str, str]) -> requests.Response:
             _refuse_direct(request, proxies)
-            return requests.Session.send(
-                self, request, **{**kwargs, "proxies": proxies}
-            )
+            with _marking_answered(request):
+                return requests.Session.send(
+                    self, request, **{**kwargs, "proxies": proxies}
+                )
 
         replayable = request.body is None or isinstance(request.body, (str, bytes))
         return self._rotate((request.method or "GET").upper(), replayable, attempt)
+
+    _original_send = send
 
     def merge_environment_settings(
         self, url: Any, proxies: Any, stream: Any, verify: Any, cert: Any
@@ -270,6 +261,19 @@ class RotatingSession(requests.Session):
         )
         prepared_request.headers.pop("Proxy-Authorization", None)
         return rebuilt
+
+    def resolve_redirects(self, resp: Any, req: Any, *args: Any, **kwargs: Any) -> Any:
+        try:
+            yield from super().resolve_redirects(resp, req, *args, **kwargs)
+        except requests.RequestException as error:
+            vars(error)["_redirected"] = req
+            raise
+
+    def _is_rotated_by_request(self, proxies: Dict[str, str]) -> bool:
+        send = getattr(self.send, "__func__", None)
+        return send is RotatingSession._original_send and any(
+            isinstance(url, _RotatedProxyURL) for url in proxies.values()
+        )
 
     def _rotate(
         self,
@@ -294,24 +298,17 @@ class RotatingSession(requests.Session):
                 requests.exceptions.Timeout,
             ) as error:
                 self.provider.report_failure(proxy)
+                answered = vars(error).pop("_answered", False)
                 safe_to_resend = method_name in _IDEMPOTENT_METHODS or (
-                    _never_sent(error) and not _was_answered(error, method_name)
+                    _never_sent(error) and not answered
                 )
                 if is_last or not safe_to_resend:
                     raise
                 continue
 
             if response.status_code in self.retry_statuses:
-                target_sent_407 = (
-                    response.status_code == 407
-                    and str(getattr(response, "url", "")).startswith("https:")
-                    and not self._retry_407_from_target
-                )
-                if not target_sent_407:
-                    self.provider.report_failure(proxy)
-                if is_last or (
-                    target_sent_407 and method_name not in _IDEMPOTENT_METHODS
-                ):
+                self.provider.report_failure(proxy)
+                if is_last:
                     return response
                 response.close()
                 continue

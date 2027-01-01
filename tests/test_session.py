@@ -1,11 +1,9 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
-import copy
-from unittest.mock import Mock
-
 import pytest
 import requests
 import responses
+from requests.adapters import HTTPAdapter
 
 from proxyproviders import Proxy, ProxyList, RotatingSession
 from proxyproviders.algorithms import First
@@ -219,7 +217,7 @@ def test_json_body_is_retried(http_proxy, target):
 
 
 def test_wrong_credentials_are_a_failed_proxy_by_default(make_http_proxy, target):
-    """A 407 for an http URL is taken to be the proxy's, so it needs no opt-in."""
+    """407 can only come from the proxy, so it needs no opt-in."""
     bad, good = make_http_proxy(), make_http_proxy()
     session = session_for([bad.proxy(password="wrong"), good.proxy()])
 
@@ -667,169 +665,172 @@ def test_socks_login_is_not_sent_to_the_target_after_a_redirect(http_proxy):
     assert "Proxy-Authorization" not in responses.calls[1].request.headers
 
 
-@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
-def test_only_a_get_is_resent_when_its_redirect_cannot_be_followed(
-    make_http_proxy, target, method, sent
-):
-    target.routes["/pay"] = (303, "https://example.invalid/")
-    first, second = make_http_proxy(), make_http_proxy()
-    session = session_for([first.proxy(), second.proxy()], max_retries=1)
-
-    with pytest.raises(requests.exceptions.ProxyError):
-        session.request(method, target.url + "pay", timeout=10)
-
-    assert target.hits == [(method, "/pay")] * sent
-    assert len(session.provider.available_proxies()) == 2 - sent
+def post_prepared(session, url, **kwargs):
+    return session.send(requests.Request("POST", url, **kwargs).prepare(), timeout=10)
 
 
-def send_with_another_session(session, response, **kwargs):
-    requests.get(f"http://127.0.0.1:{dead_proxy().port}/", timeout=10)
+def post(session, url, **kwargs):
+    return session.post(url, timeout=10, **kwargs)
 
 
-def send_with_another_rotation(session, response, **kwargs):
-    session_for([dead_proxy()]).get("http://example.invalid/", timeout=10)
+def get(session, url, **kwargs):
+    return session.get(url, timeout=10, **kwargs)
 
 
-def send_through_the_given_proxies(session, response, **kwargs):
-    prepared = requests.Request("GET", "https://example.invalid/").prepare()
-    session.send(prepared, **kwargs)
-
-
-def send_over_the_same_connection(session, response, **kwargs):
-    prepared = requests.Request("GET", "https://example.invalid/").prepare()
-    response.connection.send(prepared, **kwargs)
-
-
-@pytest.mark.parametrize("method, sent", [("POST", 1), ("GET", 2)])
 @pytest.mark.parametrize(
-    "send",
+    "send, hits",
     [
-        send_with_another_session,
-        send_with_another_rotation,
-        send_through_the_given_proxies,
-        send_over_the_same_connection,
+        (post, [("POST", "/pay")]),
+        (post_prepared, [("POST", "/pay")]),
+        (get, [("GET", "/pay")] * 2),
     ],
 )
-def test_only_a_get_is_resent_when_a_request_of_its_hook_fails(
-    make_http_proxy, target, clean_environment, send, method, sent
+def test_only_a_get_is_resent_when_its_redirect_cannot_be_followed(
+    make_http_proxy, target, send, hits
 ):
+    target.routes["/pay"] = (303, "https://example.invalid/")
     session = session_for(
         [make_http_proxy().proxy(), make_http_proxy().proxy()], max_retries=1
     )
 
-    with pytest.raises(requests.exceptions.ConnectionError):
-        session.request(
-            method,
-            target.url,
-            hooks={"response": lambda response, **kw: send(session, response, **kw)},
-            timeout=10,
-        )
+    with pytest.raises(requests.exceptions.ProxyError):
+        send(session, target.url + "pay")
 
-    assert target.hits == [(method, "/")] * sent
-    assert len(session.provider.available_proxies()) == 2 - sent
+    assert target.hits == hits
 
 
-@pytest.mark.parametrize("through_session", [False, True])
-def test_post_is_resent_when_a_hook_could_not_send_the_same_post_again(
-    make_http_proxy, target, through_session
+@pytest.mark.parametrize("send", [post, post_prepared])
+def test_post_is_not_resent_when_its_redirect_to_the_same_url_fails(
+    make_http_proxy, target, send
 ):
+    target.routes["/pay"] = (307, "/pay")
     closing, working = make_http_proxy(), make_http_proxy()
     session = session_for([closing.proxy(), working.proxy()])
 
-    def authenticate(response, **kwargs):
-        closing.close()
-        again = response.request.copy()
-        again.hooks = {}
-        sender = session if through_session else response.connection
-        return sender.send(again, **kwargs)
+    with pytest.raises(requests.exceptions.ProxyError):
+        send(
+            session,
+            target.url + "pay",
+            data="amount=1",
+            hooks={"response": lambda response, **kwargs: closing.close()},
+        )
 
-    session.post(target.url, hooks={"response": authenticate}, timeout=10)
-
-    assert target.hits == [("POST", "/")] * 3
-    assert session.provider.available_proxies() == [working.proxy()]
+    assert target.hits == [("POST", "/pay")]
 
 
-@pytest.mark.parametrize("fails_in_hook", [False, True])
-def test_post_is_sent_when_a_request_its_subclass_sends_first_fails(
-    make_http_proxy, target, clean_environment, fails_in_hook
+class SendingACopy(HTTPAdapter):
+    def send(self, request, **kwargs):
+        copy = request.copy()
+        copy.url += "copy"
+        return super().send(copy, **kwargs)
+
+
+class FetchingATokenInSend(HTTPAdapter):
+    def send(self, request, **kwargs):
+        requests.post(request.url + "token", proxies=kwargs["proxies"], timeout=10)
+        return super().send(request, **kwargs)
+
+
+class FetchingATokenInAddHeaders(HTTPAdapter):
+    def add_headers(self, request, **kwargs):
+        requests.post(request.url + "token", proxies=kwargs["proxies"], timeout=10)
+
+
+class LoggingIn(requests.Session):
+    def send(self, request, **kwargs):
+        super().send(self.login("POST"), **kwargs)
+        return super().send(request, **kwargs)
+
+
+class RotatingThenLoggingIn(RotatingSession, LoggingIn):
+    pass
+
+
+class FetchingATokenFirst(RotatingSession):
+    def send(self, request, **kwargs):
+        super().send(self.login("GET"), **kwargs)
+        return super().send(request, **kwargs)
+
+
+class LoggingInFirst(RotatingSession):
+    def send(self, *args, **kwargs):
+        super().send(self.login("POST"), **kwargs)
+        return super().send(*args, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "session_class, adapter, paths",
+    [
+        (RotatingSession, SendingACopy, ["/copy"]),
+        (RotatingSession, FetchingATokenInSend, ["/token", "/"]),
+        (RotatingSession, FetchingATokenInAddHeaders, ["/token", "/"]),
+        (RotatingThenLoggingIn, HTTPAdapter, ["/token", "/"]),
+    ],
+)
+def test_post_is_sent_when_another_request_failed_to_connect_before_it(
+    http_proxy, target, clean_environment, session_class, adapter, paths
 ):
-    class FetchingToken(RotatingSession):
-        def send(self, request, **kwargs):
-            token = requests.Request("GET", target.url + "token").prepare()
-            token.register_hook("response", fail_once)
-            super().send(token, **kwargs)
-            return super().send(request, **kwargs)
+    session = session_class(ProxyList([dead_proxy(), http_proxy.proxy()]))
+    session.login = lambda method: requests.Request(
+        method, target.url + "token"
+    ).prepare()
+    session.mount("http://", adapter())
 
-    def fail_once(response, **kwargs):
-        closing.close()
-        if fails_in_hook and target.hits == [("GET", "/token")]:
-            send_with_another_session(session, response)
+    assert post(session, target.url).content == BODY
+    assert target.hits == [("POST", path) for path in paths]
 
-    target.routes["/token"] = (302, "/redirect")
+
+@pytest.mark.parametrize(
+    "session_class", [FetchingATokenFirst, LoggingInFirst, RotatingThenLoggingIn]
+)
+def test_post_is_sent_when_the_redirect_of_a_login_before_it_fails(
+    make_http_proxy, target, clean_environment, session_class
+):
     closing, working = make_http_proxy(), make_http_proxy()
-    session = FetchingToken(ProxyList([closing.proxy(), working.proxy()]))
+    session = session_class(ProxyList([closing.proxy(), working.proxy()]))
+    session.login = lambda method: requests.Request(
+        method,
+        target.url + "redirect",
+        hooks={"response": lambda response, **kwargs: closing.close()},
+    ).prepare()
 
-    session.post(target.url, timeout=10)
+    assert post(session, target.url).content == BODY
+    assert target.hits.count(("POST", "/")) == 1
 
-    assert target.hits[-1] == ("POST", "/")
 
-
-def test_post_is_sent_when_a_redirected_request_of_its_auth_handler_fails(
+def test_post_is_sent_when_send_was_patched_to_log_in_first(
     make_http_proxy, target, clean_environment
 ):
-    target.routes["/token"] = (302, f"http://127.0.0.1:{dead_proxy().port}/")
+    original = RotatingSession.send
+    closing, working = make_http_proxy(), make_http_proxy()
+    session = session_for([closing.proxy(), working.proxy()])
+    login = requests.Request(
+        "POST",
+        target.url + "redirect",
+        hooks={"response": lambda response, **kwargs: closing.close()},
+    ).prepare()
+
+    def logging_in(self, request, **kwargs):
+        original(self, login, **kwargs)
+        return original(self, request, **kwargs)
+
+    clean_environment.setattr(RotatingSession, "send", logging_in)
+
+    assert post(session, target.url).content == BODY
+    assert target.hits.count(("POST", "/")) == 1
+
+
+def test_post_is_sent_when_the_redirect_of_its_auth_handlers_login_fails(
+    make_http_proxy, target
+):
+    target.routes["/login"] = (302, "https://example.invalid/")
     session = session_for([make_http_proxy().proxy(), make_http_proxy().proxy()])
 
     def authenticate(request):
         if not target.hits:
-            requests.post(target.url + "token", timeout=10)
+            given = make_http_proxy().proxy().format("requests")
+            session.post(target.url + "login", proxies=given, timeout=10)
         return request
 
-    session.post(target.url, auth=authenticate, timeout=10)
-
-    assert target.hits == [("POST", "/token"), ("POST", "/")]
-
-
-@responses.activate
-@pytest.mark.parametrize(
-    "method, retry_statuses, sent, blamed",
-    [("POST", (), 1, 0), ("GET", (), 2, 0), ("POST", {407}, 2, 2)],
-)
-def test_407_from_an_https_target_is_not_the_proxys_unless_listed(
-    make_http_proxy, method, retry_statuses, sent, blamed
-):
-    responses.add(method, "https://example.com/", status=407)
-    session = session_for(
-        [make_http_proxy().proxy(), make_http_proxy().proxy()],
-        retry_statuses=retry_statuses,
-        max_retries=1,
-    )
-
-    assert session.request(method, "https://example.com/").status_code == 407
-    assert len(responses.calls) == sent
-    assert len(session.provider.available_proxies()) == 2 - blamed
-
-
-@responses.activate
-def test_copy_of_a_subclass_that_lists_its_attributes_handles_a_407(http_proxy):
-    class Copyable(RotatingSession):
-        __attrs__ = [
-            *requests.Session.__attrs__,
-            *("provider", "algorithm", "max_retries", "retry_statuses"),
-        ]
-
-    responses.post("https://example.com/", status=407)
-    session = copy.copy(Copyable(ProxyList([http_proxy.proxy()])))
-
-    assert session.post("https://example.com/").status_code == 407
-    assert len(responses.calls) == 1
-
-
-def test_mocked_407_is_a_failed_proxy(monkeypatch):
-    answer = Mock(return_value=Mock(spec=requests.Response, status_code=407))
-    monkeypatch.setattr(requests.Session, "request", answer)
-    session = session_for([dead_proxy(), dead_proxy()], max_retries=1)
-
-    assert session.post("http://example.invalid/") is answer.return_value
-    assert answer.call_count == 2
-    assert session.provider.available_proxies() == []
+    assert post(session, target.url, auth=authenticate).content == BODY
+    assert target.hits == [("POST", "/login"), ("POST", "/")]

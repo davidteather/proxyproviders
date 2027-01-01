@@ -310,21 +310,19 @@ It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it 
 
 - **Could not connect to the proxy, or open a tunnel through it:** retried for any HTTP method, because the request never reached the target.
 - **Any other connection error or timeout**, such as a proxy that drops the connection or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
-- **A `407 Proxy Authentication Required` response to an `http` URL**, or any status you list in `retry_statuses`: retried for any method. For an `https` URL the proxy's own 407 is a failure to open the tunnel, so a 407 response comes from the target. Unless you list 407, it does not count against the proxy and is retried for `GET`, `HEAD` and `OPTIONS` only.
+- **A `407 Proxy Authentication Required` response**, or any status you list in `retry_statuses`: retried for any method.
 
-Once the target has answered a `POST`, a failure to follow its redirect, or of a request that a response hook makes, does not send the `POST` again. The exception is a hook or auth handler that sends the same `POST` once more, as digest login does: if that one could not be sent, the `POST` starts over on the next proxy. A status you list is retried even if it is that of a page the `POST` redirected to.
-
-A TLS error or a body that is cut short is raised at once and does not count against the proxy. With `stream=True` you read the body yourself, so nothing that fails then is retried or counted.
+If a connection error or timeout happens while following a redirect, the target has already answered the request, so a `POST` is not sent again and the error is raised. A `POST` can still be sent again when a request made by a response hook fails, and `session.post()` in a subclass with its own `send()` still repeats it after a failed redirect.
 
 A proxy whose `protocols` lists `http` but not `https` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy. `session.get()` and the other request methods first look for a proxy for that scheme in `session.proxies` and the environment.
 
-Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried, except a prepared `files=` upload given to `session.send()`, whose body is in memory. Deciding that a response means your proxy is blocked is up to you, for example:
+Ordinary error statuses such as 404 or 500 are returned as usual. File uploads and streamed bodies are sent once and never retried. Deciding that a response means your proxy is blocked is up to you, for example:
 
 ```py
 session = RotatingSession(provider, max_retries=3, retry_statuses={403, 429})
 ```
 
-For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport, with two differences. No error while the body is read is retried or counted against the proxy. A certificate that cannot be verified is a connect error in httpx, so it counts against the proxy and is retried. Install it with `pip install "proxyproviders[httpx]"`:
+For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport. Install it with `pip install "proxyproviders[httpx]"`:
 
 ```py
 import httpx

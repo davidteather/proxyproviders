@@ -37,7 +37,7 @@ _PROXY_FAULTS = (
     httpx.RemoteProtocolError,
 )
 
-# Over https a proxy's own 407 is raised as an error, so a 407 response is the target's
+# 407 Proxy Authentication Required can only come from the proxy, never the target
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
 
 
@@ -58,7 +58,6 @@ class _Rotation:
         self.algorithm = algorithm
         self.max_retries = max_retries
         self.retry_statuses = frozenset(retry_statuses) | _ALWAYS_PROXY_FAILURE_STATUSES
-        self._retry_407_from_target = 407 in retry_statuses
         self.last_proxy: Optional[Proxy] = None
         """The proxy used for the most recent request, whether it succeeded or not."""
         self._transport_options = transport_options
@@ -72,13 +71,6 @@ class _Rotation:
     @staticmethod
     def _may_resend(error: Exception, request: httpx.Request) -> bool:
         return isinstance(error, _NEVER_SENT) or request.method in _IDEMPOTENT_METHODS
-
-    def _target_sent_407(self, status: int, request: httpx.Request) -> bool:
-        return (
-            status == 407
-            and request.url.scheme != "http"
-            and not self._retry_407_from_target
-        )
 
     @staticmethod
     def _key(proxy: Proxy) -> Tuple[str, int, str, str, str]:
@@ -105,13 +97,8 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
       because the request never reached the target
     * a read or write error or timeout, or a broken response: retried for ``GET``,
       ``HEAD`` and ``OPTIONS`` only
-    * a ``407 Proxy Authentication Required`` response to an ``http`` URL, or any status
-      you list in ``retry_statuses``: retried for any method. For an ``https`` URL the
-      proxy's own 407 is a proxy error, so a 407 response comes from the target. Unless
-      you list 407, it does not count against the proxy and is retried for ``GET``,
-      ``HEAD`` and ``OPTIONS`` only.
-    * an error while the body is read: neither retried nor counted against the proxy,
-      because httpx reads the body after the transport has returned the response
+    * a ``407 Proxy Authentication Required`` response, or any status you list in
+      ``retry_statuses``: retried for any method
 
     Anything else is returned or raised exactly as httpx would. httpx reports a failed
     TLS handshake with the target as a connect error, so that also counts against the
@@ -122,7 +109,7 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
     :param algorithm: Selection algorithm, as for ``provider.get_proxy()``
     :param max_retries: How many more proxies to try after the first one fails
     :param retry_statuses: Extra response status codes treated as a failed proxy, e.g.
-        ``{403, 429}``. 407 is always included for ``http`` URLs.
+        ``{403, 429}``. 407 is always included.
     :param transport_options: Passed to each underlying ``httpx.HTTPTransport``, e.g.
         ``verify=`` or ``http2=True``
 
@@ -170,10 +157,8 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
                 continue
 
             if response.status_code in self.retry_statuses:
-                answered = self._target_sent_407(response.status_code, request)
-                if not answered:
-                    self.provider.report_failure(proxy)
-                if is_last or (answered and request.method not in _IDEMPOTENT_METHODS):
+                self.provider.report_failure(proxy)
+                if is_last:
                     return response
                 response.close()
                 continue
@@ -250,10 +235,8 @@ class AsyncRotatingTransport(_Rotation, httpx.AsyncBaseTransport):
                 continue
 
             if response.status_code in self.retry_statuses:
-                answered = self._target_sent_407(response.status_code, request)
-                if not answered:
-                    self.provider.report_failure(proxy)
-                if is_last or (answered and request.method not in _IDEMPOTENT_METHODS):
+                self.provider.report_failure(proxy)
+                if is_last:
                     return response
                 await response.aclose()
                 continue
