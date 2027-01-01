@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        vendor: [webshare, brightdata]
+        vendor: [webshare, brightdata, proxy_monster]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,4 +39,6 @@ jobs:
           RUN_INTEGRATION_TESTS: 1
           WEBSHARE_API_KEY: ${{ secrets.WEBSHARE_API_KEY }}
           BRIGHTDATA_API_KEY: ${{ secrets.BRIGHTDATA_API_KEY }}
+          PROXY_MONSTER_API_KEY: ${{ secrets.PROXY_MONSTER_API_KEY }}
+          PROXY_MONSTER_SERVICE_ID: ${{ secrets.PROXY_MONSTER_SERVICE_ID }}
         run: uv run pytest tests/integration/test_${{ matrix.vendor }}_integration.py -v -rs
