@@ -202,7 +202,7 @@ def _parse_port(text: str) -> int:
 
 def _check_host(host: str) -> str:
     if not host or any(
-        character.isspace() or character in "/\\?#@[]" for character in host
+        character.isspace() or character in "/\\?#[]" for character in host
     ):
         raise ValueError(
             "Invalid host in proxy: it is empty or has a character no host can have"

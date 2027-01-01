@@ -318,6 +318,7 @@ class TestTextThatParsedToTheWrongProxy:
             ("user:123:a@b@203.0.113.7:8080", "user", "123:a@b"),
             ("user:123:a/b#c@203.0.113.7:8080", "user", "123:a/b#c"),
             ("user:123:a%2Fb@203.0.113.7:8080", "user", "123:a/b"),
+            ("me%40mail.com:123:abc@203.0.113.7:8080", "me@mail.com", "123:abc"),
         ],
     )
     def test_login_before_the_host(self, text, username, password):
@@ -362,12 +363,17 @@ class TestTextThatParsedToTheWrongProxy:
         assert (proxy.username, proxy.password) == (username, password)
 
     @pytest.mark.parametrize(
-        "text", ["203.0.113.7:8080:me@203.0.113.9:9000", "gw:8080:me@203.0.113.9:99999"]
+        "text",
+        [
+            "203.0.113.7:8080:me@203.0.113.9:9000",
+            "[203.0.113.7]:8080:me@203.0.113.9:9000",
+            "gw:8080:me@203.0.113.9:99999",
+        ],
     )
     def test_colon_form_wins_when_the_end_is_not_a_better_proxy(self, text):
         host, port, username, password = text.split(":")
         proxy = Proxy.from_string(text)
-        assert (proxy.proxy_address, proxy.port) == (host, int(port))
+        assert (proxy.proxy_address, proxy.port) == (host.strip("[]"), int(port))
         assert (proxy.username, proxy.password) == (username, password)
 
     def test_line_break_outside_the_port_is_still_dropped(self):
@@ -382,9 +388,15 @@ class TestTextThatParsedToTheWrongProxy:
             "http//user:123:abc@203.0.113.7:8080",
             "DOMAIN\\user:123:abc@gw.example.com:8080",
             "http://203.0.113.7:80\t25",
+            "http://203.0.113.7:80\t25/",
             "user:pass@203.0.113.7:80\n25",
         ],
     )
     def test_typos_are_refused(self, text):
         with pytest.raises(ValueError):
             Proxy.from_string(text)
+
+    @pytest.mark.parametrize("character", "/\\?#@[] ")
+    def test_character_no_host_can_have_is_refused(self, character):
+        with pytest.raises(ValueError):
+            Proxy.from_string(f"gw{character}example.com:8080:user:pass")

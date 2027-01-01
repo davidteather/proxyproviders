@@ -245,15 +245,23 @@ def test_missing_passwords_raise(brightdata_provider, passwords, use_super_proxy
 
 @pytest.mark.parametrize(
     "ips",
-    [[{"ip": "192.168.0.1"}], [{"country": "US"}], ["192.168.0.1"], {"a": 1}, None],
+    [
+        [{"ip": "192.168.0.1", "note": "s3cret"}],
+        [{"country": "US", "note": "s3cret"}],
+        ["s3cret"],
+        {"s3cret": 1},
+        None,
+    ],
 )
 @responses.activate
 def test_unexpected_ips_raise(brightdata_provider, ips):
     brightdata_provider.use_super_proxy = False
     mock_zone({"passwords": ["pass123"]}, ips=ips)
 
-    with pytest.raises(ProxyConversionException):
+    with pytest.raises(ProxyConversionException) as caught:
         brightdata_provider.list_proxies()
+
+    assert "s3cret" not in str(caught.value)
 
 
 @responses.activate

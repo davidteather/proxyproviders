@@ -351,6 +351,7 @@ def test_unexpected_body_raises_without_repeating_it(mock_webshare, body):
         mock_webshare.list_proxies()
 
     assert "s3cret" not in str(caught.value)
+    assert caught.value.__context__ is None
 
 
 @pytest.mark.parametrize(

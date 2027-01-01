@@ -1,4 +1,5 @@
-from typing import Any, Dict, List, Optional, cast
+from functools import partial
+from typing import Any, Dict, List, Optional
 
 import requests
 
@@ -207,39 +208,19 @@ class BrightData(ProxyProvider):
         :param json: Optional JSON data to include in the request
         """
 
-        authorization = f"Bearer {self.api_key}"
-        if not authorization.isascii() or {"\r", "\n"} & set(authorization):
-            raise ProxyFetchException(
-                "The BrightData API key has a line break or a non-ASCII character in it"
-            )
-
-        headers = {"Authorization": authorization}
-        cookies = requests.cookies.RequestsCookieJar()
         url = f"{self._BASE_URL}{path}"
         try:
-            for _ in range(31):
-                response = requests.request(
-                    method,
-                    url,
-                    headers=headers,
-                    params=params,
-                    json=json,
-                    cookies=cookies,
-                    auth=lambda request: request,
-                    timeout=self.config.timeout,
-                    allow_redirects=False,
-                )
-                redirect = getattr(response, "next", None)
-                if not isinstance(redirect, requests.PreparedRequest):
-                    break
-                target = str(redirect.url)
-                if cast(Any, requests.Session()).should_strip_auth(url, target):
-                    headers = {}
-                cookies.update(response.cookies)
-                url, params = target, None
+            response = self._send_with_api_key(
+                partial(requests.request, method),
+                url,
+                f"Bearer {self.api_key}",
+                params=params,
+                json=json,
+            )
         except requests.exceptions.RequestException as e:
             raise ProxyFetchException(
-                f"Failed to fetch from BrightData: {str(e)}"
+                f"Failed to fetch from BrightData: {str(e)}",
+                status_code=None if e.response is None else e.response.status_code,
             ) from e
 
         if response.status_code != 200:

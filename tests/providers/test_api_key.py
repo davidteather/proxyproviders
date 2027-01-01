@@ -1,16 +1,16 @@
 import re
 import traceback
-from types import SimpleNamespace
+from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 import pytest
-import requests
 import responses
 
 from proxyproviders import BrightData, ProxyFetchException, Webshare
+from proxyproviders.providers import brightdata, webshare
 
 WEBSHARE_URL = "https://proxy.webshare.io/api/v2/proxy/list"
-BRIGHTDATA_URL = "https://api.brightdata.com/zone/get_active_zones"
+BRIGHTDATA_URL = "https://api.brightdata.com/zone/passwords"
 
 
 def fetch_from_webshare(api_key):
@@ -18,7 +18,7 @@ def fetch_from_webshare(api_key):
 
 
 def fetch_from_brightdata(api_key):
-    return BrightData(api_key=api_key, zone="zone").get_active_zones()
+    return BrightData(api_key=api_key, zone="zone").get_zone_passwords("zone")
 
 
 both_vendors = pytest.mark.parametrize(
@@ -45,7 +45,7 @@ def sent_authorization():
 
 @both_vendors
 @pytest.mark.parametrize(
-    "key", ["s3cret\n", "s3cret\r\n", "s3cret\nmore", "s3cret\u2014"]
+    "key", ["s3cret\n", "s3cret\r", "s3cret\r\n", "s3cret\nmore", "s3cret\u2014"]
 )
 @responses.activate
 def test_key_that_cannot_be_sent_is_not_repeated(fetch, url, authorization, key):
@@ -129,23 +129,30 @@ def test_next_page_gets_the_key_after_a_redirect_to_another_host():
 @responses.activate
 def test_cookies_are_kept_across_redirects(fetch, url, authorization):
     responses.get(
-        url, status=302, headers={"Location": url + "/a", "Set-Cookie": "seen=1"}
+        url,
+        status=302,
+        headers={"Location": url + "/a", "Set-Cookie": "seen=1; Path=/"},
     )
     responses.get(url + "/a", status=302, headers={"Location": url + "/b"})
-    responses.get(url + "/b", json={"results": []})
+    responses.get(
+        url + "/b",
+        status=302,
+        headers={"Location": url + "/c", "Set-Cookie": "seen=; Path=/; Max-Age=0"},
+    )
+    responses.get(url + "/c", json={"results": []})
 
     fetch("s3cret")
 
     cookies = [call.request.headers.get("Cookie") for call in responses.calls]
-    assert cookies == [None, "seen=1", "seen=1"]
+    assert cookies == [None, "seen=1", "seen=1", None]
 
 
 @both_vendors
 @responses.activate
 def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
-    responses.get(url, status=302, headers={"Location": url})
+    responses.get(url, status=302, headers={"Location": url}, body="from the vendor")
 
-    with pytest.raises(ProxyFetchException) as caught:
+    with pytest.raises(ProxyFetchException, match="30 redirects.$") as caught:
         fetch("s3cret")
 
     assert caught.value.status_code == 302
@@ -153,16 +160,15 @@ def test_endless_redirect_is_a_fetch_error(fetch, url, authorization):
 
 
 @both_vendors
-def test_a_stand_in_for_the_response_needs_no_redirect_attributes(
+def test_a_stand_in_for_requests_needs_nothing_new(
     fetch, url, authorization, monkeypatch
 ):
-    answer = SimpleNamespace(
-        status_code=200,
-        json=lambda: {"results": []},
-        raise_for_status=lambda: None,
-    )
-    monkeypatch.setattr(requests, "get", lambda *args, **kwargs: answer)
-    monkeypatch.setattr(requests, "request", lambda *args, **kwargs: answer)
+    answer = Mock(spec=["status_code", "json", "raise_for_status"], status_code=200)
+    answer.json.return_value = {"results": []}
+    fake = Mock(spec=["get", "request", "exceptions"])
+    fake.get.return_value = fake.request.return_value = answer
+    monkeypatch.setattr(webshare, "requests", fake)
+    monkeypatch.setattr(brightdata, "requests", fake)
 
     assert fetch("s3cret") in ([], {"results": []})
 

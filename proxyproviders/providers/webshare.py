@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Any, Dict, List, Optional, cast
+from typing import Any, Dict, List, Optional
 
 import requests
 
@@ -62,12 +62,6 @@ class Webshare(ProxyProvider):
 
     def _fetch_proxies(self) -> List[Proxy]:
         """Fetches proxies from Webshare API and converts them to the standardized Proxy format."""
-        authorization = f"Token {self.api_key}"
-        if not authorization.isascii() or {"\r", "\n"} & set(authorization):
-            raise ProxyFetchException(
-                "The Webshare API key has a line break or a non-ASCII character in it"
-            )
-
         all_proxies: List[Proxy] = []
         page = 0
 
@@ -79,33 +73,14 @@ class Webshare(ProxyProvider):
                 "page_size": 100,
             }
 
-            params: Optional[Dict[str, Any]] = {**default_params, **self.search_params}
-            headers = {"Authorization": authorization}
-            cookies = requests.cookies.RequestsCookieJar()
-            url = f"{self._BASE_URL}/proxy/list"
+            params = {**default_params, **self.search_params}
             try:
-                for _ in range(31):
-                    response = requests.get(
-                        url,
-                        params=params,
-                        headers=headers,
-                        cookies=cookies,
-                        auth=lambda request: request,
-                        timeout=self.config.timeout,
-                        allow_redirects=False,
-                    )
-                    redirect = getattr(response, "next", None)
-                    if not isinstance(redirect, requests.PreparedRequest):
-                        break
-                    target = str(redirect.url)
-                    if cast(Any, requests.Session()).should_strip_auth(url, target):
-                        headers = {}
-                    cookies.update(response.cookies)
-                    url, params = target, None
-                else:
-                    raise requests.exceptions.TooManyRedirects(
-                        "Exceeded 30 redirects.", response=response
-                    )
+                response = self._send_with_api_key(
+                    requests.get,
+                    f"{self._BASE_URL}/proxy/list",
+                    f"Token {self.api_key}",
+                    params=params,
+                )
                 response.raise_for_status()  # Raises HTTPError for bad responses
             except requests.exceptions.RequestException as e:
                 raise ProxyFetchException(
@@ -115,9 +90,12 @@ class Webshare(ProxyProvider):
 
             try:
                 data = response.json()
-                proxy_data = data.get("results")
-            except (AttributeError, ValueError):
-                raise ProxyInvalidResponseException("not a JSON object") from None
+            except ValueError:
+                data = None
+            if not isinstance(data, dict):
+                raise ProxyInvalidResponseException("not a JSON object")
+
+            proxy_data = data.get("results")
             if proxy_data is None:
                 raise ProxyInvalidResponseException(response.text)
             if not isinstance(proxy_data, list):

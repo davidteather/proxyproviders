@@ -94,19 +94,9 @@ class YourVendor(ProxyProvider):
         self.api_key = api_key
 
     def _fetch_proxies(self) -> List[Proxy]:
-        authorization = f"Bearer {self.api_key}"
-        if not authorization.isascii() or {"\r", "\n"} & set(authorization):
-            raise ProxyFetchException(
-                "The YourVendor API key has a line break or a non-ASCII character in it"
-            )
-
         try:
-            response = requests.get(
-                f"{self._BASE_URL}/proxies",
-                headers={"Authorization": authorization},
-                auth=lambda request: request,
-                timeout=self.config.timeout,
-                allow_redirects=False,
+            response = self._send_with_api_key(
+                requests.get, f"{self._BASE_URL}/proxies", f"Bearer {self.api_key}"
             )
             response.raise_for_status()
         except requests.exceptions.RequestException as e:
@@ -119,7 +109,7 @@ class YourVendor(ProxyProvider):
             results = response.json()["results"]
         except (ValueError, KeyError, TypeError):
             # Not JSON, or JSON without the list we expect
-            raise ProxyInvalidResponseException("no list of results") from None
+            results = None
         if not isinstance(results, list):
             raise ProxyInvalidResponseException("'results' is not a list")
 
@@ -144,16 +134,16 @@ class YourVendor(ProxyProvider):
 
 What to get right, and why:
 
-- **Pass `timeout=self.config.timeout` to every HTTP call.** Without it a stalled
+- **Send a key in the `Authorization` header with `_send_with_api_key`.** requests alone
+  would replace it with a login from the user's `~/.netrc`, and would quote a key it
+  cannot send in its error. The method also passes the timeout.
+- **Pass `timeout=self.config.timeout` to every other HTTP call.** Without it a stalled
   connection hangs the user's program forever.
 - **Raise the package's exceptions, not raw ones.** Users catch `ProxyProviderException`
   to handle any vendor the same way. Wrap `requests` errors in `ProxyFetchException`,
   unexpected response shapes in `ProxyInvalidResponseException`, and bad fields in
   `ProxyConversionException`. Give `ProxyFetchException` the `status_code` when there is
   one.
-- **Keep `auth=` and `allow_redirects=False`.** Without `auth=`, requests replaces your
-  `Authorization` header with a login from the user's `~/.netrc`, and it does so again on
-  every redirect. Use the exact URL the vendor documents, so nothing redirects.
 - **Set `protocols` honestly, as a new list per proxy.** `["http", "https"]` for an HTTP
   proxy. For a SOCKS endpoint use `["socks5"]` on its own, which makes every output
   format use `socks5://`. Sharing one list object between proxies lets a change to one
@@ -167,8 +157,7 @@ What to get right, and why:
   that changes each time is not sticky. Validate anything that gets concatenated into
   the username, so a stray value cannot inject extra parameters.
 - **Never log or print credentials.** `Proxy` already hides its password from `repr()`;
-  keep API keys and response bodies out of exception messages too. requests quotes a
-  header it cannot send, which is why the key is checked first.
+  keep API keys and response bodies out of exception messages too.
 - **Type everything.** `uv run mypy` runs in strict mode in CI.
 
 Do not add retries, ban detection or health checks to a provider. Those live in
