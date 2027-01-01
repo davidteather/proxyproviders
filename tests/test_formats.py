@@ -411,6 +411,7 @@ class TestValuesThatAreNotText:
             (1001, 0, "1001:0@", ":1001:0", "0"),
             ("key", None, "key:@", ":key:", ""),
             ("user", b"p@ss", "user:p%40ss@", None, b"p@ss"),
+            ("key", b"", "key:@", None, ""),
         ],
     )
     def test_login(self, proxy, username, password, url, line, playwright):
@@ -447,6 +448,16 @@ class OwnUrl(Proxy):
         return f"{protocol}://{self.proxy_address}:{self.port}"
 
 
+class RequiredProtocol(Proxy):
+    def to_url(self, protocol):
+        return f"{protocol}://{self.proxy_address}:{self.port}"
+
+
+class RemoteDns(Proxy):
+    def to_url(self, protocol="socks5h"):
+        return super().to_url(protocol or "socks5h")
+
+
 class OtherDefault(Proxy):
     def to_url(self, protocol="https"):
         return super().to_url(protocol)
@@ -461,6 +472,8 @@ class NoneMeansSocks(Proxy):
     "proxy_class, url",
     [
         (OwnUrl, "http://h:80"),
+        (RequiredProtocol, "http://h:80"),
+        (RemoteDns, "socks5h://h:80"),
         (OtherDefault, "http://h:80"),
         (NoneMeansSocks, "socks5://h:80"),
     ],

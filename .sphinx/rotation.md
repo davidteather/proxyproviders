@@ -39,7 +39,7 @@ The httpx transports pick a new proxy for every redirect, while `RotatingSession
 
 ## A new address from a rotating gateway
 
-A gateway, such as Bright Data's super proxy or the one of a proxy.monster service, is one proxy that changes the address for you. For `https` it can only do that on a new connection. `RotatingSession` and the httpx transports reuse an open connection, as most clients do, so the website keeps seeing the same address. With `RotatingSession`, even a retry for `retry_statuses` comes from the blocked address. The httpx transports open a new connection for that retry.
+A gateway, such as Bright Data's super proxy or the one of a proxy.monster service, is one proxy that changes the address for you. For `https` it can only do that on a new connection. `RotatingSession` and the httpx transports reuse an open connection, as most clients do, so the website keeps seeing the same address. With `RotatingSession`, even a retry for `retry_statuses` comes from the blocked address. The httpx transports open a new connection for that retry, unless you set `http2=True`.
 
 To get a new address for every request, do not reuse connections. In requests:
 
@@ -56,7 +56,9 @@ transport = RotatingTransport(
 )
 ```
 
-Each request then takes longer, because it opens a new connection. With requests, the website also sees the `Connection: close` header.
+Leave `http2` off for this, because requests over HTTP/2 share a connection.
+
+Each request then takes longer, because it opens a new connection. With requests, an `https` website also sees the `Connection: close` header.
 
 ## When a website blocks you with a cookie
 

@@ -104,7 +104,7 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
     TLS handshake with the target as a connect error, so that also counts against the
     proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are
     reused when a proxy comes round again. A gateway that changes the address itself
-    then keeps the same one, see :ref:`rotating-gateway`.
+    then keeps the same one for ``https``, see :ref:`rotating-gateway`.
 
     :param provider: Where proxies come from
     :param algorithm: Selection algorithm, as for ``provider.get_proxy()``

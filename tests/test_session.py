@@ -693,6 +693,11 @@ def test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error(url):
     assert "secret" not in "".join(traceback.format_exception(caught.value))
 
 
+class RepeatedKey(dict):
+    def items(self):
+        return [("id", 1), ("id", 2)]
+
+
 @pytest.mark.parametrize(
     "options, query, body",
     [
@@ -705,6 +710,7 @@ def test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error(url):
         (lambda: {"params": [("id", iter([1, 2]))]}, "?id=1&id=2", b""),
         (lambda: {"data": {"id": iter([1, 2])}}, "", b"id=1&id=2"),
         (lambda: {"data": [("id", iter([1, 2]))]}, "", b"id=1&id=2"),
+        (lambda: {"data": RepeatedKey(id=1)}, "", b"id=1&id=2"),
     ],
 )
 def test_values_that_can_be_read_once_are_sent_again(

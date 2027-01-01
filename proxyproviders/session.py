@@ -49,7 +49,7 @@ class _RotatedProxyURL(str):
 def _reusable(value: Any) -> Any:
     if isinstance(value, Iterator):
         value = list(value)
-    if isinstance(value, dict):
+    if type(value) is dict:
         return {key: _reusable(item) for key, item in value.items()}
     if type(value) in (list, tuple):
         return type(value)(_reusable(item) for item in value)
@@ -120,7 +120,7 @@ class RotatingSession(requests.Session):
     provider, including :class:`~proxyproviders.providers.proxy_list.ProxyList`.
 
     Connections are reused, so a gateway that changes the address itself keeps the same
-    one. See :ref:`rotating-gateway`.
+    one for ``https``. See :ref:`rotating-gateway`.
 
     What counts as a failed proxy, and when the request is sent again:
 

@@ -79,15 +79,12 @@ def host_for_url(host: Union[str, IPv4Address, IPv6Address]) -> str:
 def login_text(value: Any) -> Any:
     if value is None:
         return ""
-    return str(value) if isinstance(value, Integral) else value
+    return f"{value}" if isinstance(value, Integral) else value
 
 
 def _format_url(proxy: "Proxy", **kwargs: Any) -> str:
-    protocol = kwargs.get("protocol")
-    defaults = getattr(proxy.to_url, "__defaults__", None)
-    if protocol is None and defaults and defaults[0] is not None:
-        protocol = proxy.scheme
-    return proxy.to_url(protocol)
+    url = proxy.to_url(kwargs.get("protocol"))
+    return proxy.to_url(proxy.scheme) if str(url).startswith("None://") else url
 
 
 def _format_proxy_url(proxy: "Proxy", **kwargs: Any) -> str:
@@ -133,8 +130,8 @@ def _format_playwright(proxy: "Proxy", **kwargs: Any) -> Dict[str, str]:
     if (proxy.username and proxy.password) or (
         protocol in ("http", "https") and (proxy.username or proxy.password)
     ):
-        playwright_proxy["username"] = login_text(proxy.username)
-        playwright_proxy["password"] = login_text(proxy.password)
+        playwright_proxy["username"] = login_text(proxy.username) or ""
+        playwright_proxy["password"] = login_text(proxy.password) or ""
 
     return playwright_proxy
 
