@@ -10,9 +10,10 @@ Every vendor has its own API, and every HTTP client wants its proxy in another s
 neighbors of that problem are always close: crawling, and noticing that a site has blocked
 you. Frameworks such as Scrapy and Crawlee are built for that.
 
-Scrapoxy, a proxy manager, shows what growing past a small tool can cost. Its author ended
-it in February 2026, with 387,000 lines of code written. The farewell page names feature
-requests, user support, operations and hosting bills that the author paid alone for years.
+Scrapoxy, a proxy manager, shows what growing past a small tool can cost. Its author
+announced the end in February 2026, after writing 387,000 lines of code. The page names
+feature requests, user support, operations and hosting bills that the author paid alone for
+years.
 
 ## Decision
 
@@ -48,7 +49,7 @@ and there is no server to run. You decide what "blocked" means: list status code
 
 ## Security and operations
 
-There is no service to run, so no user's traffic or login passes through us.
+The project runs no service, so no user's traffic or login passes through it.
 
 ## Verification
 

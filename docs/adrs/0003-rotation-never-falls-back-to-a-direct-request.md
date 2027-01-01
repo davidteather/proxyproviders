@@ -16,9 +16,11 @@ proxy map has no entry for the scheme.
 
 ## Decision
 
-`RotatingSession` and the httpx transports send a request through a proxy or raise an
-error. They skip the proxy only when the user asks for that. The docstring of
-`RotatingSession` says how to ask.
+When rotation picks the proxy, the request goes through a proxy or raises an error. This
+holds for `RotatingSession` and the httpx transports.
+
+A user can give `RotatingSession` their own proxy settings instead. Its docstring says when
+those take over.
 
 ## Alternatives considered
 

@@ -32,10 +32,10 @@ old one as superseded and link the two. Fixing a typo or a link is fine.
 Copy [template.md](template.md) to `NNNN-what-was-decided.md` with the next number, and
 add a row below. The title is the decision, not the topic. Aim for under 400 words.
 
-Write down the decision, the reasons and what was tried. Do not describe what the code does
-today, because that changes: point to the docstring or the test. Check each fact in the
-code or on GitHub first. This repository is public, so leave out private conversations and
-business details.
+State the rule that contributors should keep, the reasons and what was tried. For details
+that can change, point to the docstring or the test. Check each fact in the code or on
+GitHub first. This repository is public, so leave out private conversations and business
+details.
 
 ## Index
 
@@ -44,7 +44,7 @@ business details.
 | [0001](0001-the-library-stays-thin.md) | The library stays thin | Accepted | 2027-01-01 |
 | [0002](0002-working-code-keeps-working.md) | Working code keeps working, and new behavior is opt-in | Accepted | 2027-01-01 |
 | [0003](0003-rotation-never-falls-back-to-a-direct-request.md) | Rotation never falls back to a request without a proxy | Accepted | 2027-01-01 |
-| [0004](0004-logins-and-keys-never-show.md) | Logins and API keys never show in errors, reprs or logs | Accepted | 2027-01-01 |
+| [0004](0004-logins-and-keys-never-show.md) | Logins and API keys never show in errors or logs | Accepted | 2027-01-01 |
 | [0005](0005-requests-is-the-only-runtime-dependency.md) | `requests` is the only runtime dependency | Accepted | 2027-01-01 |
 | [0006](0006-fixes-do-not-guess-what-other-libraries-did.md) | Fixes do not guess what other libraries did | Proposed | 2027-01-01 |
 | [0007](0007-ci-builds-a-release-and-a-person-approves-it.md) | CI builds a release and a person approves the upload | Accepted | 2027-01-01 |

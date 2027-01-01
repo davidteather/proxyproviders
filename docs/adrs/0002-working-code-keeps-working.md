@@ -7,8 +7,7 @@
 ## Context
 
 Other packages depend on this one with a version range, so their users get a new release
-without choosing it. A changed return value breaks a program whose author never read our
-release notes.
+without choosing it or reading its notes.
 
 ## Decision
 
@@ -19,8 +18,11 @@ default only if nobody with working code can notice.
 Three things may change without a setting:
 
 - A request that leaves without a proxy, or a login or key that shows.
-- A result that was already wrong, such as text that was read as the wrong proxy.
+- A result that was already wrong, such as text that was read as the wrong proxy, or text
+  with two meanings that now raises instead of picking one.
 - A raw error from another library that becomes one of ours.
+
+Any other fix that has to break working code waits for the next major version.
 
 The pull request lists what users can notice, and the release notes repeat it under
 "Changes you may need to act on". The wording of an error is not part of the promise.
@@ -42,7 +44,7 @@ The pull request lists what users can notice, and the release notes repeat it un
 
 - Some defaults stay as they are although we would choose differently now.
 - Each opt-in is one more setting to explain.
-- Some bugs are documented and not fixed, because every fix broke code that works. See
+- Some bugs are documented and not fixed, because every fix we tried broke code. See
   [0006](0006-fixes-do-not-guess-what-other-libraries-did.md).
 
 ## Security and operations

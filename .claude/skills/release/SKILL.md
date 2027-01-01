@@ -22,13 +22,13 @@ gh run list --branch main --limit 5
 ```
 
 Use a patch version for fixes, docs and CI only, and a minor version for a new vendor,
-format, class or setting.
+format, class or setting. A change that breaks working code needs a major version.
 
 **`main` can be red for a reason outside the code.** The live tests there call
 httpbin.org, which sometimes answers 429. The public log shows only the error type and
-the line, such as `assert response.status_code == 200`, not the status. Say what failed,
-whether the same commit passed on its pull request, and whether a rerun helps. The person
-who releases then decides.
+the line, such as `assert response.status_code == 200`, not the status. The live tests run
+on `main` only, so a green pull request says nothing about them. Say which test failed and
+whether a rerun helps. The person who releases then decides.
 
 ## 2. Change the version in a pull request
 
@@ -41,7 +41,7 @@ git diff
 
 It changes `pyproject.toml`, `proxyproviders/version.py` and `setup.cfg`, and does not
 commit. Title the pull request `chore: bump version to 1.2.3` and merge it with squash
-when CI is green. Note the full SHA of the merge commit.
+when CI is green. Note the full SHA of the new commit on `main`.
 
 ## 3. Write the notes
 
@@ -61,8 +61,20 @@ for their yes.
 
 ## 4. Create the release from the terminal
 
+First make sure that the tag does not exist yet. This has to print nothing:
+
 ```bash
-gh release create v1.2.3 --target <full SHA> --title "v1.2.3 - what it is about" --notes-file <file>
+git ls-remote --tags origin v1.2.3
+```
+
+If it prints a tag, stop and ask. GitHub would ignore `--target` and release the commit that
+the tag points to. Otherwise:
+
+```bash
+release_sha="the full SHA from step 2"
+notes_file="the path from step 3"
+gh release create v1.2.3 --target "$release_sha" --notes-file "$notes_file" \
+  --title "v1.2.3 - what it is about"
 ```
 
 - The tag starts with a lowercase `v`. The `pypi` environment refuses any other.
@@ -73,12 +85,12 @@ gh release create v1.2.3 --target <full SHA> --title "v1.2.3 - what it is about"
 ## 5. The maintainer approves
 
 ```bash
-gh run list --workflow publish.yml --limit 1 --json status,conclusion,url
+gh run list --workflow publish.yml --limit 1 --json headBranch,status,url
 ```
 
-When `build` is done the run waits. Give the maintainer the link. They choose "Review
-deployments", then `pypi`, then "Approve and deploy". If `build` failed, nothing was
-uploaded.
+`headBranch` has to be the new tag. When `build` is done the run waits. Give the maintainer
+the link. They choose "Review deployments", then `pypi`, then "Approve and deploy". If
+`build` failed, nothing was uploaded.
 
 ## 6. Check what users get
 
@@ -86,11 +98,14 @@ uploaded.
 uv run --isolated --no-project --refresh-package proxyproviders --with proxyproviders==1.2.3 \
   python -I -c "import proxyproviders; print(proxyproviders.__version__)"
 
-for file in proxyproviders-1.2.3-py3-none-any.whl proxyproviders-1.2.3.tar.gz; do
-  uvx pypi-attestations verify pypi \
-    --repository https://github.com/davidteather/proxyproviders "pypi:$file"
-done
+repo=https://github.com/davidteather/proxyproviders
+uvx pypi-attestations verify pypi --repository "$repo" \
+  pypi:proxyproviders-1.2.3-py3-none-any.whl &&
+uvx pypi-attestations verify pypi --repository "$repo" \
+  pypi:proxyproviders-1.2.3.tar.gz
 ```
+
+Both have to print `OK`.
 
 For a few minutes an installer can say that the version does not exist, because it still
 has the old index. `--refresh-package` asks for a new one. With pip, use

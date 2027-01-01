@@ -39,7 +39,7 @@ cd .sphinx && uv run --group docs make html           # build the docs
 uv build                                   # build the wheel and sdist
 ```
 
-CI runs ruff, mypy and the unit tests with a 95% coverage floor on Python 3.10 to 3.13.
+CI runs ruff, mypy and the unit tests with a 95% coverage floor on Python 3.10 to 3.14.
 Run all four before saying a change is finished.
 
 ## Layout

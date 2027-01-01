@@ -1,4 +1,4 @@
-# 4. Logins and API keys never show in errors, reprs or logs
+# 4. Logins and API keys never show in errors or logs
 
 - **Status:** Accepted
 - **Date:** 2027-01-01
@@ -6,7 +6,7 @@
 
 ## Context
 
-A proxy URL holds a login, and a vendor's API key opens the whole account. People paste
+A proxy URL can hold a login, and a vendor's API key can open the account. People paste
 errors into public issues. Before 0.3.1 an error could repeat a proxy that could not be
 parsed, or an API key with a line break in it.
 
@@ -17,7 +17,7 @@ the proxy logins that the vendor returns.
 
 - `repr(Proxy)` leaves out the password. It may show the username.
 - Our own error about a proxy or a key that cannot be used says what is wrong, at most
-  with a position or a port. It does not repeat the proxy or the key.
+  with a position, a port or the `protocols`. It does not repeat the login or the key.
 - If an error from `requests` would show the login of a picked proxy, we replace its
   message and drop the error attached to it.
 - In GitHub Actions a failing live test shows its name, the error type and the source
@@ -28,9 +28,9 @@ library.
 
 ## Alternatives considered
 
-- **Spot a malformed proxy setting and replace the error.** Tried in PR #15 and removed. One
-  version also matched valid settings, so a timeout read as an invalid proxy. The next one
-  had to find the login with a pattern.
+- **Spot a malformed proxy setting and replace the error.** Tried in PR #15 and removed. It
+  needed a pattern to find the login, and one version also matched valid settings, so a
+  timeout read as an invalid proxy.
 - **`::add-mask::` in CI.** It needs an exact match, and pytest shortens long values, so part
   of a login stayed visible.
 - **`--tb=short` in CI.** Asserts, error messages and printed output still show values.

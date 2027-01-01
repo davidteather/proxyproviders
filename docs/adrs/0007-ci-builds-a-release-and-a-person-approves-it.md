@@ -16,8 +16,9 @@ Creating a GitHub release starts `publish.yml`, which has two jobs.
 
 - `build` makes the wheel and sdist, and fails if the tag does not match the version or if
   one of them does not import.
-- `publish` waits until the maintainer approves the `pypi` environment. It is the only job
-  that can get a PyPI token, and the environment accepts only tags that start with `v`.
+- `publish` needs an approval in the `pypi` environment, where the maintainer is the only
+  reviewer. It is the only job that can get a PyPI token, and the environment accepts only
+  tags that start with `v`.
 
 PyPI trusts this workflow in this environment, so no PyPI token is stored in GitHub.
 
@@ -42,9 +43,10 @@ approves the environment.
 
 **Bad, and known limits**
 
-- Only the maintainer can approve, so no release goes out while they are away.
+- A normal release waits for the maintainer.
 - The same person may start and approve a release, so this is a pause, not a second pair of
-  eyes. Somebody with the maintainer's GitHub login could do both.
+  eyes. GitHub also lets an administrator skip the approval, unless the environment forbids
+  it.
 - The environment and its tag rule live in the GitHub settings, not in this repository.
 
 ## Security and operations
@@ -54,8 +56,9 @@ Actions stay pinned to commits. The steps are in the
 
 ## Verification
 
-0.3.1 was the first release made this way, and both files have attestations. Show the rules
-with `gh api repos/davidteather/proxyproviders/environments/pypi`.
+0.3.1 was the first release made this way, and both files have attestations. Show the
+reviewer with `gh api repos/davidteather/proxyproviders/environments/pypi`, and the tag rule
+with the same path followed by `/deployment-branch-policies`.
 
 ## Related
 

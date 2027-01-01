@@ -6,19 +6,19 @@
 
 ## Context
 
-Two problems in 0.3.1 start inside other libraries, which do not report what we would need
-to know.
+Two problems in 0.3.1 need facts that other libraries do not report.
 
 - `RotatingSession` can send a `POST` more than once. If following its redirect fails
   because the proxy cannot be reached, the error does not say that the `POST` had arrived.
 - `RotatingSession` and the httpx transports keep a connection open for each proxy, so a
-  long list can reach the open file limit.
+  long list can reach the open file limit. To close one safely, we need to know that no
+  request is using it.
 
 ## Decision
 
 A fix uses the public exceptions, functions and settings of another library. It does not
 work out what happened from a traceback, the text of an error or the inner state of an
-object. If the public parts cannot tell, we document the behavior or offer a setting.
+object. If the public parts cannot tell, we document the problem or offer a setting.
 
 ## Alternatives considered
 
@@ -29,7 +29,8 @@ Tried for the repeated `POST`, in PR #13, closed:
 - **Record each request and compare it with the one that failed.** Retries that worked
   stopped when a subclass or hook sent another request first.
 - **Mark the error while a redirect is followed.** No guessing, but when a subclass logged
-  in through a second session, a failed login was not retried and its `POST` never left.
+  in through a second session and the redirect of that login failed, it was not retried and
+  the `POST` never left.
 
 Tried for the open connections, in the first versions of PR #16:
 
@@ -49,8 +50,7 @@ Tried for the open connections, in the first versions of PR #16:
 **Bad, and known limits**
 
 - Both problems stay until somebody finds a design that follows this rule.
-- One older check is an exception: the retry that looks for the text
-  `Tunnel connection failed`. Removing it would stop retries that work.
+- One older check of a text, `Tunnel connection failed`, stays. Retries that work need it.
 
 ## Security and operations
 

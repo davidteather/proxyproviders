@@ -46,8 +46,8 @@ Fewer packages to trust and to update.
 
 ## Verification
 
-`publish.yml` imports the built wheel and sdist with only their declared dependencies
-installed, so an import that needs more stops the release.
+`publish.yml` runs `import proxyproviders` with the built wheel and sdist and only their
+declared dependencies. An import inside a function is not caught, so review looks for that.
 
 ## Related
 
