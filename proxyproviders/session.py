@@ -5,14 +5,11 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
-import queue
-from contextlib import suppress
 from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
 from urllib.parse import urlsplit
 
 import requests
-from requests.utils import prepend_scheme_if_needed, select_proxy
-from urllib3 import PoolManager
+from requests.utils import select_proxy
 from urllib3.exceptions import (
     ConnectTimeoutError,
     LocationParseError,
@@ -32,8 +29,6 @@ _IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 # 407 Proxy Authentication Required can only come from the proxy, never the target
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
-
-_MAX_PROXIES_KEPT_CONNECTED = 100
 
 _REQUEST_SIGNATURE = inspect.signature(requests.Session.request)
 
@@ -96,23 +91,6 @@ def _never_sent(error: BaseException) -> bool:
     return False
 
 
-def _close_idle_connections(manager: PoolManager) -> None:
-    for key in manager.pools.keys():
-        pool = manager.pools.get(key)
-        if pool is None or pool.pool is None:
-            continue
-        slots = pool.pool
-        idle = []
-        with suppress(queue.Empty):
-            while True:
-                idle.append(slots.get(block=False))
-        with suppress(queue.Full):
-            for _ in range(len(idle) if pool.block else slots.maxsize):
-                slots.put(None, block=False)
-        for connection in filter(None, idle):
-            connection.close()
-
-
 class RotatingSession(requests.Session):
     """A ``requests.Session`` that routes each request through a proxy from a provider.
 
@@ -136,8 +114,6 @@ class RotatingSession(requests.Session):
     following its redirect, or a request made by a response hook, then fails before it
     could be sent, because it cannot connect or the proxy refuses to open a tunnel, the
     ``POST`` is sent again.
-
-    Connections are kept open for reuse for the 100 proxies picked last.
 
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
     raised exactly as ``requests`` would. A TLS error is raised without blaming the
@@ -297,14 +273,12 @@ class RotatingSession(requests.Session):
                     for url in proxies.values():
                         parse_url(url)
                 except LocationParseError:
-                    raise requests.exceptions.InvalidURL(
+                    error.args = (
                         f"The proxy picked for this request has an address or a port "
                         f"that is not valid. Its port is {proxy.port}.",
-                        request=error.request,
-                    ) from None
+                    )
+                    error.__context__ = None
                 raise
-            finally:
-                self._close_connections_of_older_proxies(proxies.values())
 
             if response.status_code in self.retry_statuses:
                 self.provider.report_failure(proxy)
@@ -319,20 +293,6 @@ class RotatingSession(requests.Session):
         raise AssertionError(
             "unreachable: the loop returns or raises"
         )  # pragma: no cover
-
-    def _close_connections_of_older_proxies(self, used: Collection[str]) -> None:
-        recent: Dict[str, None] = self.__dict__.setdefault("_recent_proxies", {})
-        for url in used:
-            recent.pop(url, None)
-            recent[url] = None
-        for url in list(recent)[:-_MAX_PROXIES_KEPT_CONNECTED]:
-            recent.pop(url, None)
-            with suppress(Exception):
-                key = prepend_scheme_if_needed(url, "http")  # type: ignore[no-untyped-call]  # untyped in types-requests
-                for adapter in list(self.adapters.values()):
-                    manager = getattr(adapter, "proxy_manager", {}).get(key)
-                    if isinstance(manager, PoolManager):
-                        _close_idle_connections(manager)
 
     @staticmethod
     def _replayable(options: Dict[str, Any]) -> bool:

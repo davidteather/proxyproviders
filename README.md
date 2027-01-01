@@ -335,7 +335,7 @@ async with httpx.AsyncClient(transport=AsyncRotatingTransport(provider)) as clie
     response = await client.get("https://httpbin.org/ip")
 ```
 
-A `RotatingSession` keeps connections open for reuse for the 100 proxies it picked last. The httpx transports keep a connection open for every proxy they have used, so a very long list, or a new login for every request, can reach the open file limit of your system.
+`RotatingSession` and the httpx transports keep a connection open for every proxy they have used, so a very long list, or a new login for every request, can reach the open file limit of your system.
 
 ## Reporting Failed Proxies
 
