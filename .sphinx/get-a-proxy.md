@@ -34,6 +34,8 @@ Keep API tokens out of your code and repository. The examples here read them fro
 
 ## Create the provider
 
+Use one of these. A vendor's key comes from an environment variable, which you set [as in the quick start](quickstart.md#2-get-a-free-proxy). Everything after it is the same for every provider.
+
 ```python
 import os
 
@@ -47,7 +49,7 @@ provider = ProxyMonster(
 provider = ProxyList.from_file("proxies.txt")
 ```
 
-Use one of these lines. Everything after it is the same for every provider. The [provider reference](proxyproviders.rst) lists the options of each.
+The [provider reference](proxyproviders.rst) lists the options of each.
 
 `BrightData` gives you one proxy by default, its super proxy, which changes the address for you. Pass `use_super_proxy=False` to get one proxy for each IP in your zone.
 

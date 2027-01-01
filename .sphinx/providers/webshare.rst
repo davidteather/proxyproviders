@@ -4,6 +4,8 @@
 Webshare
 ========
 
+:doc:`/quickstart` shows how to send a request with it.
+
 .. automodule:: proxyproviders.providers.webshare
    :members:
    :undoc-members:

@@ -4,6 +4,8 @@
 Bright Data
 ===========
 
+:doc:`/quickstart` shows how to send a request with it.
+
 .. automodule:: proxyproviders.providers.brightdata
    :members:
    :undoc-members:

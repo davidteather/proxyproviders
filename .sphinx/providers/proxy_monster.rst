@@ -4,6 +4,8 @@
 proxy.monster
 =============
 
+:doc:`/quickstart` shows how to send a request with it.
+
 .. automodule:: proxyproviders.providers.proxy_monster
    :members:
    :undoc-members:

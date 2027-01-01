@@ -42,6 +42,7 @@ Get started
        proxies=proxy.format(ProxyFormat.REQUESTS),
        timeout=10,
    )
+   print(response.json())
 
 .. _what-it-does:
 

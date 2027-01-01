@@ -18,6 +18,7 @@ response = requests.get(
     proxies=proxy.format(ProxyFormat.REQUESTS),
     timeout=10,
 )
+print(response.json())
 ```
 
 ## Table of Contents
@@ -179,6 +180,7 @@ response = requests.get(
     proxies=proxy.format(ProxyFormat.REQUESTS),
     timeout=10,
 )
+print(response.json())
 ```
 
 Each `get_proxy()` call returns the next proxy, so calling it per request rotates through your proxies. To have rotation and retries done for you, use [`RotatingSession`](#automatic-rotation-and-retries).

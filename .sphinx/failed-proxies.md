@@ -19,7 +19,7 @@ In the examples, `provider` is [any provider](get-a-proxy.md).
 
 ## Report a blocked proxy
 
-The library does not guess whether a website has blocked you. Decide it yourself and report it:
+The library does not guess whether a website has blocked you. Decide it yourself and report it. In the example above, this goes into an `else:` after the `except`:
 
 ```python
 if response.status_code in (403, 407, 429):

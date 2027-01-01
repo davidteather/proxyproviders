@@ -18,7 +18,7 @@ class ProxyMonster(ProxyProvider):
 
     Create an account `here <https://go.dteather.com/proxy-monster?src=proxyproviders&placement=docstring>`__ (affiliate link).
 
-    Create an API key with the read permission in the dashboard, under Developers. The service ID is the ``id`` that ``GET /services`` returns for one of your services.
+    Create an API key with the read permission in the dashboard, under Developers. The service ID is the ``id`` that `GET /services <https://github.com/proxy-monster/docs/blob/main/docs/api-reference/services.md#list-services>`__ returns for one of your services.
 
     The API documentation is `here <https://github.com/proxy-monster/docs>`__
 

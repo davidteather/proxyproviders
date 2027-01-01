@@ -118,7 +118,8 @@ deletes its secrets.
 ### 5. Documentation
 
 - `.sphinx/providers/<vendor>.rst`, a copy of `webshare.rst` with its own description and title
-- a bullet and a `toctree` line for it in `.sphinx/proxyproviders.rst`
+- a bullet and a `toctree` line for it in `.sphinx/proxyproviders.rst`, and the class in `.sphinx/api.rst`
+- a line under "Create the provider" in `.sphinx/get-a-proxy.md`
 - the providers table and the "Getting credentials" list in `README.md`, which the docs page "Get a proxy" shows too
 - the provider list in `.sphinx/llms.txt`
 - the class docstring: how to get credentials, every parameter, a working example

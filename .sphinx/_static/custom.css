@@ -55,7 +55,7 @@ button.copybtn:focus-visible,
     padding-top: 2.5rem;
   }
 }
-@media (max-width: 1023.98px) {
+@media (max-width: 63.99em) {
   .options thead {
     display: none;
   }
@@ -119,6 +119,11 @@ button.js-menu {
 .searchbox input::placeholder {
   color: var(--gray-a11);
   opacity: 1;
+}
+@media (min-width: 768px) and (max-width: 919.98px) {
+  .sy-head-links li:last-child {
+    display: none;
+  }
 }
 @media (max-width: 767.98px) {
   #lside:not([aria-hidden="false"]) {

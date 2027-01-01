@@ -47,21 +47,19 @@ class MyVendor(ProxyProvider):
             ) from None
 
         try:
-            items = response.json()["results"]
+            return [
+                Proxy(
+                    id=str(item["id"]),
+                    username=item["username"],
+                    password=item["password"],
+                    proxy_address=item["host"],
+                    port=int(item["port"]),
+                    protocols=["http", "https"],
+                )
+                for item in response.json()["results"]
+            ]
         except (ValueError, KeyError, TypeError):
-            raise ProxyInvalidResponseException("The answer has no results") from None
-
-        return [
-            Proxy(
-                id=str(item["id"]),
-                username=item["username"],
-                password=item["password"],
-                proxy_address=item["host"],
-                port=int(item["port"]),
-                protocols=["http", "https"],
-            )
-            for item in items
-        ]
+            raise ProxyInvalidResponseException("Could not read the answer") from None
 ```
 
 - Pass `timeout=self.config.timeout`, or a vendor that does not answer blocks the program.
