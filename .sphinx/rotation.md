@@ -69,8 +69,6 @@ from http.cookiejar import DefaultCookiePolicy
 session.cookies.set_policy(DefaultCookiePolicy(allowed_domains=[]))
 ```
 
-The httpx transports do not pass such a cookie on to the next try.
-
 ## Which proxy was used
 
 `last_proxy` is the proxy of the most recent request. When several requests run at once, that is often another request's proxy, so do not pass it to `report_failure` then. List the statuses in `retry_statuses` instead, or give each thread its own `RotatingSession` with the same provider.

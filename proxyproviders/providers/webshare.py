@@ -150,7 +150,7 @@ class Webshare(ProxyProvider):
         if timestamp:
             try:
                 timestamp = re.sub(
-                    r"(?<=:\d\d)\.\d+",
+                    r"(?<=[:T]\d\d)\.\d+",
                     lambda part: part[0][:7].ljust(7, "0"),
                     timestamp,
                 )
