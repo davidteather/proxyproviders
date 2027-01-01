@@ -33,7 +33,7 @@ uv run mypy                  # strict type checking of the package
 uv run pytest tests/ --ignore=tests/integration -v
 
 # Integration tests (need API keys set for each provider)
-export RUN_INTEGRATION_TESTS=1 WEBSHARE_API_KEY="your-key" BRIGHTDATA_API_KEY="your-key"
+export RUN_INTEGRATION_TESTS=1 WEBSHARE_API_KEY="your-key" BRIGHTDATA_API_KEY="your-key" PROXY_MONSTER_API_KEY="your-key" PROXY_MONSTER_SERVICE_ID="your-service-id"
 uv run pytest tests/integration/ -v
 
 # Check coverage (should be >95%)
