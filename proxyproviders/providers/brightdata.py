@@ -21,6 +21,8 @@ class BrightData(ProxyProvider):
 
     The BrightData API documentation is `here <https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open>`__
 
+    Without KYC verification, ``https`` addresses through a Web Unlocker or SERP API zone need `Bright Data's certificate <https://docs.brightdata.com/general/account/ssl-certificate>`__. Pass it to your HTTP client as ``verify``, not to this class. The `Bright Data page <https://davidteather.github.io/proxyproviders/providers/brightdata.html>`__ has examples.
+
     :param api_key: Your BrightData API key
     :param zone: The zone ID/name to fetch proxies for (you can get this from the BrightData dashboard)
     :param username_suffix: Optional suffix to append to the username `more info <https://docs.brightdata.com/proxy-networks/config-options>`_ allows you to target region, city, etc. (requires use_super_proxy=True)
@@ -46,7 +48,7 @@ class BrightData(ProxyProvider):
 
     _BASE_URL = "https://api.brightdata.com"
     _SUPER_PROXY_ADDRESS = "brd.superproxy.io"
-    _SUPER_PROXY_PORT = 33335
+    _SUPER_PROXY_PORT = 44445
     _PROTOCOLS: List[str] = ["http", "https"]  # BrightData supports both HTTP and HTTPS
 
     def __init__(
