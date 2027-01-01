@@ -51,7 +51,8 @@ For another vendor or your own list, [change the `provider` line](get-a-proxy.md
 ## What is left for you
 
 - **Shuffle the list before every search.** Each call of `scrape_jobs` starts at the first proxy again. Without `random.shuffle`, many small searches all go through the same one.
-- **Read `jobs.attrs["errors"]`.** When a board still fails after all tries, no error is raised. You get fewer rows or none, and the reason is there.
+- **Read `jobs.attrs["errors"]`.** When a board still fails after all tries, no error is raised. You get fewer rows or none, and the reason is there. The reason, and JobSpy's log, can show the login of a proxy, for example if its port is not valid.
+- **Unset `NO_PROXY`.** If this environment variable covers Bayt, Glassdoor, HelloWork, Naukri, Seek or ZipRecruiter, JobSpy searches that board from your own address.
 
 ## When a proxy fails
 
