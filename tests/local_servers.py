@@ -22,7 +22,8 @@ class _TargetHandler(http.server.BaseHTTPRequestHandler):
     def _respond(self):
         self.server.hits.append((self.command, self.path))
         length = int(self.headers.get("Content-Length") or 0)
-        self.server.bodies.append(self.rfile.read(length))
+        if length:
+            self.rfile.read(length)
         if self.path == "/redirect":
             self.send_response(302)
             self.send_header("Location", "/")
@@ -119,16 +120,11 @@ class TargetServer(_Server):
     def __init__(self):
         super().__init__()
         self.httpd.hits = []
-        self.httpd.bodies = []
         self.url = f"http://127.0.0.1:{self.port}/"
 
     @property
     def hits(self) -> List[tuple]:
         return self.httpd.hits
-
-    @property
-    def bodies(self) -> List[bytes]:
-        return self.httpd.bodies
 
 
 class HttpProxyServer(_Server):

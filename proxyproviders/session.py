@@ -5,16 +5,7 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
-from typing import (
-    TYPE_CHECKING,
-    Any,
-    Callable,
-    Collection,
-    Dict,
-    Iterator,
-    Optional,
-    Union,
-)
+from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
 from urllib.parse import urlsplit
 
 import requests
@@ -44,16 +35,6 @@ _REQUEST_SIGNATURE = inspect.signature(requests.Session.request)
 
 class _RotatedProxyURL(str):
     pass
-
-
-def _reusable(value: Any) -> Any:
-    if isinstance(value, Iterator):
-        value = list(value)
-    if type(value) is dict:
-        return {key: _reusable(item) for key, item in value.items()}
-    if type(value) in (list, tuple):
-        return type(value)(_reusable(item) for item in value)
-    return value
 
 
 def _has_proxies(proxies: Any) -> bool:
@@ -223,12 +204,7 @@ class RotatingSession(requests.Session):
                 self, method, url, **{**options, "proxies": proxies}
             )
 
-        replayable = self._replayable(options)
-        if replayable:
-            for name in ("params", "data"):
-                options[name] = _reusable(options.get(name)) or options.get(name)
-
-        return self._rotate(method_name, replayable, attempt)
+        return self._rotate(method_name, self._replayable(options), attempt)
 
     def send(
         self, request: requests.PreparedRequest, **kwargs: Any

@@ -33,6 +33,8 @@ File uploads and streamed bodies are sent once and never retried.
 
 `RotatingSession` raises a TLS error without blaming the proxy, because it usually comes from the website. httpx reports it as a connection error, so the transports do try the next proxy.
 
+`RotatingSession` reads `params` and `data` again for every try. A generator in them is empty by then, so pass a list.
+
 The httpx transports pick a new proxy for every redirect, while `RotatingSession` keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises `TooManyRedirects`. Use `RotatingSession` with a list of proxies for such a website.
 
 (rotating-gateway)=
@@ -55,7 +57,7 @@ limits = httpx.Limits(max_connections=100, max_keepalive_connections=0)
 transport = RotatingTransport(provider, limits=limits)
 ```
 
-Leave `http2` off for this, because requests over HTTP/2 can share a connection.
+A plain `requests.Session` takes the same header, and a plain `httpx.Client` the same `limits`. Leave `http2` off for this, because requests over HTTP/2 can share a connection.
 
 Each request then takes longer, because it opens a new connection. With requests, an `https` website also sees the `Connection: close` header.
 

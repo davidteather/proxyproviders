@@ -92,6 +92,20 @@ def test_retry_statuses_moves_on_from_a_blocked_proxy(make_http_proxy, target):
     assert session.provider.available_proxies() == [working.proxy()]
 
 
+def test_a_response_hook_can_change_the_params_for_the_retry(make_http_proxy, target):
+    blocked = make_http_proxy(forced_status=403)
+    working = make_http_proxy()
+    session = session_for([blocked.proxy(), working.proxy()], retry_statuses={403})
+    params = {"key": "old"}
+
+    def renew_key(response, **kwargs):
+        params["key"] = "new"
+
+    session.get(target.url, params=params, hooks={"response": renew_key}, timeout=10)
+
+    assert working.requests == [("GET", target.url + "?key=new")]
+
+
 def test_status_is_returned_as_is_without_retry_statuses(make_http_proxy, target):
     blocked = make_http_proxy(forced_status=403)
     working = make_http_proxy()
@@ -691,56 +705,3 @@ def test_a_proxy_that_cannot_be_parsed_keeps_its_login_out_of_the_error(url):
 
     assert caught.value.__context__ is None
     assert "secret" not in "".join(traceback.format_exception(caught.value))
-
-
-class RepeatedKey(dict):
-    def items(self):
-        return [("id", 1), ("id", 2)]
-
-
-@pytest.mark.parametrize(
-    "options, query, body",
-    [
-        (
-            lambda: {"params": zip(["q", "page"], ["x", "2"], strict=True)},
-            "?q=x&page=2",
-            b"",
-        ),
-        (lambda: {"params": {"id": iter([1, 2])}}, "?id=1&id=2", b""),
-        (lambda: {"params": [("id", iter([1, 2]))]}, "?id=1&id=2", b""),
-        (lambda: {"data": {"id": iter([1, 2])}}, "", b"id=1&id=2"),
-        (lambda: {"data": [("id", iter([1, 2]))]}, "", b"id=1&id=2"),
-        (lambda: {"data": RepeatedKey(id=1)}, "", b"id=1&id=2"),
-    ],
-)
-def test_values_that_can_be_read_once_are_sent_again(
-    http_proxy, target, options, query, body
-):
-    session = session_for([dead_proxy(), http_proxy.proxy()])
-
-    assert session.post(target.url, **options(), timeout=10).content == BODY
-
-    assert http_proxy.requests == [("POST", target.url + query)]
-    assert target.bodies == [body]
-
-
-def test_an_empty_generator_still_leaves_out_the_params_of_the_session(
-    http_proxy, target
-):
-    session = session_for([dead_proxy(), http_proxy.proxy()])
-    session.params = {"key": "K"}
-
-    session.get(target.url, params=iter([]), timeout=10)
-
-    assert http_proxy.requests == [("GET", target.url)]
-
-
-def test_upload_with_values_that_can_be_read_once_is_not_retried(http_proxy, target):
-    session = session_for([dead_proxy(), http_proxy.proxy()])
-
-    with pytest.raises(requests.exceptions.ConnectionError):
-        session.post(
-            target.url, data={"id": iter([1, 2])}, files={"f": b"PAYLOAD"}, timeout=10
-        )
-
-    assert target.hits == []
