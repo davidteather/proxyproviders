@@ -1,6 +1,8 @@
 import logging
+import math
 import threading
 import time
+from collections import deque
 from datetime import timedelta
 from typing import List
 
@@ -193,6 +195,17 @@ def test_failed_refresh_is_not_retried_on_every_call():
     assert provider._retry_refresh_after is None
 
 
+def test_failed_refresh_with_no_retry_serves_previous_list():
+    provider = CountingProvider(ProxyConfig(refresh_retry_delay=math.inf))
+    provider.list_proxies()
+    provider.fail = True
+    make_stale(provider)
+
+    for _ in range(3):
+        assert provider.list_proxies() == ["proxy-1"]
+    assert provider.calls == 2
+
+
 def test_failed_first_fetch_raises():
     provider = CountingProvider()
     provider.fail = True
@@ -209,6 +222,55 @@ def test_failed_force_refresh_raises_and_keeps_previous_list():
         provider.list_proxies(force_refresh=True)
 
     assert provider.list_proxies() == ["proxy-1"]
+
+
+class GeneratorProvider(CountingProvider):
+    def _fetch_proxies(self):
+        self.calls += 1
+        yield f"proxy-{self.calls}"
+        if self.fail:
+            raise RuntimeError("provider went down halfway")
+        yield f"proxy-{self.calls}-b"
+
+
+def test_proxies_from_a_generator_are_kept():
+    provider = GeneratorProvider()
+
+    for _ in range(3):
+        assert provider.list_proxies() == ["proxy-1", "proxy-1-b"]
+    assert provider.calls == 1
+
+
+def test_generator_that_fails_halfway_serves_previous_list():
+    provider = GeneratorProvider()
+    provider.list_proxies()
+    provider.fail = True
+    make_stale(provider)
+
+    assert provider.list_proxies() == ["proxy-1", "proxy-1-b"]
+    assert provider.calls == 2
+
+
+@pytest.mark.parametrize("collection", [list, deque])
+def test_collection_from_the_provider_stays_live(collection):
+    provider = MockProxyProvider(config=ProxyConfig(refresh_interval=0))
+    pool = collection(["proxy-1"])
+    provider._fetch_proxies = lambda: pool
+    provider.list_proxies()
+
+    pool.append("proxy-2")
+
+    assert provider.list_proxies() == ["proxy-1", "proxy-2"]
+
+
+@pytest.mark.parametrize("nothing", [None, [], ()])
+def test_no_proxies_is_an_empty_list(nothing):
+    provider = MockProxyProvider()
+    provider._fetch_proxies = lambda: nothing
+
+    assert provider.list_proxies() == []
+    with pytest.raises(ValueError, match="No proxies available"):
+        provider.get_proxy()
 
 
 def test_config_defaults():

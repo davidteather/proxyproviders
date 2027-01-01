@@ -98,7 +98,9 @@ class Webshare(ProxyProvider):
 
             proxy_data = data.get("results")
             if proxy_data is None:
-                raise ProxyInvalidResponseException(response.text)
+                raise ProxyInvalidResponseException(
+                    f"'results' is missing or null, the fields are {list(data)}"
+                )
             if not isinstance(proxy_data, list):
                 raise ProxyInvalidResponseException("'results' is not a list")
 
@@ -128,7 +130,11 @@ class Webshare(ProxyProvider):
                 created_at=self._parse_timestamp(data.get("created_at")),
                 protocols=list(self._PROTOCOLS),
             )
-        except (KeyError, OverflowError, TypeError, ValueError) as e:
+        except ValueError:
+            raise ProxyConversionException(
+                "Failed to convert proxy data: 'port' is not a number"
+            ) from None
+        except (KeyError, OverflowError, TypeError) as e:
             raise ProxyConversionException(
                 f"Failed to convert proxy data: {str(e)}"
             ) from e

@@ -214,14 +214,20 @@ def test_webshare_e2e_with_requests():
     provider = Webshare(api_key=api_key)
 
     try:
-        # Get proxy using new API
-        proxy = provider.get_proxy()
+        for _ in range(2):
+            # Get proxy using new API
+            proxy = provider.get_proxy(Random())
 
-        # Convert to requests format
-        proxies = proxy.format(ProxyFormat.REQUESTS)
+            # Convert to requests format
+            proxies = proxy.format(ProxyFormat.REQUESTS)
 
-        # Make actual HTTP request through proxy
-        response = requests.get("https://httpbin.org/ip", proxies=proxies, timeout=10)
+            # Make actual HTTP request through proxy
+            response = requests.get(
+                "https://httpbin.org/ip", proxies=proxies, timeout=10
+            )
+            if response.status_code == 200:
+                break
+            provider.report_failure(proxy)
 
         assert response.status_code == 200
 
@@ -308,12 +314,18 @@ def test_webshare_one_liner_usage():
     provider = Webshare(api_key=api_key)
 
     try:
-        # Test the perfect one-liner
-        response = requests.get(
-            "https://httpbin.org/ip",
-            proxies=provider.get_proxy().format(ProxyFormat.REQUESTS),
-            timeout=10,
-        )
+        for _ in range(2):
+            # Test the perfect one-liner
+            response = requests.get(
+                "https://httpbin.org/ip",
+                proxies=(proxy := provider.get_proxy(Random())).format(
+                    ProxyFormat.REQUESTS
+                ),
+                timeout=10,
+            )
+            if response.status_code == 200:
+                break
+            provider.report_failure(proxy)
 
         assert response.status_code == 200
         result = response.json()

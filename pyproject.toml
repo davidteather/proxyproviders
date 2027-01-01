@@ -45,7 +45,7 @@ classifiers = [
 # Needed by requests to connect through a SOCKS proxy
 socks = ["requests[socks]"]
 # Needed for proxyproviders.httpx_transport
-httpx = ["httpx>=0.26"]
+httpx = ["httpx>=0.26,<1"]
 
 [project.urls]
 Homepage = "https://github.com/davidteather/proxyproviders"

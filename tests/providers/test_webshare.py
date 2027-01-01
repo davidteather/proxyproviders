@@ -1,4 +1,5 @@
 import os
+import traceback
 from unittest.mock import Mock
 
 import pytest
@@ -359,6 +360,7 @@ def test_unexpected_body_raises_without_repeating_it(mock_webshare, body):
     "entry",
     [
         {**WEBSHARE_PROXY, "port": None},
+        {**WEBSHARE_PROXY, "port": "8080:s3cret"},
         {**WEBSHARE_PROXY, "port": float("inf")},
         {**WEBSHARE_PROXY, "created_at": 1683722096},
         "s3cret",
@@ -375,7 +377,23 @@ def test_unexpected_entry_raises_without_repeating_it(mock_webshare, entry):
     with pytest.raises(ProxyConversionException) as caught:
         mock_webshare.list_proxies()
 
-    assert "s3cret" not in str(caught.value)
+    shown = "".join(traceback.format_exception(None, caught.value, caught.tb))
+    assert "s3cret" not in shown + str(caught.value) + repr(caught.value)
+
+
+@pytest.mark.parametrize("extra", [{}, {"results": None}])
+@responses.activate
+def test_missing_results_names_the_fields_without_their_values(mock_webshare, extra):
+    responses.get(
+        "https://proxy.webshare.io/api/v2/proxy/list",
+        json={"count": 1, "proxies": [WEBSHARE_PROXY], **extra},
+    )
+
+    with pytest.raises(ProxyInvalidResponseException, match="'proxies'") as caught:
+        mock_webshare.list_proxies()
+
+    shown = "".join(traceback.format_exception(None, caught.value, caught.tb))
+    assert "s3cret" not in shown + str(caught.value) + repr(caught.value)
 
 
 @responses.activate

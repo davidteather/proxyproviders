@@ -234,12 +234,14 @@ from proxyproviders import ProxyFormat
 class IpSpider(scrapy.Spider):
     name = "ip"
 
-    def start_requests(self):
+    async def start(self):
         yield scrapy.Request(
             "https://httpbin.org/ip",
             meta={"proxy": provider.get_proxy().format(ProxyFormat.SCRAPY)},
         )
 ```
+
+`start` needs Scrapy 2.13 or newer. In older versions, write `def start_requests(self):` instead.
 
 ### Crawlee for Python Proxy
 
@@ -322,7 +324,7 @@ Ordinary error statuses such as 404 or 500 are returned as usual. File uploads a
 session = RotatingSession(provider, max_retries=3, retry_statuses={403, 429})
 ```
 
-For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport. Install it with `pip install "proxyproviders[httpx]"`:
+For httpx 0.26 or newer (before 1.0), sync or async, the same behaviour comes as a transport. Install it with `pip install "proxyproviders[httpx]"`:
 
 ```py
 import httpx
@@ -348,7 +350,7 @@ from proxyproviders import ProxyFormat
 proxy = provider.get_proxy()
 try:
     response = requests.get(url, proxies=proxy.format(ProxyFormat.REQUESTS), timeout=10)
-except requests.exceptions.ProxyError:
+except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
     provider.report_failure(proxy)
 ```
 
@@ -400,8 +402,8 @@ Options shared by every provider live in `ProxyConfig` ([full reference](https:/
 |---|---|---|
 | `refresh_interval` | 600 | Seconds before the proxy list is fetched again. 0 fetches once and never refreshes. |
 | `timeout` | 30 | Seconds to wait on each call to the provider's API |
-| `refresh_retry_delay` | 30 | If a refresh fails, the previous list keeps being served and the API is tried again after this many seconds |
-| `failure_cooldown` | 60 | Seconds `get_proxy()` avoids a proxy after `report_failure()` |
+| `refresh_retry_delay` | 30 | If a refresh fails, the previous list keeps being served and the API is tried again after this many seconds. `float("inf")` waits for `list_proxies(force_refresh=True)`. |
+| `failure_cooldown` | 60 | Seconds `get_proxy()` avoids a proxy after `report_failure()`. `float("inf")` avoids it until `report_success()`. |
 
 ```py
 import os
@@ -437,7 +439,7 @@ Your HTTP client needs SOCKS support for this to work. For requests, install it 
 python -m pip install "proxyproviders[socks]"
 ```
 
-httpx needs `httpx[socks]`. aiohttp and Scrapy have no built-in SOCKS support.
+httpx needs `httpx[socks]`. It takes SOCKS5 only, and `socks5h://` needs httpx 0.28 or newer. Playwright takes a SOCKS proxy only if it has no login, and then gets `socks5://` for `socks5h://`, which also leaves the name to the proxy. aiohttp, Crawlee, urllib and Scrapy's default downloader have no built-in SOCKS support.
 
 ## Making Your Own Proxy Provider
 
@@ -468,6 +470,8 @@ class MyProxyProvider(ProxyProvider):
 provider = MyProxyProvider()
 proxy = provider.get_proxy()
 ```
+
+Do not call `list_proxies()` inside `_fetch_proxies`. It waits for the fetch that is running, so neither would ever finish.
 
 If you write one for a vendor other people use, please contribute it back. [CONTRIBUTING.md](https://github.com/davidteather/proxyproviders/blob/main/CONTRIBUTING.md) has the steps, and the repository includes an `add-provider` skill that walks a coding agent such as Claude Code through the whole process.
 
