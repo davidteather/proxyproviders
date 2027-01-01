@@ -6,7 +6,7 @@ import pytest
 
 from proxyproviders import ProxyList
 from proxyproviders.algorithms import First
-from tests.local_servers import BIG_BODY, BODY, dead_proxy
+from tests.local_servers import BODY, dead_proxy
 
 httpx = pytest.importorskip("httpx")
 
@@ -243,53 +243,3 @@ def test_multipart_upload_is_not_retried(http_proxy, target):
         )
 
     assert http_proxy.requests == []
-
-
-def test_connections_stay_open_for_the_first_100_proxies_only(keep_alive_proxy):
-    transport = RotatingTransport(ProxyList(keep_alive_proxy.proxies(130)))
-
-    with httpx.Client(transport=transport) as client:
-        responses = [client.get("http://site.invalid/") for _ in range(130)]
-
-        assert {response.content for response in responses} == {BODY}
-        assert keep_alive_proxy.wait_until_open(100) == 100
-
-
-def test_connections_stay_open_for_the_first_100_proxies_only_async(keep_alive_proxy):
-    async def run():
-        transport = AsyncRotatingTransport(ProxyList(keep_alive_proxy.proxies(130)))
-        async with httpx.AsyncClient(transport=transport) as client:
-            responses = [await client.get("http://site.invalid/") for _ in range(130)]
-
-            assert {response.content for response in responses} == {BODY}
-            assert await asyncio.to_thread(keep_alive_proxy.wait_until_open, 100) == 100
-
-    asyncio.run(run())
-
-
-def test_connections_to_100_proxies_are_all_reused(keep_alive_proxy):
-    transport = RotatingTransport(ProxyList(keep_alive_proxy.proxies(100)))
-
-    with httpx.Client(transport=transport, timeout=10) as client:
-        for _ in range(200):
-            client.get("http://site.invalid/")
-
-    assert len(keep_alive_proxy.connections) == 100
-
-
-def test_limits_apart_from_keep_alive_apply_beyond_100_proxies(keep_alive_proxy):
-    transport = RotatingTransport(
-        ProxyList(keep_alive_proxy.proxies(101)),
-        max_retries=0,
-        limits=httpx.Limits(max_connections=1),
-    )
-
-    with httpx.Client(transport=transport, timeout=0.5) as client:
-        for _ in range(100):
-            client.get("http://site.invalid/")
-        with client.stream("GET", "http://site.invalid/big") as response:
-            for _ in range(100):
-                client.get("http://site.invalid/")
-            with pytest.raises(httpx.PoolTimeout):
-                client.get("http://site.invalid/")
-            assert response.read() == BIG_BODY

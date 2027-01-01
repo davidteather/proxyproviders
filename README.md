@@ -312,7 +312,7 @@ It is opt-in: nothing changes for code that calls `get_proxy()` itself. What it 
 - **Any other connection error or timeout**, such as a proxy that drops the connection or stops responding: retried for `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice.
 - **A `407 Proxy Authentication Required` response**, or any status you list in `retry_statuses`: retried for any method.
 
-A `POST` can still be sent more than once after the target has answered it. If following its redirect, or a request made by your own response hook, then fails because a proxy cannot be reached, the `POST` is sent again. Pass `allow_redirects=False` to rule out the redirect case.
+A `POST` can still be sent more than once after the target has answered it. If following its redirect, or a request made by your own response hook, then fails before it could be sent, because it cannot connect or the proxy refuses to open a tunnel, the `POST` is sent again. Pass `allow_redirects=False` to rule out the redirect case.
 
 A proxy whose `protocols` lists `http` but not `https` cannot carry an `https` URL, and the other way round. If such a proxy is picked, the request or redirect raises `requests.exceptions.InvalidSchema` instead of going out without a proxy. `session.get()` and the other request methods first look for a proxy for that scheme in `session.proxies` and the environment.
 
@@ -335,7 +335,7 @@ async with httpx.AsyncClient(transport=AsyncRotatingTransport(provider)) as clie
     response = await client.get("https://httpbin.org/ip")
 ```
 
-Connections are kept open for reuse for up to 100 proxies: the 100 used last in a `RotatingSession`, and the first 100 in a transport.
+A `RotatingSession` keeps connections open for reuse for the 100 proxies it picked last. The httpx transports keep a connection open for every proxy they have used, so a very long list, or a new login for every request, can reach the open file limit of your system.
 
 ## Reporting Failed Proxies
 

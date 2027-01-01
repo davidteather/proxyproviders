@@ -1,11 +1,16 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
+import sys
+import threading
+import time
 import traceback
 
 import pytest
 import requests
 import responses
+import urllib3
 
+import proxyproviders.session
 from proxyproviders import Proxy, ProxyList, RotatingSession
 from proxyproviders.algorithms import First
 from tests.local_servers import BIG_BODY, BODY, dead_proxy
@@ -692,13 +697,16 @@ def test_a_response_being_read_outlives_its_proxy_being_released(keep_alive_prox
             session.get("http://site.invalid/", timeout=10)
         assert response.content == BIG_BODY
 
+    assert keep_alive_proxy.wait_until_open(100) == 100
 
-@pytest.mark.parametrize("explicit", [False, True])
-def test_a_proxy_is_not_released_when_a_request_is_about_to_use_it(
-    keep_alive_proxy, explicit
+
+@pytest.mark.parametrize("sender", ["rotating", "explicit", "plain session"])
+def test_releasing_a_proxy_leaves_a_request_that_is_about_to_use_it_alone(
+    keep_alive_proxy, sender
 ):
     first, *others = keep_alive_proxy.proxies(130)
     session = session_for([first])
+    plain = requests.Session()
 
     class Adapter(requests.adapters.HTTPAdapter):
         def add_headers(self, request, **kwargs):
@@ -707,13 +715,74 @@ def test_a_proxy_is_not_released_when_a_request_is_about_to_use_it(
                 for _ in others:
                     session.get("http://site.invalid/", timeout=10)
 
-    session.mount("http://", Adapter())
+    adapter = Adapter()
+    session.mount("http://", adapter)
+    plain.mount("http://", adapter)
     session.get("http://site.invalid/", timeout=10)
-    proxies = first.format("requests") if explicit else None
 
-    response = session.post(
-        "http://site.invalid/interrupted", proxies=proxies, timeout=10
+    response = (plain if sender == "plain session" else session).post(
+        "http://site.invalid/interrupted",
+        proxies=None if sender == "rotating" else first.format("requests"),
+        timeout=10,
     )
+
+    assert response.content == BODY
+
+
+def test_releasing_a_proxy_leaves_a_request_that_waits_for_its_connection_alone(
+    keep_alive_proxy,
+):
+    proxies = keep_alive_proxy.proxies(130)
+    adapter = requests.adapters.HTTPAdapter(pool_maxsize=1, pool_block=True)
+    session, plain = session_for(proxies), requests.Session()
+    session.mount("http://", adapter)
+    plain.mount("http://", adapter)
+    received = []
+
+    def wait_for_connection():
+        response = plain.get(
+            "http://site.invalid/", proxies=proxies[0].format("requests"), timeout=10
+        )
+        received.append(response.content)
+
+    with session.get("http://site.invalid/big", stream=True, timeout=10) as response:
+        waiting = threading.Thread(target=wait_for_connection, daemon=True)
+        waiting.start()
+        time.sleep(0.2)
+        for _ in range(129):
+            session.get("http://site.invalid/", timeout=10)
+        assert response.content == BIG_BODY
+    waiting.join(timeout=5)
+
+    assert received == [BODY]
+
+
+def test_requests_work_when_urllib3_does_not_expose_its_idle_connections(
+    keep_alive_proxy, monkeypatch
+):
+    class Pool(urllib3.HTTPConnectionPool):
+        def __getattribute__(self, name):
+            caller = sys._getframe(1).f_code.co_filename
+            if name == "pool" and caller == proxyproviders.session.__file__:
+                raise AttributeError(name)
+            return super().__getattribute__(name)
+
+    monkeypatch.setitem(urllib3.poolmanager.pool_classes_by_scheme, "http", Pool)
+    session = session_for(keep_alive_proxy.proxies(130))
+
+    responses = [session.get("http://site.invalid/", timeout=10) for _ in range(130)]
+
+    assert {response.content for response in responses} == {BODY}
+    assert keep_alive_proxy.wait_until_open(130) == 130
+
+
+def test_explicit_proxies_may_hold_a_list(keep_alive_proxy):
+    [proxy] = keep_alive_proxy.proxies(1)
+    session = session_for([proxy])
+    session.trust_env = False
+    proxies = {"http": proxy.to_url(), "no_proxy": ["localhost"]}
+
+    response = session.get("http://site.invalid/", proxies=proxies, timeout=10)
 
     assert response.content == BODY
 
