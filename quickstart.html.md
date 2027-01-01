@@ -5,8 +5,10 @@ From no proxy to a request that goes through one, in three steps.
 ## 1. Install the library
 
 ```sh
-python -m pip install proxyproviders
+pip install proxyproviders
 ```
+
+If `pip` is not found, [use `python -m pip`](https://davidteather.github.io/proxyproviders/install.html.md).
 
 ## 2. Get a free proxy
 

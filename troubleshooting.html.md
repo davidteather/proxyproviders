@@ -11,7 +11,7 @@ Find your error below. To see whether a request uses the proxy at all, open `htt
 
 Create the provider once and call `get_proxy()` for every request. A new provider starts at the first proxy again, and asks the vendor for the list again.
 
-Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See [how to get one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider). If the website keeps seeing the same address, [do not reuse the connection](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway).
+Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. Bright Data can also give you [one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider). If the website keeps seeing the same address, [do not reuse the connection](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway).
 
 ## My script hangs
 
@@ -66,9 +66,9 @@ The third entry of your `ProxyList` cannot be read. See the [accepted forms](htt
 | `Webshare.__init__() got an unexpected keyword argument 'params'`                       | It is called `search_params`                                                                                 |
 | `Client.__init__() got an unexpected keyword argument 'proxies'`                        | httpx removed it. Use [`proxy=` with `ProxyFormat.HTTPX`](https://davidteather.github.io/proxyproviders/clients.html.md#httpx) |
 | `object Proxy can't be used in 'await' expression` or `'Proxy' object can't be awaited` | `get_proxy()` is not async. Remove `await`, also before `list_proxies()`                                     |
-| `Missing dependencies for SOCKS support`                                                | `python -m pip install "proxyproviders[socks]"`                                                              |
-| `Using SOCKS proxy, but the 'socksio' package is not installed`                         | `python -m pip install "httpx[socks]"`                                                                       |
-| `proxyproviders.httpx_transport needs httpx`                                            | `python -m pip install "proxyproviders[httpx]"`                                                              |
+| `Missing dependencies for SOCKS support`                                                | `pip install "proxyproviders[socks]"`                                                                        |
+| `Using SOCKS proxy, but the 'socksio' package is not installed`                         | `pip install "httpx[socks]"`                                                                                 |
+| `proxyproviders.httpx_transport needs httpx`                                            | `pip install "proxyproviders[httpx]"`                                                                        |
 
 ## InvalidSchema: The proxy picked for this request lists ...
 

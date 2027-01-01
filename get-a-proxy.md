@@ -25,6 +25,8 @@ The library is free. Each vendor is a separate account with its own prices, so l
 
 Keep API tokens out of your code and repository. The examples here read them from environment variables.
 
+<a id="create-provider"></a>
+
 ## Create the provider
 
 Use one of these. A vendor's key comes from an environment variable, which you set [as in the quick start](https://davidteather.github.io/proxyproviders/quickstart.md#get-a-free-proxy). Everything after it is the same for every provider.

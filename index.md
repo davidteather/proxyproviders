@@ -13,7 +13,7 @@ It is free and [MIT licensed](https://github.com/davidteather/proxyproviders/blo
 ## Get started
 
 ```sh
-python -m pip install proxyproviders
+pip install proxyproviders
 ```
 
 **No proxy yet?** The [Quick start](https://davidteather.github.io/proxyproviders/quickstart.md) takes you from nothing to a working request with a free one.
@@ -57,6 +57,7 @@ Rotation and retries are available if you want them ([`RotatingSession`](https:/
 ## Where to go next
 
 * **New here?** [Quick start](https://davidteather.github.io/proxyproviders/quickstart.md), then [Use with your HTTP client](https://davidteather.github.io/proxyproviders/clients.md).
+* **Adding proxies to another library?** There are guides for [curl_cffi](https://davidteather.github.io/proxyproviders/curl-cffi.md), [youtube-transcript-api](https://davidteather.github.io/proxyproviders/youtube-transcript-api.md) and [JobSpy](https://davidteather.github.io/proxyproviders/jobspy.md).
 * **Already have proxies?** Load them as [your own list](https://davidteather.github.io/proxyproviders/proxy-list.md).
 * **Want retries done for you?** [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.md).
 * **Something broke?** [Troubleshooting](https://davidteather.github.io/proxyproviders/troubleshooting.md).

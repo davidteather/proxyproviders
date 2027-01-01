@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=14ede088" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d0b0c8b3" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -89,6 +89,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../in-your-package.html">Use it in your package</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../write-a-provider.html">Write a provider</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Libraries</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../curl-cffi.html">curl_cffi</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../youtube-transcript-api.html">youtube-transcript-api</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../jobspy.html">JobSpy</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">API reference</span></p>
 <ul class="current">
@@ -221,12 +227,12 @@ data-aria-dark="Switch to auto color mode">
 </div><article class="yue" role="main">
           <section id="bright-data">
 <h1>Bright Data<a class="headerlink" href="#bright-data" title="Link to this heading">#</a></h1>
-<p><a class="reference internal" href="../quickstart.html"><span class="doc">Quick start</span></a> shows how to send a request with it.</p>
+<p><a class="reference internal" href="../get-a-proxy.html#create-provider"><span class="std std-ref">Create the provider</span></a> with your API key and zone, then <a class="reference internal" href="../clients.html"><span class="doc">use it with your HTTP client</span></a>.</p>
 <section id="the-certificate-for-https">
 <span id="brightdata-certificate"></span><h2>The certificate for https<a class="headerlink" href="#the-certificate-for-https" title="Link to this heading">#</a></h2>
 <p>If <code class="docutils literal notranslate"><span class="pre">https</span></code> addresses fail with <code class="docutils literal notranslate"><span class="pre">CERTIFICATE_VERIFY_FAILED</span></code>, you probably need Bright Data's certificate. It is for Web Unlocker and SERP API zones of accounts without <a class="reference external" href="https://docs.brightdata.com/products/residential/network-access#kyc-verification">KYC verification</a>.</p>
 <p>Download it from <a class="reference external" href="https://docs.brightdata.com/general/account/ssl-certificate">Bright Data's certificate page</a>, unzip it and pass the path of <code class="docutils literal notranslate"><span class="pre">brightdata_root_ca_44445.crt</span></code> to your client. <code class="docutils literal notranslate"><span class="pre">provider</span></code> is your <code class="docutils literal notranslate"><span class="pre">BrightData</span></code> provider.</p>
-<p>With requests, and the same way with <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code>:</p>
+<p>With requests. With <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code>, pass <code class="docutils literal notranslate"><span class="pre">verify=</span></code> on each call too, because <code class="docutils literal notranslate"><span class="pre">session.verify</span></code> loses to the environment variable <code class="docutils literal notranslate"><span class="pre">REQUESTS_CA_BUNDLE</span></code>:</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
 </span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">proxyproviders</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProxyFormat</span>
 </span><span data-line="3">
@@ -251,7 +257,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="10">    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"https://httpbin.org/ip"</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>With a rotating transport, pass it there instead: <code class="docutils literal notranslate"><span class="pre">RotatingTransport(provider,</span> <span class="pre">verify=context)</span></code>.</p>
+<p>With a rotating transport, pass it there instead: <code class="docutils literal notranslate"><span class="pre">RotatingTransport(provider,</span> <span class="pre">verify=context)</span></code>, or <code class="docutils literal notranslate"><span class="pre">AsyncRotatingTransport(provider,</span> <span class="pre">verify=context)</span></code> in async code.</p>
 <p>The client then trusts only this certificate, so use it only for requests through Bright Data.</p>
 <p>The certificate works only on port <code class="docutils literal notranslate"><span class="pre">44445</span></code>, which <code class="docutils literal notranslate"><span class="pre">BrightData</span></code> uses since version 0.4.0. Older versions use port <code class="docutils literal notranslate"><span class="pre">33335</span></code>, whose certificate <a class="reference external" href="https://docs.brightdata.com/general/account/ssl-certificate-migration">expired on September 25, 2026</a>. If a firewall limits outgoing traffic, allow <code class="docutils literal notranslate"><span class="pre">brd.superproxy.io</span></code> on port <code class="docutils literal notranslate"><span class="pre">44445</span></code>.</p>
 </section>
@@ -393,7 +399,7 @@ data-aria-dark="Switch to auto color mode">
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2025, <a href="https://dteather.com">David Teather</a></p>
+      <div class="sy-foot-copyright"><p><a href="https://dteather.com">David Teather</a></p>
   
   <p>
     Made with

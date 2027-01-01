@@ -10,19 +10,22 @@ Every client wants its proxy in a different shape. `proxy.format(...)` gives you
 
 ## Formats
 
-| Client                                                        | How to pass the proxy                  | Format                            |
-|---------------------------------------------------------------|----------------------------------------|-----------------------------------|
-| [requests](#python-requests-with-rotating-proxies)       | `requests.get(url, proxies=...)`       | `ProxyFormat.REQUESTS`            |
-| [httpx](#httpx-proxy)          | `httpx.Client(proxy=...)`              | `ProxyFormat.HTTPX`               |
-| [aiohttp](#aiohttp-proxy)        | `session.get(url, proxy=...)`          | `ProxyFormat.AIOHTTP`             |
-| [Playwright](#playwright-proxy-in-python)     | `browser.new_context(proxy=...)`       | `ProxyFormat.PLAYWRIGHT`          |
-| [Scrapy](#scrapy-proxy)         | `Request(meta={"proxy": ...})`         | `ProxyFormat.SCRAPY`              |
-| [Crawlee](#crawlee-for-python-proxy)        | `ProxyConfiguration(proxy_urls=[...])` | `proxy.to_url()`                  |
-| urllib                                                        | `urllib.request.ProxyHandler(...)`     | `ProxyFormat.URLLIB`              |
-| [curl](#curl-and-subprocesses)           | `curl -x ...`                          | `ProxyFormat.CURL`                |
-| [Any subprocess](#curl-and-subprocesses) | `HTTP_PROXY` / `HTTPS_PROXY` variables | `ProxyFormat.ENV`                 |
-| Other tools                                                   | `host:port:username:password`          | `ProxyFormat.HOST_PORT_USER_PASS` |
-| Anything else                                                 | `scheme://username:password@host:port` | `ProxyFormat.URL`                 |
+| Client                                                                                              | How to pass the proxy                  | Format                            |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------|-----------------------------------|
+| [requests](#python-requests-with-rotating-proxies)                                             | `requests.get(url, proxies=...)`       | `ProxyFormat.REQUESTS`            |
+| [httpx](#httpx-proxy)                                                | `httpx.Client(proxy=...)`              | `ProxyFormat.HTTPX`               |
+| [aiohttp](#aiohttp-proxy)                                              | `session.get(url, proxy=...)`          | `ProxyFormat.AIOHTTP`             |
+| [Playwright](#playwright-proxy-in-python)                                           | `browser.new_context(proxy=...)`       | `ProxyFormat.PLAYWRIGHT`          |
+| [Scrapy](#scrapy-proxy)                                               | `Request(meta={"proxy": ...})`         | `ProxyFormat.SCRAPY`              |
+| [Crawlee](#crawlee-for-python-proxy)                                              | `ProxyConfiguration(proxy_urls=[...])` | `proxy.to_url()`                  |
+| [curl_cffi](https://davidteather.github.io/proxyproviders/curl-cffi.html)                           | `curl_cffi.get(url, proxy=...)`        | `proxy.to_url()`                  |
+| [youtube-transcript-api](https://davidteather.github.io/proxyproviders/youtube-transcript-api.html) | `GenericProxyConfig(http_url=...)`     | `proxy.to_url()`                  |
+| [JobSpy](https://davidteather.github.io/proxyproviders/jobspy.html)                                 | `scrape_jobs(proxies=[...])`           | `proxy.to_url()`                  |
+| urllib                                                                                              | `urllib.request.ProxyHandler(...)`     | `ProxyFormat.URLLIB`              |
+| [curl](#curl-and-subprocesses)                                                 | `curl -x ...`                          | `ProxyFormat.CURL`                |
+| [Any subprocess](#curl-and-subprocesses)                                       | `HTTP_PROXY` / `HTTPS_PROXY` variables | `ProxyFormat.ENV`                 |
+| Other tools                                                                                         | `host:port:username:password`          | `ProxyFormat.HOST_PORT_USER_PASS` |
+| Anything else                                                                                       | `scheme://username:password@host:port` | `ProxyFormat.URL`                 |
 
 requests, httpx, aiohttp, urllib and curl are tested in CI by sending a real request through a local proxy with each client's current release.
 

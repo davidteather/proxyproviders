@@ -15,7 +15,7 @@ It is free and [MIT licensed](https://github.com/davidteather/proxyproviders/blo
 ## Get started
 
 ```sh
-python -m pip install proxyproviders
+pip install proxyproviders
 ```
 
 **No proxy yet?** The [Quick start](https://davidteather.github.io/proxyproviders/quickstart.html.md) takes you from nothing to a working request with a free one.
@@ -59,6 +59,7 @@ Rotation and retries are available if you want them ([`RotatingSession`](https:/
 ## Where to go next
 
 * **New here?** [Quick start](https://davidteather.github.io/proxyproviders/quickstart.html.md), then [Use with your HTTP client](https://davidteather.github.io/proxyproviders/clients.html.md).
+* **Adding proxies to another library?** There are guides for [curl_cffi](https://davidteather.github.io/proxyproviders/curl-cffi.html.md), [youtube-transcript-api](https://davidteather.github.io/proxyproviders/youtube-transcript-api.html.md) and [JobSpy](https://davidteather.github.io/proxyproviders/jobspy.html.md).
 * **Already have proxies?** Load them as [your own list](https://davidteather.github.io/proxyproviders/proxy-list.html.md).
 * **Want retries done for you?** [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.html.md).
 * **Something broke?** [Troubleshooting](https://davidteather.github.io/proxyproviders/troubleshooting.html.md).
@@ -84,8 +85,10 @@ Rotation and retries are available if you want them ([`RotatingSession`](https:/
 You need Python 3.10 or later.
 
 ```sh
-python -m pip install proxyproviders
+pip install proxyproviders
 ```
+
+If `pip` is not found, or Python cannot import the package afterwards, write `python -m pip` instead of `pip`. That installs into the Python you run.
 
 This also installs [requests](https://requests.readthedocs.io). Install any other client, such as httpx or Playwright, yourself.
 
@@ -93,18 +96,18 @@ Next, follow the [quick start](https://davidteather.github.io/proxyproviders/qui
 
 ## Extras
 
-| You want                                                                       | Install                                         |
-|--------------------------------------------------------------------------------|-------------------------------------------------|
-| SOCKS proxies with requests                                                    | `python -m pip install "proxyproviders[socks]"` |
-| [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.html.md) with httpx | `python -m pip install "proxyproviders[httpx]"` |
+| You want                                                                       | Install                               |
+|--------------------------------------------------------------------------------|---------------------------------------|
+| SOCKS proxies with requests                                                    | `pip install "proxyproviders[socks]"` |
+| [Rotation and retries](https://davidteather.github.io/proxyproviders/rotation.html.md) with httpx | `pip install "proxyproviders[httpx]"` |
 
 ## Upgrade
 
 ```sh
-python -m pip install --upgrade proxyproviders
+pip install -U proxyproviders
 ```
 
-`python -m pip show proxyproviders` prints the version you have, and the [releases page](https://github.com/davidteather/proxyproviders/releases) lists what changed. These docs follow the newest code, so they can describe a change shortly before it is released.
+`pip show proxyproviders` prints the version you have, and the [releases page](https://github.com/davidteather/proxyproviders/releases) lists what changed. These docs follow the newest code, so they can describe a change shortly before it is released.
 
 ## Video walkthrough
 
@@ -120,8 +123,10 @@ From no proxy to a request that goes through one, in three steps.
 ## 1. Install the library
 
 ```sh
-python -m pip install proxyproviders
+pip install proxyproviders
 ```
+
+If `pip` is not found, [use `python -m pip`](https://davidteather.github.io/proxyproviders/install.html.md).
 
 ## 2. Get a free proxy
 
@@ -261,6 +266,8 @@ The library is free. Each vendor is a separate account with its own prices, so l
 
 Keep API tokens out of your code and repository. The examples here read them from environment variables.
 
+<a id="create-provider"></a>
+
 ## Create the provider
 
 Use one of these. A vendor's key comes from an environment variable, which you set [as in the quick start](https://davidteather.github.io/proxyproviders/quickstart.html.md#get-a-free-proxy). Everything after it is the same for every provider.
@@ -305,19 +312,22 @@ Every client wants its proxy in a different shape. `proxy.format(...)` gives you
 
 ## Formats
 
-| Client                                                        | How to pass the proxy                  | Format                            |
-|---------------------------------------------------------------|----------------------------------------|-----------------------------------|
-| [requests](https://davidteather.github.io/proxyproviders/clients.html.md#python-requests-with-rotating-proxies)       | `requests.get(url, proxies=...)`       | `ProxyFormat.REQUESTS`            |
-| [httpx](https://davidteather.github.io/proxyproviders/clients.html.md#httpx-proxy)          | `httpx.Client(proxy=...)`              | `ProxyFormat.HTTPX`               |
-| [aiohttp](https://davidteather.github.io/proxyproviders/clients.html.md#aiohttp-proxy)        | `session.get(url, proxy=...)`          | `ProxyFormat.AIOHTTP`             |
-| [Playwright](https://davidteather.github.io/proxyproviders/clients.html.md#playwright-proxy-in-python)     | `browser.new_context(proxy=...)`       | `ProxyFormat.PLAYWRIGHT`          |
-| [Scrapy](https://davidteather.github.io/proxyproviders/clients.html.md#scrapy-proxy)         | `Request(meta={"proxy": ...})`         | `ProxyFormat.SCRAPY`              |
-| [Crawlee](https://davidteather.github.io/proxyproviders/clients.html.md#crawlee-for-python-proxy)        | `ProxyConfiguration(proxy_urls=[...])` | `proxy.to_url()`                  |
-| urllib                                                        | `urllib.request.ProxyHandler(...)`     | `ProxyFormat.URLLIB`              |
-| [curl](https://davidteather.github.io/proxyproviders/clients.html.md#curl-and-subprocesses)           | `curl -x ...`                          | `ProxyFormat.CURL`                |
-| [Any subprocess](https://davidteather.github.io/proxyproviders/clients.html.md#curl-and-subprocesses) | `HTTP_PROXY` / `HTTPS_PROXY` variables | `ProxyFormat.ENV`                 |
-| Other tools                                                   | `host:port:username:password`          | `ProxyFormat.HOST_PORT_USER_PASS` |
-| Anything else                                                 | `scheme://username:password@host:port` | `ProxyFormat.URL`                 |
+| Client                                                                                              | How to pass the proxy                  | Format                            |
+|-----------------------------------------------------------------------------------------------------|----------------------------------------|-----------------------------------|
+| [requests](https://davidteather.github.io/proxyproviders/clients.html.md#python-requests-with-rotating-proxies)                                             | `requests.get(url, proxies=...)`       | `ProxyFormat.REQUESTS`            |
+| [httpx](https://davidteather.github.io/proxyproviders/clients.html.md#httpx-proxy)                                                | `httpx.Client(proxy=...)`              | `ProxyFormat.HTTPX`               |
+| [aiohttp](https://davidteather.github.io/proxyproviders/clients.html.md#aiohttp-proxy)                                              | `session.get(url, proxy=...)`          | `ProxyFormat.AIOHTTP`             |
+| [Playwright](https://davidteather.github.io/proxyproviders/clients.html.md#playwright-proxy-in-python)                                           | `browser.new_context(proxy=...)`       | `ProxyFormat.PLAYWRIGHT`          |
+| [Scrapy](https://davidteather.github.io/proxyproviders/clients.html.md#scrapy-proxy)                                               | `Request(meta={"proxy": ...})`         | `ProxyFormat.SCRAPY`              |
+| [Crawlee](https://davidteather.github.io/proxyproviders/clients.html.md#crawlee-for-python-proxy)                                              | `ProxyConfiguration(proxy_urls=[...])` | `proxy.to_url()`                  |
+| [curl_cffi](https://davidteather.github.io/proxyproviders/curl-cffi.html)                           | `curl_cffi.get(url, proxy=...)`        | `proxy.to_url()`                  |
+| [youtube-transcript-api](https://davidteather.github.io/proxyproviders/youtube-transcript-api.html) | `GenericProxyConfig(http_url=...)`     | `proxy.to_url()`                  |
+| [JobSpy](https://davidteather.github.io/proxyproviders/jobspy.html)                                 | `scrape_jobs(proxies=[...])`           | `proxy.to_url()`                  |
+| urllib                                                                                              | `urllib.request.ProxyHandler(...)`     | `ProxyFormat.URLLIB`              |
+| [curl](https://davidteather.github.io/proxyproviders/clients.html.md#curl-and-subprocesses)                                                 | `curl -x ...`                          | `ProxyFormat.CURL`                |
+| [Any subprocess](https://davidteather.github.io/proxyproviders/clients.html.md#curl-and-subprocesses)                                       | `HTTP_PROXY` / `HTTPS_PROXY` variables | `ProxyFormat.ENV`                 |
+| Other tools                                                                                         | `host:port:username:password`          | `ProxyFormat.HOST_PORT_USER_PASS` |
+| Anything else                                                                                       | `scheme://username:password@host:port` | `ProxyFormat.URL`                 |
 
 requests, httpx, aiohttp, urllib and curl are tested in CI by sending a real request through a local proxy with each client's current release.
 
@@ -644,6 +654,8 @@ Each of these sets the proxy aside, as [`report_failure`](https://davidteather.g
 | Any other connection error or timeout, such as a proxy that drops the connection or stops responding, also while it opens a tunnel | `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice |
 | A `407 Proxy Authentication Required` response, or any status you list in `retry_statuses`                                         | Every method, `POST` included                                                                                                 |
 
+With `RotatingSession`, a SOCKS5 proxy that drops the connection or stops responding before it has connected to the website belongs in the first row, so a `POST` is sent again too.
+
 `max_retries` is how many more proxies to try, 2 by default. When they run out, you get the last error or the last response.
 
 File uploads and streamed bodies are sent once and never retried.
@@ -769,6 +781,11 @@ class ProxyMiddleware:
         request.meta["picked_proxy"] = proxy
         request.meta["proxy"] = proxy.format(ProxyFormat.SCRAPY)
 
+    def process_response(self, request, response, spider=None):
+        if response.status == 407:
+            provider.report_failure(request.meta["picked_proxy"])
+        return response
+
     def process_exception(self, request, exception, spider=None):
         proxy = request.meta.get("picked_proxy")
         if proxy and not isinstance(exception, IgnoreRequest):
@@ -784,7 +801,7 @@ class RetryingSpider(scrapy.Spider):
         print(response.text)
 ```
 
-`740` puts it just before Scrapy's own `HttpProxyMiddleware`, which reads `meta["proxy"]`. Scrapy raises `IgnoreRequest` for a page it leaves out itself, such as one that `robots.txt` forbids, so that says nothing about the proxy.
+`740` puts it just before Scrapy's own `HttpProxyMiddleware`, which reads `meta["proxy"]`. Scrapy raises `IgnoreRequest` for a page it leaves out itself, such as one that `robots.txt` forbids, so that says nothing about the proxy. A `407` page, which you can get for `http://` addresses, is reported but not tried again.
 
 ## In Playwright
 
@@ -936,7 +953,7 @@ In requests and curl, `socks5://` looks up the site's name on your machine, whil
 Your HTTP client needs SOCKS support for this to work. For requests, install it with:
 
 ```sh
-python -m pip install "proxyproviders[socks]"
+pip install "proxyproviders[socks]"
 ```
 
 ## What each client needs
@@ -1132,7 +1149,7 @@ Find your error below. To see whether a request uses the proxy at all, open `htt
 
 Create the provider once and call `get_proxy()` for every request. A new provider starts at the first proxy again, and asks the vendor for the list again.
 
-Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See [how to get one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider). If the website keeps seeing the same address, [do not reuse the connection](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway).
+Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. Bright Data can also give you [one for each IP](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider). If the website keeps seeing the same address, [do not reuse the connection](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway).
 
 ## My script hangs
 
@@ -1187,9 +1204,9 @@ The third entry of your `ProxyList` cannot be read. See the [accepted forms](htt
 | `Webshare.__init__() got an unexpected keyword argument 'params'`                       | It is called `search_params`                                                                                 |
 | `Client.__init__() got an unexpected keyword argument 'proxies'`                        | httpx removed it. Use [`proxy=` with `ProxyFormat.HTTPX`](https://davidteather.github.io/proxyproviders/clients.html.md#httpx) |
 | `object Proxy can't be used in 'await' expression` or `'Proxy' object can't be awaited` | `get_proxy()` is not async. Remove `await`, also before `list_proxies()`                                     |
-| `Missing dependencies for SOCKS support`                                                | `python -m pip install "proxyproviders[socks]"`                                                              |
-| `Using SOCKS proxy, but the 'socksio' package is not installed`                         | `python -m pip install "httpx[socks]"`                                                                       |
-| `proxyproviders.httpx_transport needs httpx`                                            | `python -m pip install "proxyproviders[httpx]"`                                                              |
+| `Missing dependencies for SOCKS support`                                                | `pip install "proxyproviders[socks]"`                                                                        |
+| `Using SOCKS proxy, but the 'socksio' package is not installed`                         | `pip install "httpx[socks]"`                                                                                 |
+| `proxyproviders.httpx_transport needs httpx`                                            | `pip install "proxyproviders[httpx]"`                                                                        |
 
 ## InvalidSchema: The proxy picked for this request lists ...
 
@@ -1198,6 +1215,239 @@ The third entry of your `ProxyList` cannot be read. See the [accepted forms](htt
 ## Still stuck?
 
 Search the [open and closed issues](https://github.com/davidteather/proxyproviders/issues?q=is%3Aissue), then [open a new one](https://github.com/davidteather/proxyproviders/issues/new) with your version, the full error and a short script. Leave out API keys and proxy passwords. You can also ask on [Discord](https://go.dteather.com/discord?src=proxyproviders&placement=docs).
+
+
+# curl-cffi.html.md
+
+# Proxies in curl_cffi
+
+[curl_cffi](https://curl-cffi.readthedocs.io) takes one proxy for each request and does not choose it for you. ProxyProviders gets your proxies from a vendor or a list, hands you the next one and [skips the ones you report](https://davidteather.github.io/proxyproviders/failed-proxies.html.md) as long as others are left. The retry loop is yours to write, and there is one to copy below.
+
+Tested with curl_cffi 0.18.0.
+
+## Install
+
+```sh
+pip install proxyproviders
+pip install curl_cffi
+```
+
+## Send a request
+
+```python
+import os
+
+import curl_cffi
+from proxyproviders import Webshare
+
+provider = Webshare(api_key=os.environ["WEBSHARE_API_KEY"])
+proxy = provider.get_proxy()
+
+with curl_cffi.Session(impersonate="chrome", trust_env=False) as session:
+    response = session.get("https://httpbin.org/ip", proxy=proxy.to_url(), timeout=10)
+print(response.json())
+```
+
+It prints the address of the proxy. For another vendor or your own list, [change the `provider` line](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider).
+
+`proxy=` takes the proxy as a URL, for `http` and `https` addresses alike. It works the same way in `curl_cffi.get`, in `AsyncSession`, and when you give it to the session instead of the request. In async code, [call `get_proxy()` in a thread](https://davidteather.github.io/proxyproviders/configuration.html.md#in-async-code). `ProxyFormat.CURL` is for the `curl` command, not for curl_cffi.
+
+## Use the next proxy when one fails
+
+With the `provider` from above:
+
+```python
+from curl_cffi.requests import exceptions
+
+
+def get(url, tries=3):
+    for attempt in range(1, tries + 1):
+        proxy = provider.get_proxy()
+        try:
+            with curl_cffi.Session(impersonate="chrome", trust_env=False) as session:
+                response = session.get(url, proxy=proxy.to_url(), timeout=10)
+        except (
+            exceptions.ConnectionError,
+            exceptions.ProxyError,
+            exceptions.Timeout,
+        ):
+            provider.report_failure(proxy)
+            if attempt == tries:
+                raise
+        else:
+            if response.status_code not in (403, 407, 429):
+                return response
+            provider.report_failure(proxy)
+    return response
+
+
+print(get("https://httpbin.org/ip").text)
+```
+
+`403` and `429` are what many websites answer when they block you. Change the list to what yours does. When the tries run out, you get the last response or the last error. Each try takes a new session, so that no cookie from a blocked try goes along.
+
+## Good to know
+
+- **The errors are curl_cffi's own.** `except requests.exceptions.ConnectionError` does not catch them. A `ProxyError` is not a `ConnectionError` here, so name both.
+- **[`RotatingSession`](https://davidteather.github.io/proxyproviders/rotation.html.md) does not work with curl_cffi.** It is a session of requests, so a website would see Python and not Chrome.
+- **`trust_env=False` keeps your proxy in use.** Without it, curl_cffi connects from your own address if the environment variable `NO_PROXY` or `no_proxy` covers the website. `curl_cffi.get` does not take this setting. `trust_env=False` also ignores `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`, so pass a certificate of your own as `verify=`.
+- **[Bright Data's certificate](https://davidteather.github.io/proxyproviders/providers/brightdata.html.md#brightdata-certificate)** goes into `verify="brightdata_root_ca_44445.crt"`, if you need it.
+
+
+# youtube-transcript-api.html.md
+
+# Proxies in youtube-transcript-api
+
+[youtube-transcript-api](https://github.com/jdepoix/youtube-transcript-api) takes one proxy and keeps it. ProxyProviders gets your proxies from a vendor or a list, hands you the next one and [skips the ones you report](https://davidteather.github.io/proxyproviders/failed-proxies.html.md) as long as others are left. The loop that tries again is yours to write, and there is one to copy below.
+
+Tested with youtube-transcript-api 1.2.6.
+
+## Choose the right proxies
+
+YouTube blocks many proxies that come from a datacenter. That includes the free ones from Webshare, as the library says [in its own error message](https://github.com/jdepoix/youtube-transcript-api/blob/v1.2.6/youtube_transcript_api/_errors.py#L167-L171). Its README recommends [rotating residential proxies](https://github.com/jdepoix/youtube-transcript-api#working-around-ip-bans-requestblocked-or-ipblocked-exception). For a residential plan from Webshare, `Webshare` needs [one more option](https://davidteather.github.io/proxyproviders/providers/webshare.html.md).
+
+## Install
+
+```sh
+pip install proxyproviders
+pip install youtube-transcript-api
+```
+
+## Fetch a transcript
+
+```python
+import os
+from functools import partial
+
+import requests
+from proxyproviders import Webshare
+from youtube_transcript_api import RequestBlocked, YouTubeTranscriptApi
+from youtube_transcript_api.proxies import GenericProxyConfig
+
+provider = Webshare(api_key=os.environ["WEBSHARE_API_KEY"])
+
+
+def fetch_transcript(video_id, tries=5):
+    for attempt in range(1, tries + 1):
+        proxy = provider.get_proxy()
+        session = requests.Session()
+        session.trust_env = False
+        session.request = partial(session.request, timeout=10)
+        api = YouTubeTranscriptApi(
+            proxy_config=GenericProxyConfig(http_url=proxy.to_url()),
+            http_client=session,
+        )
+        try:
+            return api.fetch(video_id)
+        except (
+            RequestBlocked,
+            requests.exceptions.ConnectionError,
+            requests.exceptions.Timeout,
+        ):
+            provider.report_failure(proxy)
+            if attempt == tries:
+                raise
+
+
+for snippet in fetch_transcript("dQw4w9WgXcQ"):
+    print(snippet.text)
+```
+
+For another vendor or your own list, [change the `provider` line](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider).
+
+`http_url` is the proxy as a URL. The library uses it for `https` addresses too. Each try takes the next proxy and a new session, so that no cookie from a blocked try goes along. With a [rotating gateway](https://davidteather.github.io/proxyproviders/rotation.html.md#a-new-address-from-a-rotating-gateway), such as Bright Data's super proxy, the new session also gets you a new address. Other errors, such as a video without a transcript, are raised at once.
+
+## Good to know
+
+- **The library sets no timeout.** Without the `partial(...)` line, a proxy that stops answering blocks your script for good.
+- **`trust_env = False` keeps your proxy in use.** Without it, requests prefers a proxy from `HTTPS_PROXY` or from your system settings. It also ignores `REQUESTS_CA_BUNDLE`, so put a certificate of your own into `session.verify`.
+- **A block has two names.** `except RequestBlocked` catches `IpBlocked` too. A dead proxy or a wrong login raises an error of requests instead.
+- **Use one `YouTubeTranscriptApi` per thread.** It is not thread-safe. The `provider` is, so share that one.
+
+## Without a loop
+
+The library also accepts a [`RotatingSession`](https://davidteather.github.io/proxyproviders/rotation.html.md), which picks a proxy for every request and goes to the next one by itself:
+
+```python
+from proxyproviders.session import RotatingSession
+
+session = RotatingSession(provider, retry_statuses={429})
+session.request = partial(session.request, timeout=10)
+
+api = YouTubeTranscriptApi(http_client=session)
+transcript = api.fetch("dQw4w9WgXcQ")
+```
+
+This is enough when your proxies only die now and then. It does not replace the loop when YouTube blocks you:
+
+- YouTube can say "Sign in to confirm you're not a bot" in a normal `200` answer. The session cannot see that, so you still get `RequestBlocked`.
+- One transcript usually takes three requests, and one of them is a `POST`. If a proxy stops answering there, [you get the error](https://davidteather.github.io/proxyproviders/rotation.html.md#when-a-request-is-sent-again) and no second try.
+
+
+# jobspy.html.md
+
+# Proxies in JobSpy
+
+[JobSpy](https://github.com/speedyapply/JobSpy) rotates proxies and tries again by itself. ProxyProviders only gets the list from your vendor, which is one line of code.
+
+Tested with python-jobspy 1.5.1.
+
+## Install
+
+```sh
+pip install proxyproviders
+pip install python-jobspy
+```
+
+## Search through your proxies
+
+```python
+import os
+import random
+
+from jobspy import scrape_jobs
+from proxyproviders import Webshare
+
+provider = Webshare(api_key=os.environ["WEBSHARE_API_KEY"])
+
+proxies = [proxy.to_url() for proxy in provider.list_proxies()]
+if not proxies:
+    raise RuntimeError("The provider has no proxies")
+random.shuffle(proxies)
+
+jobs = scrape_jobs(
+    site_name=["indeed", "linkedin"],
+    search_term="python developer",
+    location="New York, NY",
+    results_wanted=20,
+    proxies=proxies,
+)
+print(jobs[["site", "title", "company"]])
+print("Failed boards:", list(jobs.attrs["errors"]))
+```
+
+For another vendor or your own list, [change the `provider` line](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-the-provider).
+
+`proxies=` takes a list of URLs. With an empty list, JobSpy searches without your proxies, so the example stops first. Do not use `ProxyFormat.HOST_PORT_USER_PASS`, because JobSpy cannot read it and its error shows the login.
+
+## What is left for you
+
+- **Shuffle the list before every search.** Each call of `scrape_jobs` starts at the first proxy again. Without `random.shuffle`, many small searches all go through the same one.
+- **Read `jobs.attrs["errors"]`.** When a board still fails after all tries, no error is raised. You get fewer rows or none, and the reason is there. The reason, and JobSpy's log, can show the login of a proxy, for example if its port is not valid, so the example prints only the names of the boards.
+- **Unset `NO_PROXY` and `no_proxy`.** If one of these environment variables covers Bayt, Glassdoor, HelloWork, Naukri, Seek or ZipRecruiter, JobSpy searches that board from your own address.
+
+## When a proxy fails
+
+After a `403`, a `429` or a failed connection, JobSpy takes the next proxy, up to 4 tries for each request. Some failures get no second try, and that board stops with an error. For example:
+
+- The proxy connects and then stops answering. JobSpy waits 15 seconds.
+- A SOCKS proxy is down, on LinkedIn, Indeed and BDJobs.
+
+JobSpy does not say which proxy failed, so there is nothing to pass to `report_failure`. Search again with a shuffled list.
+
+`"localhost"` in the list, as in JobSpy's own example, means your own address without a proxy.
+
+If you need [Bright Data's certificate](https://davidteather.github.io/proxyproviders/providers/brightdata.html.md#brightdata-certificate), pass it as `ca_cert="brightdata_root_ca_44445.crt"`.
 
 
 # api.html.md
@@ -1299,7 +1549,7 @@ proxies = proxy_provider.list_proxies()
 
 # Bright Data
 
-[Quick start](https://davidteather.github.io/proxyproviders/quickstart.html.md) shows how to send a request with it.
+[Create the provider](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-provider) with your API key and zone, then [use it with your HTTP client](https://davidteather.github.io/proxyproviders/clients.html.md).
 
 <a id="brightdata-certificate"></a>
 
@@ -1309,7 +1559,7 @@ If `https` addresses fail with `CERTIFICATE_VERIFY_FAILED`, you probably need Br
 
 Download it from [Bright Data's certificate page](https://docs.brightdata.com/general/account/ssl-certificate), unzip it and pass the path of `brightdata_root_ca_44445.crt` to your client. `provider` is your `BrightData` provider.
 
-With requests, and the same way with `RotatingSession`:
+With requests. With `RotatingSession`, pass `verify=` on each call too, because `session.verify` loses to the environment variable `REQUESTS_CA_BUNDLE`:
 
 ```python
 import requests
@@ -1338,7 +1588,7 @@ with httpx.Client(proxy=proxy, verify=context) as client:
     response = client.get("https://httpbin.org/ip")
 ```
 
-With a rotating transport, pass it there instead: `RotatingTransport(provider, verify=context)`.
+With a rotating transport, pass it there instead: `RotatingTransport(provider, verify=context)`, or `AsyncRotatingTransport(provider, verify=context)` in async code.
 
 The client then trusts only this certificate, so use it only for requests through Bright Data.
 
@@ -1461,7 +1711,7 @@ Response:
 
 # proxy.monster
 
-[Quick start](https://davidteather.github.io/proxyproviders/quickstart.html.md) shows how to send a request with it.
+[Create the provider](https://davidteather.github.io/proxyproviders/get-a-proxy.html.md#create-provider) with your API key and service ID, then [use it with your HTTP client](https://davidteather.github.io/proxyproviders/clients.html.md).
 
 <a id="module-proxyproviders.providers.proxy_monster"></a>
 

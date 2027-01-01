@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=14ede088" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0b0c8b3" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -89,6 +89,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="in-your-package.html">Use it in your package</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="write-a-provider.html">Write a provider</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Libraries</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="curl-cffi.html">curl_cffi</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="youtube-transcript-api.html">youtube-transcript-api</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="jobspy.html">JobSpy</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">API reference</span></p>
 <ul>
@@ -210,9 +216,10 @@ data-aria-dark="Switch to auto color mode">
           <section id="install">
 <h1>Install<a class="headerlink" href="#install" title="Link to this heading">#</a></h1>
 <p>You need Python 3.10 or later.</p>
-<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>proxyproviders
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>proxyproviders
 </span></pre></div>
 </div>
+<p>If <code class="docutils literal notranslate"><span class="pre">pip</span></code> is not found, or Python cannot import the package afterwards, write <code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span></code> instead of <code class="docutils literal notranslate"><span class="pre">pip</span></code>. That installs into the Python you run.</p>
 <p>This also installs <a class="reference external" href="https://requests.readthedocs.io">requests</a>. Install any other client, such as httpx or Playwright, yourself.</p>
 <p>Next, follow the <a class="reference internal" href="quickstart.html"><span class="std std-doc">quick start</span></a>, or run one of the <a class="reference external" href="https://github.com/davidteather/proxyproviders/tree/main/examples">examples in the repository</a>.</p>
 <section id="extras">
@@ -226,10 +233,10 @@ data-aria-dark="Switch to auto color mode">
 </thead>
 <tbody>
 <tr class="row-even"><td><p>SOCKS proxies with requests</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;proxyproviders[socks]&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;proxyproviders[socks]&quot;</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p><a class="reference internal" href="rotation.html"><span class="std std-doc">Rotation and retries</span></a> with httpx</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;proxyproviders[httpx]&quot;</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">&quot;proxyproviders[httpx]&quot;</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -237,10 +244,10 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="upgrade">
 <h2>Upgrade<a class="headerlink" href="#upgrade" title="Link to this heading">#</a></h2>
-<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span>proxyproviders
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>-U<span class="w"> </span>proxyproviders
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">python</span> <span class="pre">-m</span> <span class="pre">pip</span> <span class="pre">show</span> <span class="pre">proxyproviders</span></code> prints the version you have, and the <a class="reference external" href="https://github.com/davidteather/proxyproviders/releases">releases page</a> lists what changed. These docs follow the newest code, so they can describe a change shortly before it is released.</p>
+<p><code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">show</span> <span class="pre">proxyproviders</span></code> prints the version you have, and the <a class="reference external" href="https://github.com/davidteather/proxyproviders/releases">releases page</a> lists what changed. These docs follow the newest code, so they can describe a change shortly before it is released.</p>
 </section>
 <section id="video-walkthrough">
 <h2>Video walkthrough<a class="headerlink" href="#video-walkthrough" title="Link to this heading">#</a></h2>
@@ -274,7 +281,7 @@ data-aria-dark="Switch to auto color mode">
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2025, <a href="https://dteather.com">David Teather</a></p>
+      <div class="sy-foot-copyright"><p><a href="https://dteather.com">David Teather</a></p>
   
   <p>
     Made with

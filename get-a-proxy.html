@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=14ede088" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0b0c8b3" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -90,6 +90,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="write-a-provider.html">Write a provider</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
 </ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Libraries</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="curl-cffi.html">curl_cffi</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="youtube-transcript-api.html">youtube-transcript-api</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="jobspy.html">JobSpy</a></li>
+</ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">API reference</span></p>
 <ul>
 <li class="toctree-l1 _expand"><a class="reference internal" href="api.html">Overview</a></li>
@@ -118,7 +124,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#vendors">Vendors</a></li>
 <li><a class="reference internal" href="#get-credentials">Get credentials</a></li>
-<li><a class="reference internal" href="#create-the-provider">Create the provider</a></li>
+<li><a class="reference internal" href="#create-provider">Create the provider</a></li>
 <li><a class="reference internal" href="#your-vendor-is-not-here">Your vendor is not here</a></li>
 </ul>
 </div><a class="js-repo-stats repo-stats flex items-center" href="https://github.com/davidteather/proxyproviders"
@@ -255,8 +261,8 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 <p>Keep API tokens out of your code and repository. The examples here read them from environment variables.</p>
 </section>
-<section id="create-the-provider">
-<h2>Create the provider<a class="headerlink" href="#create-the-provider" title="Link to this heading">#</a></h2>
+<section id="create-provider">
+<span id="create-the-provider"></span><h2>Create the provider<a class="headerlink" href="#create-provider" title="Link to this heading">#</a></h2>
 <p>Use one of these. A vendor's key comes from an environment variable, which you set <a class="reference internal" href="quickstart.html#get-a-free-proxy"><span class="std std-ref">as in the quick start</span></a>. Everything after it is the same for every provider.</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 </span><span data-line="2">
@@ -307,7 +313,7 @@ data-aria-dark="Switch to auto color mode">
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2025, <a href="https://dteather.com">David Teather</a></p>
+      <div class="sy-foot-copyright"><p><a href="https://dteather.com">David Teather</a></p>
   
   <p>
     Made with

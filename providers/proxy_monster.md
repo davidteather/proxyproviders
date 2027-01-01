@@ -1,6 +1,6 @@
 # proxy.monster
 
-[Quick start](https://davidteather.github.io/proxyproviders/quickstart.md) shows how to send a request with it.
+[Create the provider](https://davidteather.github.io/proxyproviders/get-a-proxy.md#create-provider) with your API key and service ID, then [use it with your HTTP client](https://davidteather.github.io/proxyproviders/clients.md).
 
 <a id="module-proxyproviders.providers.proxy_monster"></a>
 

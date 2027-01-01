@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=14ede088" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0b0c8b3" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -89,6 +89,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="in-your-package.html">Use it in your package</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="write-a-provider.html">Write a provider</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Libraries</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="curl-cffi.html">curl_cffi</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="youtube-transcript-api.html">youtube-transcript-api</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="jobspy.html">JobSpy</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">API reference</span></p>
 <ul>
@@ -252,22 +258,27 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="9">        <span class="n">request</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"picked_proxy"</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy</span>
 </span><span data-line="10">        <span class="n">request</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"proxy"</span><span class="p">]</span> <span class="o">=</span> <span class="n">proxy</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">ProxyFormat</span><span class="o">.</span><span class="n">SCRAPY</span><span class="p">)</span>
 </span><span data-line="11">
-</span><span data-line="12">    <span class="k">def</span><span class="w"> </span><span class="nf">process_exception</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exception</span><span class="p">,</span> <span class="n">spider</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span data-line="13">        <span class="n">proxy</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"picked_proxy"</span><span class="p">)</span>
-</span><span data-line="14">        <span class="k">if</span> <span class="n">proxy</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exception</span><span class="p">,</span> <span class="n">IgnoreRequest</span><span class="p">):</span>
-</span><span data-line="15">            <span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="12">    <span class="k">def</span><span class="w"> </span><span class="nf">process_response</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">response</span><span class="p">,</span> <span class="n">spider</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span data-line="13">        <span class="k">if</span> <span class="n">response</span><span class="o">.</span><span class="n">status</span> <span class="o">==</span> <span class="mi">407</span><span class="p">:</span>
+</span><span data-line="14">            <span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">request</span><span class="o">.</span><span class="n">meta</span><span class="p">[</span><span class="s2">"picked_proxy"</span><span class="p">])</span>
+</span><span data-line="15">        <span class="k">return</span> <span class="n">response</span>
 </span><span data-line="16">
-</span><span data-line="17">
-</span><span data-line="18"><span class="k">class</span><span class="w"> </span><span class="nc">RetryingSpider</span><span class="p">(</span><span class="n">scrapy</span><span class="o">.</span><span class="n">Spider</span><span class="p">):</span>
-</span><span data-line="19">    <span class="n">name</span> <span class="o">=</span> <span class="s2">"retrying"</span>
-</span><span data-line="20">    <span class="n">start_urls</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"https://httpbin.org/ip"</span><span class="p">]</span>
-</span><span data-line="21">    <span class="n">custom_settings</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"DOWNLOADER_MIDDLEWARES"</span><span class="p">:</span> <span class="p">{</span><span class="n">ProxyMiddleware</span><span class="p">:</span> <span class="mi">740</span><span class="p">}}</span>
+</span><span data-line="17">    <span class="k">def</span><span class="w"> </span><span class="nf">process_exception</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">exception</span><span class="p">,</span> <span class="n">spider</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span data-line="18">        <span class="n">proxy</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"picked_proxy"</span><span class="p">)</span>
+</span><span data-line="19">        <span class="k">if</span> <span class="n">proxy</span> <span class="ow">and</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">exception</span><span class="p">,</span> <span class="n">IgnoreRequest</span><span class="p">):</span>
+</span><span data-line="20">            <span class="n">provider</span><span class="o">.</span><span class="n">report_failure</span><span class="p">(</span><span class="n">proxy</span><span class="p">)</span>
+</span><span data-line="21">
 </span><span data-line="22">
-</span><span data-line="23">    <span class="k">def</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">response</span><span class="p">):</span>
-</span><span data-line="24">        <span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
+</span><span data-line="23"><span class="k">class</span><span class="w"> </span><span class="nc">RetryingSpider</span><span class="p">(</span><span class="n">scrapy</span><span class="o">.</span><span class="n">Spider</span><span class="p">):</span>
+</span><span data-line="24">    <span class="n">name</span> <span class="o">=</span> <span class="s2">"retrying"</span>
+</span><span data-line="25">    <span class="n">start_urls</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"https://httpbin.org/ip"</span><span class="p">]</span>
+</span><span data-line="26">    <span class="n">custom_settings</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"DOWNLOADER_MIDDLEWARES"</span><span class="p">:</span> <span class="p">{</span><span class="n">ProxyMiddleware</span><span class="p">:</span> <span class="mi">740</span><span class="p">}}</span>
+</span><span data-line="27">
+</span><span data-line="28">    <span class="k">def</span><span class="w"> </span><span class="nf">parse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">response</span><span class="p">):</span>
+</span><span data-line="29">        <span class="nb">print</span><span class="p">(</span><span class="n">response</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">740</span></code> puts it just before Scrapy's own <code class="docutils literal notranslate"><span class="pre">HttpProxyMiddleware</span></code>, which reads <code class="docutils literal notranslate"><span class="pre">meta[&quot;proxy&quot;]</span></code>. Scrapy raises <code class="docutils literal notranslate"><span class="pre">IgnoreRequest</span></code> for a page it leaves out itself, such as one that <code class="docutils literal notranslate"><span class="pre">robots.txt</span></code> forbids, so that says nothing about the proxy.</p>
+<p><code class="docutils literal notranslate"><span class="pre">740</span></code> puts it just before Scrapy's own <code class="docutils literal notranslate"><span class="pre">HttpProxyMiddleware</span></code>, which reads <code class="docutils literal notranslate"><span class="pre">meta[&quot;proxy&quot;]</span></code>. Scrapy raises <code class="docutils literal notranslate"><span class="pre">IgnoreRequest</span></code> for a page it leaves out itself, such as one that <code class="docutils literal notranslate"><span class="pre">robots.txt</span></code> forbids, so that says nothing about the proxy. A <code class="docutils literal notranslate"><span class="pre">407</span></code> page, which you can get for <code class="docutils literal notranslate"><span class="pre">http://</span></code> addresses, is reported but not tried again.</p>
 </section>
 <section id="in-playwright">
 <h2>In Playwright<a class="headerlink" href="#in-playwright" title="Link to this heading">#</a></h2>
@@ -317,7 +328,7 @@ data-aria-dark="Switch to auto color mode">
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2025, <a href="https://dteather.com">David Teather</a></p>
+      <div class="sy-foot-copyright"><p><a href="https://dteather.com">David Teather</a></p>
   
   <p>
     Made with

@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=14ede088" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=d0b0c8b3" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -89,6 +89,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="../in-your-package.html">Use it in your package</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../write-a-provider.html">Write a provider</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Libraries</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../curl-cffi.html">curl_cffi</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../youtube-transcript-api.html">youtube-transcript-api</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../jobspy.html">JobSpy</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">API reference</span></p>
 <ul class="current">
@@ -211,7 +217,7 @@ data-aria-dark="Switch to auto color mode">
 </div><article class="yue" role="main">
           <section id="proxy-monster">
 <h1>proxy.monster<a class="headerlink" href="#proxy-monster" title="Link to this heading">#</a></h1>
-<p><a class="reference internal" href="../quickstart.html"><span class="doc">Quick start</span></a> shows how to send a request with it.</p>
+<p><a class="reference internal" href="../get-a-proxy.html#create-provider"><span class="std std-ref">Create the provider</span></a> with your API key and service ID, then <a class="reference internal" href="../clients.html"><span class="doc">use it with your HTTP client</span></a>.</p>
 <dl class="py class" id="module-proxyproviders.providers.proxy_monster">
 <dt class="sig sig-object py" id="proxyproviders.providers.proxy_monster.ProxyMonster">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">ProxyMonster</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">service_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">country</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'http'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../proxyprovider.html#proxyproviders.proxy_provider.ProxyConfig" title="proxyproviders.proxy_provider.ProxyConfig"><span class="pre">ProxyConfig</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/proxyproviders/providers/proxy_monster.html#ProxyMonster"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.providers.proxy_monster.ProxyMonster" title="Link to this definition">#</a></dt>
@@ -275,7 +281,7 @@ data-aria-dark="Switch to auto color mode">
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2025, <a href="https://dteather.com">David Teather</a></p>
+      <div class="sy-foot-copyright"><p><a href="https://dteather.com">David Teather</a></p>
   
   <p>
     Made with

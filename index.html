@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=14ede088" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d0b0c8b3" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -89,6 +89,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l1 _expand"><a class="reference internal" href="in-your-package.html">Use it in your package</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="write-a-provider.html">Write a provider</a></li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="troubleshooting.html">Troubleshooting</a></li>
+</ul>
+<p class="caption" role="heading" aria-level="3"><span class="caption-text">Libraries</span></p>
+<ul>
+<li class="toctree-l1 _expand"><a class="reference internal" href="curl-cffi.html">curl_cffi</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="youtube-transcript-api.html">youtube-transcript-api</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="jobspy.html">JobSpy</a></li>
 </ul>
 <p class="caption" role="heading" aria-level="3"><span class="caption-text">API reference</span></p>
 <ul>
@@ -216,7 +222,7 @@ data-aria-dark="Switch to auto color mode">
 <p>It is free and <a class="reference external" href="https://github.com/davidteather/proxyproviders/blob/main/LICENSE">MIT licensed</a>.</p>
 <section id="get-started">
 <h2>Get started<a class="headerlink" href="#get-started" title="Link to this heading">#</a></h2>
-<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1">python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>proxyproviders
+<div class="highlight-sh notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>proxyproviders
 </span></pre></div>
 </div>
 <p><strong>No proxy yet?</strong> The <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a> takes you from nothing to a working request with a free one.</p>
@@ -257,6 +263,7 @@ data-aria-dark="Switch to auto color mode">
 <h2>Where to go next<a class="headerlink" href="#where-to-go-next" title="Link to this heading">#</a></h2>
 <ul class="simple">
 <li><p><strong>New here?</strong> <a class="reference internal" href="quickstart.html"><span class="doc">Quick start</span></a>, then <a class="reference internal" href="clients.html"><span class="doc">Use with your HTTP client</span></a>.</p></li>
+<li><p><strong>Adding proxies to another library?</strong> There are guides for <a class="reference internal" href="curl-cffi.html"><span class="doc">curl_cffi</span></a>, <a class="reference internal" href="youtube-transcript-api.html"><span class="doc">youtube-transcript-api</span></a> and <a class="reference internal" href="jobspy.html"><span class="doc">JobSpy</span></a>.</p></li>
 <li><p><strong>Already have proxies?</strong> Load them as <a class="reference internal" href="proxy-list.html"><span class="doc">your own list</span></a>.</p></li>
 <li><p><strong>Want retries done for you?</strong> <a class="reference internal" href="rotation.html"><span class="doc">Rotation and retries</span></a>.</p></li>
 <li><p><strong>Something broke?</strong> <a class="reference internal" href="troubleshooting.html"><span class="doc">Troubleshooting</span></a>.</p></li>
@@ -274,6 +281,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Ask questions on <a class="reference external" href="https://go.dteather.com/discord?src=proxyproviders&amp;placement=docs">Discord</a> and report bugs on <a class="reference external" href="https://github.com/davidteather/proxyproviders/issues">GitHub</a>. Pull requests are welcome.</p></li>
 <li><p>Tell me what you're doing with it on <a class="reference external" href="https://www.linkedin.com/in/davidteather/">LinkedIn</a>.</p></li>
 </ul>
+<div class="toctree-wrapper compound">
+</div>
 <div class="toctree-wrapper compound">
 </div>
 <div class="toctree-wrapper compound">
@@ -303,7 +312,7 @@ data-aria-dark="Switch to auto color mode">
 <footer class="sy-foot">
   <div class="sy-foot-inner sy-container mx-auto">
     <div class="sy-foot-reserved md:flex justify-between items-center">
-      <div class="sy-foot-copyright"><p>2025, <a href="https://dteather.com">David Teather</a></p>
+      <div class="sy-foot-copyright"><p><a href="https://dteather.com">David Teather</a></p>
   
   <p>
     Made with

@@ -14,7 +14,7 @@ In requests and curl, `socks5://` looks up the site's name on your machine, whil
 Your HTTP client needs SOCKS support for this to work. For requests, install it with:
 
 ```sh
-python -m pip install "proxyproviders[socks]"
+pip install "proxyproviders[socks]"
 ```
 
 ## What each client needs

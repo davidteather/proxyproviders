@@ -4,7 +4,7 @@
 proxy.monster
 =============
 
-:doc:`/quickstart` shows how to send a request with it.
+:ref:`Create the provider <create-provider>` with your API key and service ID, then :doc:`use it with your HTTP client </clients>`.
 
 .. automodule:: proxyproviders.providers.proxy_monster
    :members:

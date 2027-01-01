@@ -25,7 +25,7 @@ Get started
 
 .. code-block:: sh
 
-   python -m pip install proxyproviders
+   pip install proxyproviders
 
 **No proxy yet?** The :doc:`quickstart` takes you from nothing to a working request with a free one.
 
@@ -58,6 +58,7 @@ Where to go next
 ----------------
 
 * **New here?** :doc:`quickstart`, then :doc:`clients`.
+* **Adding proxies to another library?** There are guides for :doc:`curl_cffi <curl-cffi>`, :doc:`youtube-transcript-api <youtube-transcript-api>` and :doc:`JobSpy <jobspy>`.
 * **Already have proxies?** Load them as :doc:`your own list <proxy-list>`.
 * **Want retries done for you?** :doc:`rotation`.
 * **Something broke?** :doc:`troubleshooting`.
@@ -98,6 +99,14 @@ Support the project
    in-your-package
    write-a-provider
    troubleshooting
+
+.. toctree::
+   :caption: Libraries
+   :hidden:
+
+   curl_cffi <curl-cffi>
+   youtube-transcript-api <youtube-transcript-api>
+   JobSpy <jobspy>
 
 .. toctree::
    :caption: API reference
