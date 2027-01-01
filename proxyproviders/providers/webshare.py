@@ -102,17 +102,14 @@ class Webshare(ProxyProvider):
             if not isinstance(proxy_data, list):
                 raise ProxyInvalidResponseException("'results' is not a list")
 
-            if data == previous:
+            answer = data if proxy_data else []
+            if answer == previous:
                 break
-            previous = data
+            previous = answer
 
             all_proxies.extend([self._convert_to_proxy(proxy) for proxy in proxy_data])
 
-            if (
-                "page" in self.search_params
-                or not proxy_data
-                or data.get("next") is None
-            ):
+            if "page" in self.search_params or data.get("next") is None:
                 break
 
         return all_proxies

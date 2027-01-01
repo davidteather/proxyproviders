@@ -4,6 +4,7 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Tuple, cast
+from urllib.request import getproxies
 
 import requests
 from requests.cookies import RequestsCookieJar, extract_cookies_to_jar
@@ -199,7 +200,7 @@ class ProxyProvider(ABC):
         headers = {"Authorization": authorization}
         cookies = RequestsCookieJar()
         for _ in range(31):
-            malformed = None
+            invalid = None
             try:
                 response = send(
                     url,
@@ -211,14 +212,17 @@ class ProxyProvider(ABC):
                     **kwargs,
                 )
             except ValueError as e:
-                if type(e) not in (ValueError, requests.exceptions.InvalidURL):
+                if not getproxies() or type(e) not in (
+                    ValueError,
+                    requests.exceptions.InvalidURL,
+                ):
                     raise
-                malformed = type(e)(
-                    "The URL, or the proxy in HTTPS_PROXY, HTTP_PROXY or ALL_PROXY, "
-                    "is malformed"
+                invalid = type(e)(
+                    "The URL, the timeout, or the proxy in HTTPS_PROXY, HTTP_PROXY or "
+                    "ALL_PROXY is not valid"
                 )
-            if malformed is not None:
-                raise malformed
+            if invalid is not None:
+                raise invalid
             target = getattr(getattr(response, "next", None), "url", None)
             if not isinstance(target, str):
                 return response

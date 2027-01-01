@@ -407,14 +407,36 @@ def test_infinite_port_is_a_conversion_error(mock_webshare, port):
         mock_webshare.list_proxies()
 
 
-@pytest.mark.parametrize("stuck", [[], [WEBSHARE_PROXY]])
+@pytest.mark.parametrize(
+    "stuck",
+    [
+        [{"results": [], "next": f"page={page}"} for page in (3, 4, 5)],
+        [{"results": [WEBSHARE_PROXY], "next": "page=2"}] * 3,
+    ],
+    ids=["empty pages", "same page"],
+)
 @responses.activate
 def test_paging_ends_when_the_vendor_keeps_sending_next(mock_webshare, stuck):
     url = "https://proxy.webshare.io/api/v2/proxy/list"
-    responses.get(url, json={"results": [WEBSHARE_PROXY], "next": "more"})
-    for _ in range(3):
-        responses.get(url, json={"results": stuck, "next": "more"})
-    responses.get(url, json={"results": [], "next": None})
+    first = {"results": [WEBSHARE_PROXY], "next": "page=2"}
+    for answer in [first, *stuck, {"results": [], "next": None}]:
+        responses.get(url, json=answer)
 
     assert len(mock_webshare.list_proxies()) == 1
-    assert len(responses.calls) == 2
+    assert len(responses.calls) < 5
+
+
+@responses.activate
+def test_paging_goes_on_when_the_list_moved_or_one_page_is_empty(mock_webshare):
+    for results, following in [
+        ([WEBSHARE_PROXY], "page=2"),
+        ([WEBSHARE_PROXY], "page=3"),
+        ([], "page=4"),
+        ([{**WEBSHARE_PROXY, "id": "2"}], None),
+    ]:
+        responses.get(
+            "https://proxy.webshare.io/api/v2/proxy/list",
+            json={"results": results, "next": following},
+        )
+
+    assert [proxy.id for proxy in mock_webshare.list_proxies()] == ["1", "1", "2"]

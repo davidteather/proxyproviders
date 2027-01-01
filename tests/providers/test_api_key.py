@@ -6,7 +6,13 @@ from urllib.parse import urlsplit
 import pytest
 import responses
 
-from proxyproviders import BrightData, ProxyFetchException, Webshare
+from proxyproviders import (
+    BrightData,
+    ProxyConfig,
+    ProxyFetchException,
+    Webshare,
+    proxy_provider,
+)
 from proxyproviders.providers import brightdata, webshare
 
 WEBSHARE_URL = "https://proxy.webshare.io/api/v2/proxy/list"
@@ -118,8 +124,7 @@ def test_next_page_gets_the_key_after_a_redirect_to_another_host():
         WEBSHARE_URL, status=302, headers={"Location": "https://other.example/"}
     )
     responses.get(WEBSHARE_URL, json={"results": [], "next": None})
-    entry = {"id": "1", "username": "", "password": "", "proxy_address": "", "port": 1}
-    responses.get("https://other.example/", json={"results": [entry], "next": "more"})
+    responses.get("https://other.example/", json={"results": [], "next": "more"})
 
     fetch_from_webshare("s3cret")
 
@@ -190,11 +195,31 @@ def test_malformed_proxy_in_the_environment_is_not_repeated(
         monkeypatch.setenv(name, value)
         monkeypatch.setenv(name.upper(), value)
 
-    with pytest.raises(error, match="malformed") as caught:
+    with pytest.raises(error, match="not valid") as caught:
         fetch("key")
 
     assert "s3cret" not in "".join(traceback.format_exception(caught.value))
     assert (caught.value.__cause__ or caught.value).__context__ is None
+
+
+@both_vendors
+@responses.activate
+def test_other_errors_keep_their_message_with_a_proxy_in_the_environment(
+    fetch, url, authorization, monkeypatch
+):
+    monkeypatch.setenv("https_proxy", "http://127.0.0.1:1")
+    responses.get(url, status=302, headers={"Location": "ftp://other.example/"})
+
+    with pytest.raises(ProxyFetchException, match="ftp://other.example/"):
+        fetch("key")
+
+
+@pytest.mark.parametrize("proxies", [{}, {"https": "http://127.0.0.1:1"}])
+def test_error_about_the_timeout_names_it(proxies, monkeypatch):
+    monkeypatch.setattr(proxy_provider, "getproxies", lambda: proxies)
+
+    with pytest.raises(ValueError, match="timeout"):
+        Webshare(api_key="key", config=ProxyConfig(timeout=0)).list_proxies()
 
 
 @both_vendors
