@@ -19,7 +19,7 @@ Creating a GitHub release starts `publish.yml`, which has two jobs.
 - `publish` waits until the maintainer approves the `pypi` environment. It is the only job
   that can get a PyPI token, and the environment accepts only tags that start with `v`.
 
-PyPI trusts this workflow in this environment. No PyPI token is stored anywhere.
+PyPI trusts this workflow in this environment, so no PyPI token is stored in GitHub.
 
 An agent may prepare a release. It does not start one without being asked, and it never
 approves the environment.
@@ -49,7 +49,7 @@ approves the environment.
 
 ## Security and operations
 
-Actions are pinned to commits. The steps are in the
+Actions stay pinned to commits. The steps are in the
 [release skill](../../.claude/skills/release/SKILL.md).
 
 ## Verification

@@ -13,11 +13,11 @@ clients, and importing all of them would make everybody install all of them.
 ## Decision
 
 `dependencies` in `pyproject.toml` holds `requests` and nothing else. The vendor APIs are
-called with it.
+called with it. Importing `urllib3` is fine, because it comes with `requests`.
 
 Code that needs another library lives in its own module behind an optional extra, and
 nothing else imports that module. `httpx_transport.py` with the `httpx` extra is the
-example. A format returns plain strings, lists and dictionaries, so it needs no extra.
+example.
 
 ## Alternatives considered
 
@@ -37,11 +37,8 @@ example. A format returns plain strings, lists and dictionaries, so it needs no 
 
 **Bad, and known limits**
 
-- `list_proxies()` and `get_proxy()` block. Async code has to call them in a thread, as
-  `AsyncRotatingTransport` does.
-- `session.py` also imports `urllib3`. It comes with `requests`, so it is not listed.
-- Users of the httpx transports need `pip install "proxyproviders[httpx]"`. The import
-  error says so.
+- `requests` is synchronous, so async code has to fetch proxies in a thread.
+- Users of the httpx transports have to install an extra.
 
 ## Security and operations
 
@@ -50,7 +47,7 @@ Fewer packages to trust and to update.
 ## Verification
 
 `publish.yml` imports the built wheel and sdist with only their declared dependencies
-installed, so an import that needs more stops the release. Pull requests do not run this.
+installed, so an import that needs more stops the release.
 
 ## Related
 

@@ -6,7 +6,8 @@
 
 ## Context
 
-What is true today that makes a choice necessary. Only facts a reader can check.
+What made a choice necessary. Only facts a reader can check, with the version if they can
+change.
 
 ## Decision
 

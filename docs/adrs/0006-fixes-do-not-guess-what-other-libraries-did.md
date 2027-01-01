@@ -6,11 +6,11 @@
 
 ## Context
 
-Two problems start inside other libraries, which do not report what we would need to know.
+Two problems in 0.3.1 start inside other libraries, which do not report what we would need
+to know.
 
 - `RotatingSession` can send a `POST` more than once. If following its redirect fails
-  because the proxy cannot be reached, the error looks the same as when the `POST` never
-  left.
+  because the proxy cannot be reached, the error does not say that the `POST` had arrived.
 - `RotatingSession` and the httpx transports keep a connection open for each proxy, so a
   long list can reach the open file limit.
 
@@ -48,8 +48,8 @@ Tried for the open connections, in the first versions of PR #16:
 
 **Bad, and known limits**
 
-- Both problems stay. The README describes them.
-- One older exception: `_never_sent` in `session.py` looks for the text
+- Both problems stay until somebody finds a design that follows this rule.
+- One older check is an exception: the retry that looks for the text
   `Tunnel connection failed`. Removing it would stop retries that work.
 
 ## Security and operations
@@ -58,7 +58,7 @@ A repeated `POST` can repeat an order or a payment.
 
 ## Verification
 
-Nothing checks this. Look for `__traceback__`, `str(error)` and names with a leading
+No test checks this. Look for `__traceback__`, `str(error)` and names with a leading
 underscore in review.
 
 ## Related

@@ -15,13 +15,16 @@ the proxy logins that the vendor returns.
 
 ## Decision
 
-- `repr(Proxy)` leaves out the password.
+- `repr(Proxy)` leaves out the password. It may show the username.
 - Our own error about a proxy or a key that cannot be used says what is wrong, at most
   with a position or a port. It does not repeat the proxy or the key.
 - If an error from `requests` would show the login of a picked proxy, we replace its
   message and drop the error attached to it.
 - In GitHub Actions a failing live test shows its name, the error type and the source
   lines. Every value is dropped.
+
+Code that still shows a password or a key is a bug, also if the error comes from another
+library.
 
 ## Alternatives considered
 
@@ -36,20 +39,19 @@ the proxy logins that the vendor returns.
 
 **Good**
 
-- The CI log is safe to read for anybody, and most errors are safe to paste.
+- People can share an error or a CI log when they ask for help.
 
 **Bad, and known limits**
 
-- Gap: a malformed proxy in the environment can still show its login, also in our own
-  `ProxyFetchException`. So can `repr()` of the error for a login outside latin-1.
-- Gap: some vendor errors quote the vendor's answer, which could hold a login or key.
-- In the CI log a refused key and a timeout are both just `ProxyFetchException`.
-- `to_url()` and `format()` return the login, as they must. `repr(Proxy)` has the username.
+- An error says less, so finding the cause takes longer.
+- In the CI log different failures look alike. A refused key and a timeout can both show
+  only as `ProxyFetchException`.
+- `to_url()` and `format()` return the login, as they must. Printing that is up to the user.
 
 ## Security and operations
 
-A login that shows is a security bug, and its fix does not wait for an opt-in. The live
-tests need their own pytest call in `ci-main.yml`, or some failures are shown in full.
+A fix for a login that shows does not wait for an opt-in. See
+[0002](0002-working-code-keeps-working.md).
 
 ## Verification
 

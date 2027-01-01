@@ -16,23 +16,14 @@ proxy map has no entry for the scheme.
 
 ## Decision
 
-`RotatingSession` and the httpx transports send a request through a proxy or raise. They
-skip the proxy only when the user asks for that.
-
-- The picked proxy does not list the scheme of the URL, also after a redirect:
-  `RotatingSession` uses another proxy that you configured for that scheme, or raises
-  `requests.exceptions.InvalidSchema`. The httpx transports use the picked proxy anyway.
-- The provider has no proxies: `ValueError`.
-- Every proxy is cooling down: one of them is used anyway.
-
-The user asks for it with their own `proxies`, such as `{"http": "", "https": ""}`, or with
-`session.proxies`. Which values count, and in which call, is in the docstring of
-`RotatingSession` and in its tests. This record does not repeat it.
+`RotatingSession` and the httpx transports send a request through a proxy or raise an
+error. They skip the proxy only when the user asks for that. The docstring of
+`RotatingSession` says how to ask.
 
 ## Alternatives considered
 
 - **Log a warning and send it.** The IP address is out before somebody reads the log.
-- **Try the next proxy.** A wrong `protocols` list is a setup mistake, and this hides it.
+- **Try the next proxy.** It would hide a wrong `protocols` list, which is a setup mistake.
 - **Leave it to the docs.** The session promises a proxy for each request.
 
 ## Consequences
@@ -44,9 +35,8 @@ The user asks for it with their own `proxies`, such as `{"http": "", "https": ""
 **Bad, and known limits**
 
 - Since 0.3.1, code that relied on one of these direct requests is rotated or raises.
-- This covers the rotating helpers. With `proxy.format(ProxyFormat.REQUESTS)` and plain
-  `requests`, a scheme that is not listed still goes out directly.
-- A `Proxy` subclass whose `format()` returns an empty map is still sent directly.
+- This covers the rotating helpers. With `ProxyFormat.REQUESTS` and plain `requests`, the
+  user has to check that the proxy map covers the URL.
 
 ## Security and operations
 

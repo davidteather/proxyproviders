@@ -36,7 +36,7 @@ The pull request lists what users can notice, and the release notes repeat it un
 
 **Good**
 
-- A package can accept new versions without testing each one.
+- A package can accept new versions with little risk.
 
 **Bad, and known limits**
 

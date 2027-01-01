@@ -21,7 +21,7 @@ records below. How something works belongs in the docs. Steps belong in a skill 
 ## Statuses
 
 - **Proposed:** written down, but the maintainer has not decided yet.
-- **Accepted:** decided. New code follows it, and the record lists the gaps we know of.
+- **Accepted:** decided. Code that does not follow it is a bug.
 - **Superseded by NNNN:** a later record replaced it. It stays here as history.
 
 When a decision changes, write a new record instead of rewriting the old one. Mark the
@@ -30,9 +30,12 @@ old one as superseded and link the two. Fixing a typo or a link is fine.
 ## How to write one
 
 Copy [template.md](template.md) to `NNNN-what-was-decided.md` with the next number, and
-add a row below. The title is the decision, not the topic. Aim for under 400 words, and
-check each fact in the code or on GitHub first. This repository is public, so leave out
-private conversations and business details.
+add a row below. The title is the decision, not the topic. Aim for under 400 words.
+
+Write down the decision, the reasons and what was tried. Do not describe what the code does
+today, because that changes: point to the docstring or the test. Check each fact in the
+code or on GitHub first. This repository is public, so leave out private conversations and
+business details.
 
 ## Index
 

@@ -19,7 +19,6 @@ requests, user support, operations and hosting bills that the author paid alone 
 The library gets proxies from a vendor or your own list, and formats them for a client.
 
 Rotation and retries are helpers you choose: `RotatingSession` and the httpx transports.
-`get_proxy()` never sends a request to your target.
 
 Crawling, ban detection, captcha handling and browser fingerprinting are not added here,
 and there is no server to run. You decide what "blocked" means: list status codes in
@@ -53,7 +52,7 @@ There is no service to run, so no user's traffic or login passes through us.
 
 ## Verification
 
-Nothing checks this. Review does, against the first section of `AGENTS.md`.
+No test checks this. Review does, against the first section of `AGENTS.md`.
 
 ## Related
 
