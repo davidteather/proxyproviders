@@ -2,7 +2,50 @@
 
 [Quick start](https://davidteather.github.io/proxyproviders/quickstart.md) shows how to send a request with it.
 
-<a id="module-proxyproviders.providers.brightdata"></a>
+<a id="brightdata-certificate"></a>
+
+## The certificate for https
+
+If `https` addresses fail with `CERTIFICATE_VERIFY_FAILED`, you probably need Bright Data's certificate. It is for Web Unlocker and SERP API zones of accounts without [KYC verification](https://docs.brightdata.com/products/residential/network-access#kyc-verification).
+
+Download it from [Bright Data's certificate page](https://docs.brightdata.com/general/account/ssl-certificate), unzip it and pass the path of `brightdata_root_ca_44445.crt` to your client. `provider` is your `BrightData` provider.
+
+With requests, and the same way with `RotatingSession`:
+
+```python
+import requests
+from proxyproviders import ProxyFormat
+
+response = requests.get(
+    "https://httpbin.org/ip",
+    proxies=provider.get_proxy().format(ProxyFormat.REQUESTS),
+    verify="brightdata_root_ca_44445.crt",
+    timeout=10,
+)
+```
+
+With httpx:
+
+```python
+import ssl
+
+import httpx
+from proxyproviders import ProxyFormat
+
+context = ssl.create_default_context(cafile="brightdata_root_ca_44445.crt")
+proxy = provider.get_proxy().format(ProxyFormat.HTTPX)
+
+with httpx.Client(proxy=proxy, verify=context) as client:
+    response = client.get("https://httpbin.org/ip")
+```
+
+With a rotating transport, pass it there instead: `RotatingTransport(provider, verify=context)`.
+
+The client then trusts only this certificate, so use it only for requests through Bright Data.
+
+The certificate works only on port `44445`, which `BrightData` uses since version 0.4.0. Older versions use port `33335`, whose certificate [expired on September 25, 2026](https://docs.brightdata.com/general/account/ssl-certificate-migration). If a firewall limits outgoing traffic, allow `brd.superproxy.io` on port `44445`.
+
+## Reference
 
 <a id="proxyproviders.providers.brightdata.BrightData"></a>
 
@@ -17,6 +60,8 @@ Create an account [here](https://go.dteather.com/brightdata?src=proxyproviders&p
 You can find your API key in the account settings [here](https://brightdata.com/cp/setting/users) then create "add token" with scope "limit" ([BrightData article](https://docs.brightdata.com/general/account/api-token) for more info)
 
 The BrightData API documentation is [here](https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open)
+
+Without KYC verification, `https` addresses through a Web Unlocker or SERP API zone need [Bright Data's certificate](https://docs.brightdata.com/general/account/ssl-certificate). Pass it to your HTTP client as `verify`, not to this class. The [Bright Data page](https://davidteather.github.io/proxyproviders/providers/brightdata.html) has examples.
 
 * **Parameters:**
   * **api_key** -- Your BrightData API key

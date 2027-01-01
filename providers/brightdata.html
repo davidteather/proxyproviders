@@ -116,11 +116,15 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#the-certificate-for-https">The certificate for https</a></li>
+<li><a class="reference internal" href="#module-proxyproviders.providers.brightdata">Reference</a><ul>
 <li><a class="reference internal" href="#proxyproviders.providers.brightdata.BrightData"><code class="docutils literal notranslate"><span class="pre">BrightData</span></code></a><ul>
 <li><a class="reference internal" href="#proxyproviders.providers.brightdata.BrightData.get_active_zones"><code class="docutils literal notranslate"><span class="pre">BrightData.get_active_zones()</span></code></a></li>
 <li><a class="reference internal" href="#proxyproviders.providers.brightdata.BrightData.get_zone_username"><code class="docutils literal notranslate"><span class="pre">BrightData.get_zone_username()</span></code></a></li>
 <li><a class="reference internal" href="#proxyproviders.providers.brightdata.BrightData.get_zone_passwords"><code class="docutils literal notranslate"><span class="pre">BrightData.get_zone_passwords()</span></code></a></li>
 <li><a class="reference internal" href="#proxyproviders.providers.brightdata.BrightData.list_all_ips_in_zone"><code class="docutils literal notranslate"><span class="pre">BrightData.list_all_ips_in_zone()</span></code></a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -218,7 +222,42 @@ data-aria-dark="Switch to auto color mode">
           <section id="bright-data">
 <h1>Bright Data<a class="headerlink" href="#bright-data" title="Link to this heading">#</a></h1>
 <p><a class="reference internal" href="../quickstart.html"><span class="doc">Quick start</span></a> shows how to send a request with it.</p>
-<dl class="py class" id="module-proxyproviders.providers.brightdata">
+<section id="the-certificate-for-https">
+<span id="brightdata-certificate"></span><h2>The certificate for https<a class="headerlink" href="#the-certificate-for-https" title="Link to this heading">#</a></h2>
+<p>If <code class="docutils literal notranslate"><span class="pre">https</span></code> addresses fail with <code class="docutils literal notranslate"><span class="pre">CERTIFICATE_VERIFY_FAILED</span></code>, you probably need Bright Data's certificate. It is for Web Unlocker and SERP API zones of accounts without <a class="reference external" href="https://docs.brightdata.com/products/residential/network-access#kyc-verification">KYC verification</a>.</p>
+<p>Download it from <a class="reference external" href="https://docs.brightdata.com/general/account/ssl-certificate">Bright Data's certificate page</a>, unzip it and pass the path of <code class="docutils literal notranslate"><span class="pre">brightdata_root_ca_44445.crt</span></code> to your client. <code class="docutils literal notranslate"><span class="pre">provider</span></code> is your <code class="docutils literal notranslate"><span class="pre">BrightData</span></code> provider.</p>
+<p>With requests, and the same way with <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+</span><span data-line="2"><span class="kn">from</span><span class="w"> </span><span class="nn">proxyproviders</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProxyFormat</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="n">response</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
+</span><span data-line="5">    <span class="s2">"https://httpbin.org/ip"</span><span class="p">,</span>
+</span><span data-line="6">    <span class="n">proxies</span><span class="o">=</span><span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">()</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">ProxyFormat</span><span class="o">.</span><span class="n">REQUESTS</span><span class="p">),</span>
+</span><span data-line="7">    <span class="n">verify</span><span class="o">=</span><span class="s2">"brightdata_root_ca_44445.crt"</span><span class="p">,</span>
+</span><span data-line="8">    <span class="n">timeout</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+</span><span data-line="9"><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>With httpx:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">ssl</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kn">import</span><span class="w"> </span><span class="nn">httpx</span>
+</span><span data-line="4"><span class="kn">from</span><span class="w"> </span><span class="nn">proxyproviders</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProxyFormat</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="n">context</span> <span class="o">=</span> <span class="n">ssl</span><span class="o">.</span><span class="n">create_default_context</span><span class="p">(</span><span class="n">cafile</span><span class="o">=</span><span class="s2">"brightdata_root_ca_44445.crt"</span><span class="p">)</span>
+</span><span data-line="7"><span class="n">proxy</span> <span class="o">=</span> <span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">()</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">ProxyFormat</span><span class="o">.</span><span class="n">HTTPX</span><span class="p">)</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="k">with</span> <span class="n">httpx</span><span class="o">.</span><span class="n">Client</span><span class="p">(</span><span class="n">proxy</span><span class="o">=</span><span class="n">proxy</span><span class="p">,</span> <span class="n">verify</span><span class="o">=</span><span class="n">context</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+</span><span data-line="10">    <span class="n">response</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"https://httpbin.org/ip"</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>With a rotating transport, pass it there instead: <code class="docutils literal notranslate"><span class="pre">RotatingTransport(provider,</span> <span class="pre">verify=context)</span></code>.</p>
+<p>The client then trusts only this certificate, so use it only for requests through Bright Data.</p>
+<p>The certificate works only on port <code class="docutils literal notranslate"><span class="pre">44445</span></code>, which <code class="docutils literal notranslate"><span class="pre">BrightData</span></code> uses since version 0.4.0. Older versions use port <code class="docutils literal notranslate"><span class="pre">33335</span></code>, whose certificate <a class="reference external" href="https://docs.brightdata.com/general/account/ssl-certificate-migration">expired on September 25, 2026</a>. If a firewall limits outgoing traffic, allow <code class="docutils literal notranslate"><span class="pre">brd.superproxy.io</span></code> on port <code class="docutils literal notranslate"><span class="pre">44445</span></code>.</p>
+</section>
+<section id="module-proxyproviders.providers.brightdata">
+<span id="reference"></span><h2>Reference<a class="headerlink" href="#module-proxyproviders.providers.brightdata" title="Link to this heading">#</a></h2>
+<dl class="py class">
 <dt class="sig sig-object py" id="proxyproviders.providers.brightdata.BrightData">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">BrightData</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">zone</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">username_suffix</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_super_proxy</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">bool</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="../proxyprovider.html#proxyproviders.proxy_provider.ProxyConfig" title="proxyproviders.proxy_provider.ProxyConfig"><span class="pre">ProxyConfig</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="../_modules/proxyproviders/providers/brightdata.html#BrightData"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.providers.brightdata.BrightData" title="Link to this definition">#</a></dt>
 <dd><p>Bases: <a class="reference internal" href="../proxyprovider.html#proxyproviders.proxy_provider.ProxyProvider" title="proxyproviders.proxy_provider.ProxyProvider"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProxyProvider</span></code></a></p>
@@ -226,6 +265,7 @@ data-aria-dark="Switch to auto color mode">
 <p>Create an account <a class="reference external" href="https://go.dteather.com/brightdata?src=proxyproviders&amp;placement=docstring">here</a> (affiliate link).</p>
 <p>You can find your API key in the account settings <a class="reference external" href="https://brightdata.com/cp/setting/users">here</a> then create &quot;add token&quot; with scope &quot;limit&quot; (<a class="reference external" href="https://docs.brightdata.com/general/account/api-token">BrightData article</a> for more info)</p>
 <p>The BrightData API documentation is <a class="reference external" href="https://docs.brightdata.com/api-reference/account-management-api/Get_active_Zones?playground=open">here</a></p>
+<p>Without KYC verification, <code class="docutils literal notranslate"><span class="pre">https</span></code> addresses through a Web Unlocker or SERP API zone need <a class="reference external" href="https://docs.brightdata.com/general/account/ssl-certificate">Bright Data's certificate</a>. Pass it to your HTTP client as <code class="docutils literal notranslate"><span class="pre">verify</span></code>, not to this class. The <a class="reference external" href="https://davidteather.github.io/proxyproviders/providers/brightdata.html">Bright Data page</a> has examples.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -323,6 +363,7 @@ data-aria-dark="Switch to auto color mode">
 
 </dd></dl>
 
+</section>
 </section>
 
         </article><button class="back-to-top" type="button">
