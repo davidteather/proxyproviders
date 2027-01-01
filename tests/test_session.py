@@ -4,7 +4,7 @@ import pytest
 import requests
 import responses
 
-from proxyproviders import ProxyList, RotatingSession
+from proxyproviders import Proxy, ProxyList, RotatingSession
 from proxyproviders.algorithms import First
 from tests.local_servers import BODY, dead_proxy
 
@@ -539,6 +539,58 @@ def test_none_values_turn_off_session_proxies_in_merged_settings(
     assert http_proxy.requests == [("GET", target.url)]
 
 
+def test_session_proxies_for_the_other_scheme_do_not_replace_rotation(
+    http_proxy, target
+):
+    session = session_for([http_proxy.proxy()])
+    session.proxies = {"https": "http://127.0.0.1:9"}
+
+    send_with_merged_settings(session, target.url)
+
+    assert http_proxy.requests == [("GET", target.url)]
+
+
+def test_merging_without_a_map_gives_requests_none_rather_than_an_empty_map(
+    monkeypatch,
+):
+    received = []
+
+    def merge(self, url, proxies, *rest):
+        received.append(proxies)
+        return {"proxies": {}}
+
+    monkeypatch.setattr(requests.Session, "merge_environment_settings", merge)
+    session = RotatingSession(ProxyList(["203.0.113.1:8080"]))
+
+    session.merge_environment_settings("http://example.com/", None, None, None, None)
+
+    assert received == [None]
+
+
+@responses.activate
+def test_send_with_only_none_values_is_sent_as_given(http_proxy):
+    responses.get("http://example.com/")
+    session = session_for([http_proxy.proxy()])
+    nones = {"http": None, "https": None}
+
+    session.send(
+        requests.Request("GET", "http://example.com/").prepare(), proxies=nones
+    )
+
+    assert responses.calls[0].request.req_kwargs["proxies"] == nones
+    assert session.last_proxy is None
+
+
+def test_proxy_that_formats_to_an_empty_map_does_not_recurse(target):
+    class Unproxied(Proxy):
+        def format(self, *args, **kwargs):
+            return {}
+
+    session = session_for([Unproxied.from_string("203.0.113.1:8080")])
+
+    assert send_with_send(session, target.url).content == BODY
+
+
 def test_merged_settings_keep_everything_but_the_proxies(clean_environment):
     clean_environment.setenv("http_proxy", "http://127.0.0.1:9")
     session = RotatingSession(ProxyList(["203.0.113.1:8080"]))
@@ -557,7 +609,9 @@ def test_merged_settings_keep_everything_but_the_proxies(clean_environment):
 
 @pytest.mark.parametrize("send", [send_with_request, send_with_merged_settings])
 @pytest.mark.parametrize("key", ["http", "http://127.0.0.1"])
-def test_session_proxies_can_exempt_a_url_from_rotation(http_proxy, target, send, key):
+def test_session_proxies_can_exempt_a_url_the_proxy_does_not_list(
+    http_proxy, target, send, key
+):
     session = session_for([http_proxy.proxy(protocols=["https"])])
     session.proxies = {key: ""}
 

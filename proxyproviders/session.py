@@ -122,8 +122,10 @@ class RotatingSession(requests.Session):
     A request made with an explicit ``proxies=`` argument is sent as given, with no
     rotation. In :meth:`request`, a map that is empty or has only ``None`` values counts
     as not given, so the request is rotated. Use ``{"http": "", "https": ""}`` to send one
-    without a proxy. Requests that upload files or stream their body are sent once and never
-    retried, since the body cannot be read twice.
+    without a proxy. Settings from :meth:`merge_environment_settings` hold proxies only if
+    you pass some or ``session.proxies`` covers the URL, so a prepared request sent with
+    them is otherwise rotated. Requests that upload files or stream their body are sent
+    once and never retried, since the body cannot be read twice.
 
     :param provider: Where proxies come from
     :param algorithm: Selection algorithm, as for ``provider.get_proxy()``. Defaults to the
@@ -210,8 +212,8 @@ class RotatingSession(requests.Session):
     def merge_environment_settings(
         self, url: Any, proxies: Any, stream: Any, verify: Any, cert: Any
     ) -> Any:
-        given = dict(proxies or {})
-        own = {k: v for k, v in (self.proxies or {}).items() if k not in given}
+        given = None if proxies is None else dict(proxies)
+        own = {k: v for k, v in (self.proxies or {}).items() if k not in (given or {})}
         keep = _has_proxies(given) or select_proxy(url, own) is not None
         settings = super().merge_environment_settings(url, given, stream, verify, cert)
         if not keep:
