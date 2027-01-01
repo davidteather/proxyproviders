@@ -33,15 +33,13 @@ File uploads and streamed bodies are sent once and never retried.
 
 `RotatingSession` raises a TLS error without blaming the proxy, because it usually comes from the website. httpx reports it as a connection error, so the transports do try the next proxy.
 
-`RotatingSession` reads `params` and `data` again for every try. A generator in them is empty by then, so pass a list.
-
 The httpx transports pick a new proxy for every redirect, while `RotatingSession` keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises `TooManyRedirects`. Use `RotatingSession` with a list of proxies for such a website.
 
 (rotating-gateway)=
 
 ## A new address from a rotating gateway
 
-A gateway, such as Bright Data's super proxy or the one of a proxy.monster service, is one proxy that changes the address for you. For `https` it can only do that on a new connection. `RotatingSession` and the httpx transports reuse an open connection, as most clients do, so the website keeps seeing the same address. With `RotatingSession`, even a retry for `retry_statuses` can come from the blocked address. The httpx transports open a new connection for that retry, unless you set `http2=True`.
+A gateway, such as Bright Data's super proxy or the one of a proxy.monster service, is one proxy that changes the address for you. For `https` it can only do that on a new connection. `RotatingSession` and the httpx transports reuse an open connection, as most clients do, so the website keeps seeing the same address. With `RotatingSession`, even a retry for `retry_statuses` can come from the blocked address.
 
 To get a new address for every request, do not reuse connections. In requests:
 
@@ -63,7 +61,7 @@ Each request then takes longer, because it opens a new connection. With requests
 
 ## When a website blocks you with a cookie
 
-Some websites give a blocked visitor a cookie. `RotatingSession` keeps cookies, like every `requests.Session`, so a retry sends that cookie through the next proxy, which is then blocked too. If you do not need the website's cookies, refuse them. Cookies you set yourself are still sent.
+Some websites give a blocked visitor a cookie. `RotatingSession` keeps cookies, like every `requests.Session`, so a retry sends that cookie through the next proxy, which is then blocked too. If you do not need the website's cookies, keep them out of the session. Cookies you set yourself are still sent.
 
 ```python
 from http.cookiejar import DefaultCookiePolicy

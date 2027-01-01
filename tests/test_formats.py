@@ -1,6 +1,7 @@
 """Tests for the output formats added alongside the originals, and for parsing text."""
 
 import traceback
+from dataclasses import replace
 from ipaddress import ip_address
 
 import pytest
@@ -436,6 +437,20 @@ class TestValuesThatAreNotText:
         assert proxy.to_url() == f"http://user:pass@{host}:8080"
         assert proxy.format("playwright")["server"] == f"http://{host}:8080"
         assert proxy.format("host_port_user_pass") == f"{host}:8080:user:pass"
+
+    @pytest.mark.parametrize("output", list(ProxyFormat))
+    def test_same_output_as_for_text(self, proxy, output):
+        text = replace(
+            proxy, username="1001", password="4815", proxy_address="203.0.113.7"
+        )
+        other = replace(
+            proxy,
+            username=1001,
+            password=4815,
+            proxy_address=ip_address("203.0.113.7"),
+        )
+
+        assert other.format(output) == text.format(output)
 
     def test_missing_host_is_still_an_error(self, proxy):
         proxy.proxy_address = None
