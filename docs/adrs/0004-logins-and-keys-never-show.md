@@ -20,8 +20,8 @@ the proxy logins that the vendor returns.
   with a position, a port or the `protocols`. It does not repeat the login or the key.
 - If an error from `requests` would show the login of a picked proxy, we replace its
   message and drop the error attached to it.
-- In GitHub Actions a failing live test shows its name, the error type and the source
-  lines. Every value is dropped.
+- In GitHub Actions a failing live test shows its name, the error type, the HTTP status if
+  our error has one, and the source lines. Every other value is dropped.
 
 Code that still shows a password or a key is a bug, also if the error comes from another
 library.
@@ -44,7 +44,7 @@ library.
 **Bad, and known limits**
 
 - An error says less, so finding the cause takes longer.
-- In the CI log different failures look alike. A refused key and a timeout can both show
+- In the CI log different failures look alike. A timeout and a refused connection both show
   only as `ProxyFetchException`.
 - `to_url()` and `format()` return the login, as they must. Printing that is up to the user.
 

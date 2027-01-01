@@ -5,6 +5,7 @@ import pytest
 pytest_plugins = ["pytester"]
 
 LIVE_CONFTEST = Path(__file__).parent / "integration" / "conftest.py"
+LOGIN = "made-up-login"
 
 
 @pytest.mark.parametrize(
@@ -38,17 +39,43 @@ def test_failing_live_test_hides_the_login_on_github(
             {failing_line}
         """
     )
-    monkeypatch.setenv("LOGIN", "made-up-login")
+    monkeypatch.setenv("LOGIN", LOGIN)
 
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
-    assert "made-up-login" in pytester.runpytest().stdout.str()
+    assert LOGIN in pytester.runpytest().stdout.str()
 
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     log = pytester.runpytest("-v").stdout.str()
-    assert "made-up-login" not in log
+    assert LOGIN not in log
     assert "test_vendor.py::test_live" in log
     assert "Error" in log
     assert failing_line in log
+
+
+@pytest.mark.parametrize(
+    "status, shown", [(401, "\nRefused, status 401\n"), (LOGIN, "\nRefused\n")]
+)
+def test_failing_live_test_shows_only_a_numeric_status_on_github(
+    status, shown, pytester, monkeypatch
+):
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("STATUS", str(status))
+    pytester.makeconftest(LIVE_CONFTEST.read_text())
+    pytester.makepyfile(
+        """
+        import os
+
+        class Refused(Exception):
+            status = os.environ["STATUS"]
+            status_code = int(status) if status.isdigit() else status
+
+        def test_live():
+            raise Refused(Refused.status_code)
+        """
+    )
+    log = pytester.runpytest("-v").stdout.str()
+    assert shown in log
+    assert LOGIN not in log
 
 
 def test_live_test_outcomes_stay_the_same_on_github(pytester, monkeypatch):

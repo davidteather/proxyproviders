@@ -1,4 +1,4 @@
-name: CI Main Branch With Integration
+name: CI Main Branch
 
 on:
   push:
@@ -35,13 +35,9 @@ jobs:
       - name: Type check with mypy
         run: uv run mypy
 
-      - name: Run unit tests with coverage
-        env:
-            RUN_INTEGRATION_TESTS: 1
-            WEBSHARE_API_KEY: ${{ secrets.WEBSHARE_API_KEY }}
+      - name: Run unit tests with coverage (excluding integration tests)
         run: |
-          uv run coverage run -m pytest --ignore=tests/integration
-          uv run coverage run --append -m pytest tests/integration
+          uv run coverage run -m pytest tests/ --ignore=tests/integration
           uv run coverage report --fail-under=95
           uv run coverage xml
 

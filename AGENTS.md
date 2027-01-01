@@ -55,7 +55,7 @@ Run all four before saying a change is finished.
 | `proxyproviders/httpx_transport.py` | Opt-in rotating transports for httpx, sync and async. The only module that imports httpx |
 | `proxyproviders/exceptions.py` | The exception hierarchy under `ProxyProviderException` |
 | `tests/` | Unit tests. `tests/local_servers.py` has a local target server and proxy for end-to-end tests |
-| `tests/integration/` | Tests that call real vendor APIs. Skipped unless credentials are set. In GitHub Actions, where the log is public, its `conftest.py` cuts a failure down to the error type and source lines. They need their own pytest call there, or a session fixture that fails in teardown is reported in full on a unit test |
+| `tests/integration/` | One live check per vendor, run by `.github/workflows/vendor-apis.yml` after a push to `main` and weekly. Skipped unless credentials are set. Its `conftest.py` fails a test that connects to anything but the vendor's API. In GitHub Actions, where the log is public, it also cuts a failure down to the error type, HTTP status and source lines. They need their own pytest call there, or a session fixture that fails in teardown is reported in full on a unit test |
 | `.sphinx/` | Documentation source, including `llms.txt` |
 | `examples/` | Runnable examples |
 | `docs/` | `goals.md`, and `adrs/` with one record per decision. Not part of the published documentation |
@@ -72,6 +72,8 @@ Run all four before saying a change is finished.
 - **Unit tests never touch the network.** Mock vendor APIs with `responses`. For
   anything that must send real traffic, use the fixtures in `tests/conftest.py`
   (`target`, `http_proxy`, `make_http_proxy`), which run on localhost.
+- **Live checks never use a vendor's proxies.** They only read from its API. Traffic costs
+  money on every push to `main`.
 - **Prove a client format with the real client.** A format is only correct if the named
   library accepts it. `tests/test_client_compat.py` sends a request through a local
   proxy with each client; add to it when you add or change a format.

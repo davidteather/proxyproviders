@@ -22,12 +22,8 @@ gh run list --branch main --limit 5
 ```
 
 Use a patch version for fixes, docs and CI only, and a minor version for a new vendor,
-format, class or setting.
-
-**`main` can be red for a reason outside the code.** The live tests there call
-httpbin.org, which sometimes answers 429. The public log shows only the error type and
-the line, such as `assert response.status_code == 200`, not the status. Say which test
-failed and whether a rerun helps. The person who releases then decides.
+format, class or setting. What a breaking change means for the version number is in
+[decision 0002](../../../docs/adrs/0002-working-code-keeps-working.md).
 
 ## 2. Change the version in a pull request
 
