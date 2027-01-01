@@ -24,6 +24,12 @@ class _TargetHandler(http.server.BaseHTTPRequestHandler):
         length = int(self.headers.get("Content-Length") or 0)
         if length:
             self.rfile.read(length)
+        if self.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         self.send_response(200)
         self.send_header("Content-Length", str(len(BODY)))
         self.end_headers()
@@ -80,6 +86,8 @@ class _ProxyHandler(http.server.BaseHTTPRequestHandler):
             return
 
         self.send_response(response.status)
+        if response.getheader("Location"):
+            self.send_header("Location", response.getheader("Location"))
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)
