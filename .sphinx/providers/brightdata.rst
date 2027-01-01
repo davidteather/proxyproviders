@@ -4,7 +4,7 @@
 Bright Data
 ===========
 
-:ref:`Create the provider <create-the-provider>` with your API key and zone, then :doc:`use it with your HTTP client </clients>`.
+:ref:`Create the provider <create-provider>` with your API key and zone, then :doc:`use it with your HTTP client </clients>`.
 
 .. _brightdata-certificate:
 

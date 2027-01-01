@@ -66,7 +66,7 @@ def get(url, tries=3):
     return response
 
 
-print(get("https://httpbin.org/ip").json())
+print(get("https://httpbin.org/ip").text)
 ```
 
 `403` and `429` are what many websites answer when they block you. Change the list to what yours does. When the tries run out, you get the last response or the last error. Each try takes a new session, so that no cookie from a blocked try goes along.

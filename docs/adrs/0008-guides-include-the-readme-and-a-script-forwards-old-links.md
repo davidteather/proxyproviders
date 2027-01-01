@@ -17,8 +17,8 @@ Links in other projects, answers and bookmarks point at headings of the old page
 
 - Text that the README and a guide both need is written in the README. The guide includes
   that section, up to its "Read more:" line. Details are written only in the guide.
-- When a page or a heading moves, its old address goes into
-  `.sphinx/_static/legacy-anchors.js`, which forwards to the new one.
+- When a heading moves, its old address goes into `.sphinx/_static/legacy-anchors.js`,
+  which forwards to the new one.
 
 ## Alternatives considered
 
@@ -40,8 +40,9 @@ Links in other projects, answers and bookmarks point at headings of the old page
 
 **Bad, and known limits**
 
-- README headings and "Read more:" lines are now markers. Renaming one breaks the docs
-  build until the guide is changed too.
+- README headings and "Read more:" lines are now markers. Renaming a heading breaks the
+  docs build until the guide is changed too. Without its "Read more:" line, a guide also
+  shows the next README section, and nothing fails.
 - A README section has to make sense in both places, and its links have to work in both.
 - Without JavaScript, an old link opens the home page.
 - A guide that the README has no section for, such as the one for curl_cffi, holds its own
@@ -53,7 +54,7 @@ None.
 
 ## Verification
 
-CI builds the docs with `-W`, so a missing marker fails. No test opens the old links. For
+CI builds the docs with `-W`, so a missing heading fails. No test opens the old links. For
 PR #22 all 441 were opened in a browser once.
 
 ## Related

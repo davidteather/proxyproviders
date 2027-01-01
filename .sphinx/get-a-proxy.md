@@ -32,7 +32,7 @@ The library is free. Each vendor is a separate account with its own prices, so l
 
 Keep API tokens out of your code and repository. The examples here read them from environment variables.
 
-(create-the-provider)=
+(create-provider)=
 
 ## Create the provider
 

@@ -4,7 +4,7 @@
 proxy.monster
 =============
 
-:ref:`Create the provider <create-the-provider>` with your API key and service ID, then :doc:`use it with your HTTP client </clients>`.
+:ref:`Create the provider <create-provider>` with your API key and service ID, then :doc:`use it with your HTTP client </clients>`.
 
 .. automodule:: proxyproviders.providers.proxy_monster
    :members:
