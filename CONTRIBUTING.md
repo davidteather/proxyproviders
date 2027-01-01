@@ -32,7 +32,7 @@ uv run mypy                  # strict type checking of the package
 # Unit tests (fast)
 uv run pytest tests/ --ignore=tests/integration -v
 
-# Integration tests (need API keys set for each provider)
+# Live API checks (call the vendors' APIs, skipped for a vendor without a key)
 export RUN_INTEGRATION_TESTS=1 WEBSHARE_API_KEY="your-key" BRIGHTDATA_API_KEY="your-key" PROXY_MONSTER_API_KEY="your-key" PROXY_MONSTER_SERVICE_ID="your-service-id"
 uv run pytest tests/integration/ -v
 
@@ -59,12 +59,12 @@ request, with:
 
 - the vendor's name and a link to its API documentation
 - whether the vendor has an affiliate or referral program
-- whether you can provide a test account or API key for integration tests
+- whether you can provide a test account or API key for the live API check
 - whether you work for the vendor (welcome, just say so)
 
 Two things depend on this. Links to the vendor in the docs go through the maintainer's
 affiliate redirect, which is how the project is funded and is disclosed next to each
-link. And integration tests only run with a repository secret the maintainer adds. Send
+link. And the live API check only runs with a repository secret the maintainer adds. Send
 credentials by email only, never in an issue, pull request or commit.
 
 ### 2. Write the provider
@@ -88,23 +88,32 @@ vendor's API with `responses`; unit tests must not use the network. Cover succes
 HTTP errors, timeouts, malformed responses and `get_proxy()`. Coverage must stay at or
 above 95%.
 
-### 4. Integration test
+### 4. Live API check
 
-Create `tests/integration/test_<vendor>_integration.py`, skipped unless
-`RUN_INTEGRATION_TESTS` and `<VENDOR>_API_KEY` are set, and add the secret name to the
-`env:` block in `.github/workflows/ci-main.yml`.
+Create `tests/integration/test_<vendor>_integration.py`, modelled on
+`test_webshare_integration.py`. It lists proxies through the vendor's API and passes them to
+`assert_readable`, which checks that we can read them. The other checks in that file are
+about Webshare. The test never sends a request through a proxy, because that costs money on every
+push, and a connection to anything but its `API_HOST` fails the test. Only call endpoints
+that read, and look up their price and rate limit in the vendor's docs.
 
-Integration tests do not run on pull requests, because forks cannot read repository
-secrets. They run on `main` after the merge. So run yours locally with a real key and
-paste the output into the pull request:
+Add the vendor to the `vendor` list in `.github/workflows/vendor-apis.yml`, and its secrets
+to the `env:` block there. The workflow runs after every push to `main` and once a week,
+with one job per vendor. It does not run on pull requests, because forks cannot read
+repository secrets. So run yours locally with a real key and paste the output into the pull
+request:
 
 ```bash
-RUN_INTEGRATION_TESTS=1 YOURVENDOR_API_KEY=... uv run pytest tests/integration/test_<vendor>_integration.py -v
+RUN_INTEGRATION_TESTS=1 YOURVENDOR_API_KEY=... uv run pytest tests/integration/test_<vendor>_integration.py -v -rs
 ```
 
 A failure on your machine can show proxy logins, so check the output before you paste it.
-On `main` the log is public, so a failure there shows only the error type and the source
-lines that led to it.
+On `main` the log is public, so a failure there shows only the error type, the HTTP status
+and the source lines that led to it.
+
+The maintainer adds the secrets to the repository. Until then the test is skipped. When a
+test account runs out, only that vendor's job turns red, and the maintainer renews it or
+deletes its secrets.
 
 ### 5. Documentation
 
@@ -125,11 +134,11 @@ do not use your own referral link.
 4. **Create PR** with:
    - What provider you're adding
    - How to get API keys
-   - Test coverage proof, and the output of your local integration test run
+   - Test coverage proof, and the output of your local run of the live API check
    - Whether you have emailed the maintainer about the affiliate link and a test key
 
 **Requirements for PR approval:**
 - Follows existing code patterns
 - \>95% test coverage
-- Unit + integration tests
+- Unit tests and a live API check
 - Clear documentation

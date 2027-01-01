@@ -4,28 +4,32 @@ import pytest
 
 from proxyproviders import ProxyMonster
 
-skip_integration = pytest.mark.skipif(
+API_HOST = "dashboard.proxy.monster"
+
+pytestmark = pytest.mark.skipif(
     not (
         os.getenv("RUN_INTEGRATION_TESTS")
         and os.getenv("PROXY_MONSTER_API_KEY")
         and os.getenv("PROXY_MONSTER_SERVICE_ID")
     ),
-    reason="Integration tests require RUN_INTEGRATION_TESTS, PROXY_MONSTER_API_KEY and PROXY_MONSTER_SERVICE_ID",
+    reason="Needs RUN_INTEGRATION_TESTS, PROXY_MONSTER_API_KEY and PROXY_MONSTER_SERVICE_ID",
 )
 
 
-@skip_integration
-def test_proxy_monster_integration():
-    """Calls the proxy.monster API. No traffic goes through the proxies."""
-    provider = ProxyMonster(
+def list_proxies(country=None):
+    return ProxyMonster(
         api_key=os.environ["PROXY_MONSTER_API_KEY"],
         service_id=os.environ["PROXY_MONSTER_SERVICE_ID"],
-    )
+        country=country,
+    ).list_proxies()
 
-    proxies = provider.list_proxies(force_refresh=True)
 
-    assert proxies
-    for proxy in proxies:
-        assert proxy.proxy_address
-        assert isinstance(proxy.port, int)
-        assert proxy.username and proxy.password
+def test_proxy_monster(assert_readable):
+    assert_readable(list_proxies())
+
+
+def test_proxy_monster_country(assert_readable):
+    proxies = list_proxies("DE")
+
+    assert_readable(proxies)
+    assert all("_country-DE" in proxy.password for proxy in proxies)

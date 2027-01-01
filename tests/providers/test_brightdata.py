@@ -4,7 +4,7 @@ import traceback
 import pytest
 import responses
 
-from proxyproviders import BrightData
+from proxyproviders import BrightData, ProxyFormat
 from proxyproviders.exceptions import (
     ProxyConversionException,
     ProxyFetchException,
@@ -313,3 +313,36 @@ def test_error_status_keeps_the_reason_without_the_api_key(api_key):
     assert caught.value.status_code == 401
     shown = "".join(traceback.format_exception(None, caught.value, caught.tb))
     assert "s3cret" not in shown + str(caught.value) + repr(caught.value)
+
+
+@pytest.mark.parametrize(
+    "use_super_proxy, username",
+    [
+        (True, "brd-customer-customer123-zone-test-zone"),
+        (False, "brd-customer-customer123-zone-test-zone-ip-192.168.0.1"),
+    ],
+)
+@responses.activate
+def test_picked_proxy_has_the_shape_a_client_expects(
+    brightdata_provider, use_super_proxy, username
+):
+    brightdata_provider.use_super_proxy = use_super_proxy
+    mock_zone({"passwords": ["pass123"]}, ips=[{"ip": "192.168.0.1", "country": "US"}])
+
+    proxy = brightdata_provider.get_proxy()
+
+    url = f"http://{username}:pass123@brd.superproxy.io:33335"
+    assert proxy.format(ProxyFormat.REQUESTS) == {"http": url, "https": url}
+    assert proxy.format(ProxyFormat.PLAYWRIGHT) == {
+        "server": "http://brd.superproxy.io:33335",
+        "username": username,
+        "password": "pass123",
+    }
+
+
+@responses.activate
+def test_active_zones_are_returned_as_they_came():
+    zones = [{"name": "zone1", "type": "dc"}]
+    responses.get("https://api.brightdata.com/zone/get_active_zones", json=zones)
+
+    assert BrightData(api_key="key", zone="zone").get_active_zones() == zones

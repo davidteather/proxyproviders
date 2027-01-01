@@ -2,29 +2,33 @@ import os
 
 import pytest
 
-from proxyproviders.providers.webshare import Webshare
+from proxyproviders import Webshare
 
-# Skip integration tests unless explicitly enabled
-skip_integration = pytest.mark.skipif(
+API_HOST = "proxy.webshare.io"
+
+pytestmark = pytest.mark.skipif(
     not (os.getenv("RUN_INTEGRATION_TESTS") and os.getenv("WEBSHARE_API_KEY")),
-    reason="Integration tests require RUN_INTEGRATION_TESTS flag and a valid WEBSHARE_API_KEY",
+    reason="Needs RUN_INTEGRATION_TESTS and WEBSHARE_API_KEY",
 )
 
 
-@skip_integration
-def test_webshare_integration():
-    """
-    Integration test: Perform a real API call to Webshare.
-    This sanity test ensures that the provider's structure and conversion functions
-    work correctly when interacting with the live API.
-    """
-    api_key = os.getenv("WEBSHARE_API_KEY")
-    provider = Webshare(api_key=api_key)
+def list_one_page(**search_params):
+    return Webshare(
+        api_key=os.environ["WEBSHARE_API_KEY"],
+        search_params={"page": 1, **search_params},
+    ).list_proxies()
 
-    proxies = provider.list_proxies(force_refresh=True)
 
-    assert isinstance(proxies, list)
-    if proxies:
-        for proxy in proxies:
-            assert hasattr(proxy, "port")
-            assert isinstance(proxy.port, int)
+def test_webshare(assert_readable):
+    proxies = list_one_page()
+
+    assert_readable(proxies)
+    assert all(proxy.created_at for proxy in proxies)
+    assert any(proxy.city_name for proxy in proxies)
+    countries = [proxy.country_code for proxy in proxies]
+    assert all(countries)
+
+    rarest = min(countries, key=countries.count)
+    filtered = list_one_page(country_code__in=rarest)
+
+    assert {proxy.country_code for proxy in filtered} == {rarest}
