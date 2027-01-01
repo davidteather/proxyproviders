@@ -101,8 +101,12 @@ after `report_failure`, and must raise `ValueError` on an empty list.
 
 Do not bump the version, tag, publish or push to `main` unless the maintainer asks. The
 version lives in `pyproject.toml` and `proxyproviders/version.py`; `bump2version` updates
-both. Publishing a GitHub release triggers `.github/workflows/publish.yml`, which builds
-with `uv build` and uploads to PyPI.
+both. Creating a GitHub release triggers `.github/workflows/publish.yml`. It builds with
+`uv build`, fails if the tag does not match the version or the wheel or sdist does not
+import, then waits for the maintainer to approve the `pypi` environment before uploading
+to PyPI. That environment only accepts tags that start with a lowercase `v`. Publishing a
+saved draft does not trigger it, so run it on the tag instead:
+`gh workflow run publish.yml --ref v1.2.3`.
 
 ## Maintainer
 
