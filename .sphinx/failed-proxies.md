@@ -44,6 +44,11 @@ class ProxyMiddleware:
         request.meta["picked_proxy"] = proxy
         request.meta["proxy"] = proxy.format(ProxyFormat.SCRAPY)
 
+    def process_response(self, request, response, spider=None):
+        if response.status == 407:
+            provider.report_failure(request.meta["picked_proxy"])
+        return response
+
     def process_exception(self, request, exception, spider=None):
         proxy = request.meta.get("picked_proxy")
         if proxy and not isinstance(exception, IgnoreRequest):
@@ -59,7 +64,7 @@ class RetryingSpider(scrapy.Spider):
         print(response.text)
 ```
 
-`740` puts it just before Scrapy's own `HttpProxyMiddleware`, which reads `meta["proxy"]`. Scrapy raises `IgnoreRequest` for a page it leaves out itself, such as one that `robots.txt` forbids, so that says nothing about the proxy.
+`740` puts it just before Scrapy's own `HttpProxyMiddleware`, which reads `meta["proxy"]`. Scrapy raises `IgnoreRequest` for a page it leaves out itself, such as one that `robots.txt` forbids, so that says nothing about the proxy. A `407` page, which you can get for `http://` addresses, is reported but not tried again.
 
 ## In Playwright
 

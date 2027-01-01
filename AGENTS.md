@@ -88,8 +88,17 @@ builds the docs on 3.13. Run them all before saying a change is finished.
   README, the relevant `.sphinx/` page and `.sphinx/llms.txt` updated in the same change.
   A guide shows its README section up to "Read more:", so text both need goes above that
   line in the README, and details only in the guide. A new page needs a description at the
-  top and a line in a `toctree`. When you rename or move a page or a heading, keep old
-  links working in `.sphinx/_static/legacy-anchors.js`.
+  top and a line in a `toctree`. When you rename or move a heading, keep old links
+  working in `.sphinx/_static/legacy-anchors.js`.
+  A guide for another library, such as `.sphinx/curl-cffi.md`, names the version it was
+  tested with. CI does not run those examples, so run them through a local proxy when you
+  change them.
+- **The docs packages have upper limits in `pyproject.toml`.** Building the docs is part of
+  a required check, and `-W` turns a new warning into a failure. Fixes within a release
+  line still arrive by themselves. Raise the limits by hand, in a pull request of their
+  own, when a security fix comes only in a newer line, and otherwise before a minor release
+  of this package. Then look at the header, the phone menu, dark mode, "Copy page" and
+  `llms.txt`, because `.sphinx/_templates` replaces parts of the theme.
 
 ## Common tasks
 

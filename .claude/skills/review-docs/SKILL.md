@@ -17,7 +17,9 @@ a score as feedback from users.
 1. Build the site as `AGENTS.md` says, copy `.sphinx/docs/html` to a folder outside the
    repository, and serve that copy on localhost under `/proxyproviders/`. The sources can
    then change while the readers read. "Copy page" fails on a local copy, because it
-   fetches the published address. Tell the readers.
+   fetches the published address. Tell the readers. The page links in the local `llms.txt`
+   go to the published site too, so tell the coding agents to open the same path on the
+   local copy.
 2. To compare with the version before, serve that one too, under another neutral name. Do
    not say which is older, let half of the readers start with each, and use the same model
    for both sides.

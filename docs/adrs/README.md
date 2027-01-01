@@ -48,3 +48,4 @@ details.
 | [0005](0005-requests-is-the-only-runtime-dependency.md) | `requests` is the only runtime dependency | Accepted | 2027-01-01 |
 | [0006](0006-fixes-do-not-guess-what-other-libraries-did.md) | Fixes do not guess what other libraries did | Proposed | 2027-01-01 |
 | [0007](0007-ci-builds-a-release-and-a-person-approves-it.md) | CI builds a release and a person approves the upload | Accepted | 2027-01-01 |
+| [0008](0008-guides-include-the-readme-and-a-script-forwards-old-links.md) | Guides include the README, and a script forwards old links | Proposed | 2027-01-01 |

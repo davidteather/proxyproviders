@@ -78,7 +78,7 @@ html_static_path = ["_static"]
 html_css_files = ["custom.css"]
 html_js_files = ["legacy-anchors.js", "a11y.js"]
 html_context = {
-    "copyright": '2025, <a href="https://dteather.com">David Teather</a>',
+    "copyright": '<a href="https://dteather.com">David Teather</a>',
     "source_type": "github",
     "source_user": "davidteather",
     "source_repo": "proxyproviders",
