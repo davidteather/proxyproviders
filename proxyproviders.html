@@ -52,6 +52,7 @@
 <li><a class="reference internal" href="#proxyproviders.providers.brightdata.BrightData.list_all_ips_in_zone"><code class="docutils literal notranslate"><span class="pre">BrightData.list_all_ips_in_zone()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#proxyproviders.providers.proxy_monster.ProxyMonster"><code class="docutils literal notranslate"><span class="pre">ProxyMonster</span></code></a></li>
 <li><a class="reference internal" href="#proxyproviders.providers.proxy_list.ProxyList"><code class="docutils literal notranslate"><span class="pre">ProxyList</span></code></a><ul>
 <li><a class="reference internal" href="#proxyproviders.providers.proxy_list.ProxyList.from_file"><code class="docutils literal notranslate"><span class="pre">ProxyList.from_file()</span></code></a></li>
 </ul>
@@ -90,6 +91,7 @@
 <ul class="simple">
 <li><p><a class="reference external" href="https://go.dteather.com/webshare?src=proxyproviders&amp;placement=docs">Webshare.io</a> (referral link) - try out 10 free datacenter proxies</p></li>
 <li><p><a class="reference external" href="https://go.dteather.com/brightdata?src=proxyproviders&amp;placement=docs">BrightData</a> (affiliate link)</p></li>
+<li><p><a class="reference external" href="https://go.dteather.com/proxy-monster?src=proxyproviders&amp;placement=docs">proxy.monster</a> (affiliate link)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ProxyList</span></code> - your own list of proxies from any other vendor</p></li>
 </ul>
 <p>Don’t see a provider you need? Open an issue or submit a PR!</p>
@@ -234,6 +236,40 @@
 </div>
 </dd></dl>
 
+</dd></dl>
+
+<dl class="py class" id="module-proxyproviders.providers.proxy_monster">
+<span id="proxymonster"></span><dt class="sig sig-object py" id="proxyproviders.providers.proxy_monster.ProxyMonster">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">proxyproviders.providers.proxy_monster.</span></span><span class="sig-name descname"><span class="pre">ProxyMonster</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">api_key</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">service_id</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">country</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">protocol</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">'http'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">config</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="proxyprovider.html#proxyproviders.proxy_provider.ProxyConfig" title="proxyproviders.proxy_provider.ProxyConfig"><span class="pre">ProxyConfig</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/proxyproviders/providers/proxy_monster.html#ProxyMonster"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#proxyproviders.providers.proxy_monster.ProxyMonster" title="Link to this definition"></a></dt>
+<dd><p>Bases: <a class="reference internal" href="proxyprovider.html#proxyproviders.proxy_provider.ProxyProvider" title="proxyproviders.proxy_provider.ProxyProvider"><code class="xref py py-class docutils literal notranslate"><span class="pre">ProxyProvider</span></code></a></p>
+<p>proxy.monster is a proxy provider that offers residential, static ISP, datacenter and IPv6 proxies.</p>
+<p>Create an account <a class="reference external" href="https://go.dteather.com/proxy-monster?src=proxyproviders&amp;placement=docstring">here</a> (affiliate link).</p>
+<p>Create an API key with the read permission in the dashboard, under Developers. The service ID is the <code class="docutils literal notranslate"><span class="pre">id</span></code> that <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/services</span></code> returns for one of your services.</p>
+<p>The API documentation is <a class="reference external" href="https://github.com/proxy-monster/docs">here</a></p>
+<p>A service with fixed IPs (static ISP or dedicated datacenter) gives one proxy per IP. A gateway service (residential, unlimited, rotating datacenter or IPv6) gives a single proxy, and the gateway rotates the exit IP. The list does not say where a proxy is, so <code class="docutils literal notranslate"><span class="pre">country_code</span></code> is always None.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>api_key</strong> – Your proxy.monster API key</p></li>
+<li><p><strong>service_id</strong> – The ID of the service to fetch proxies for</p></li>
+<li><p><strong>country</strong> – Optional 2-letter country code to exit from, for residential services</p></li>
+<li><p><strong>protocol</strong> – The protocol used to connect to the proxies, <code class="docutils literal notranslate"><span class="pre">&quot;http&quot;</span></code> (default) or <code class="docutils literal notranslate"><span class="pre">&quot;socks5&quot;</span></code></p></li>
+<li><p><strong>config</strong> – Configuration for the proxy provider. View the ProxyConfig class docs for more information.</p></li>
+</ul>
+</dd>
+</dl>
+<p>Example:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span><span class="w"> </span><span class="nn">proxyproviders</span><span class="w"> </span><span class="kn">import</span> <span class="n">ProxyMonster</span>
+
+<span class="c1"># One proxy per IP for a static ISP or datacenter service</span>
+<span class="n">proxy_provider</span> <span class="o">=</span> <span class="n">ProxyMonster</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="s2">"your-api-key"</span><span class="p">,</span> <span class="n">service_id</span><span class="o">=</span><span class="s2">"your-service-id"</span><span class="p">)</span>
+<span class="n">proxies</span> <span class="o">=</span> <span class="n">proxy_provider</span><span class="o">.</span><span class="n">list_proxies</span><span class="p">()</span>
+
+<span class="c1"># The rotating gateway of a residential service, exiting from Germany</span>
+<span class="n">proxy_provider</span> <span class="o">=</span> <span class="n">ProxyMonster</span><span class="p">(</span><span class="n">api_key</span><span class="o">=</span><span class="s2">"your-api-key"</span><span class="p">,</span> <span class="n">service_id</span><span class="o">=</span><span class="s2">"your-service-id"</span><span class="p">,</span> <span class="n">country</span><span class="o">=</span><span class="s2">"DE"</span><span class="p">)</span>
+<span class="n">proxy</span> <span class="o">=</span> <span class="n">proxy_provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">()</span>
+</pre></div>
+</div>
 </dd></dl>
 
 <dl class="py class" id="module-proxyproviders.providers.proxy_list">
