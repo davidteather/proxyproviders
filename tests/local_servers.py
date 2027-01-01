@@ -146,7 +146,6 @@ class TargetServer(_Server):
 
     @property
     def routes(self) -> Dict[str, Tuple[int, Optional[str]]]:
-        """Paths that answer with a status and a Location instead of the usual page."""
         return self.httpd.routes
 
 

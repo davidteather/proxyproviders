@@ -74,7 +74,7 @@ def _record_or_refuse(
 def _same_request(
     one: requests.PreparedRequest, other: requests.PreparedRequest
 ) -> bool:
-    return (one.method, one.url) == (other.method, other.url)
+    return (one.method, one.url, one.body) == (other.method, other.url, other.body)
 
 
 def _causes(error: BaseException) -> Iterator[BaseException]:
@@ -141,12 +141,18 @@ class RotatingSession(requests.Session):
     or from a response hook or auth handler, does not send the ``POST`` again. Neither
     does the status of a page that it redirected to or that a hook returned. When an auth
     handler sends the same ``POST`` once more, as digest login does, the status of that
-    answer counts like a direct one. A ``GET`` is sent again in all these cases, and its
-    hooks run again.
+    answer counts like a direct one.
+
+    A ``GET`` is sent again when the later failure is a connection error or timeout, or
+    the status is one you listed, and its hooks run again. Other errors are raised at
+    once, such as an ``HTTPError`` from a hook, a certificate that cannot be verified, or
+    a body cut short in a request that the hook made.
 
     A request that a hook or auth handler makes with a session does not count against the
-    proxy. With ``stream=True`` you read the body after the request has returned, so a
-    failure while reading it is neither retried nor counted.
+    proxy when it fails. If a hook sends it through this session with the ``proxies`` it
+    was given, and returns a response with a status you listed, that does count. With
+    ``stream=True`` you read the body after the request has returned, so a failure while
+    reading it is neither retried nor counted.
 
     Anything else, including ordinary error statuses such as 404 or 500, is returned or
     raised exactly as ``requests`` would. A TLS error such as a certificate that cannot
@@ -309,14 +315,13 @@ class RotatingSession(requests.Session):
                 answered = in_hook_or_auth = sent_by_hook_or_auth = False
                 for frame, _ in walk_tb(error.__traceback__):
                     step = frame.f_code.co_name
-                    if step in ("dispatch_hook", "resolve_redirects"):
-                        answered = True
-                    if step in ("dispatch_hook", "prepare_request"):
-                        in_hook_or_auth = True
-                    if in_hook_or_auth and step == "send":
-                        sender = frame.f_locals.get("self")
-                        if isinstance(sender, requests.Session):
-                            sent_by_hook_or_auth = True
+                    answered |= step in ("dispatch_hook", "resolve_redirects")
+                    in_hook_or_auth |= step in ("dispatch_hook", "prepare_request")
+                    sent_by_hook_or_auth |= (
+                        in_hook_or_auth
+                        and step == "send"
+                        and isinstance(frame.f_locals.get("self"), requests.Session)
+                    )
 
                 tls_error = isinstance(error, requests.exceptions.SSLError)
                 cut_off = isinstance(
@@ -337,6 +342,9 @@ class RotatingSession(requests.Session):
                 if is_last or not safe_to_resend:
                     raise
                 continue
+            finally:
+                for proxy_url in proxies.values():
+                    proxy_url.sent = []
 
             if response.status_code in self.retry_statuses:
                 through_proxy, answered = True, False
@@ -354,7 +362,10 @@ class RotatingSession(requests.Session):
                     answered = (
                         target_sent_407
                         or not _same_request(sent[0][0], final)
-                        or any(earlier.is_redirect for earlier in response.history)
+                        or (
+                            len(sent) > 1
+                            and any(old.is_redirect for old in response.history)
+                        )
                     )
                 if through_proxy:
                     self.provider.report_failure(proxy)

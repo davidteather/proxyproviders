@@ -322,7 +322,7 @@ Ordinary error statuses such as 404 or 500 are returned as usual. File uploads a
 session = RotatingSession(provider, max_retries=3, retry_statuses={403, 429})
 ```
 
-For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport, except while the body is read: a failure there is not retried, and only a body cut short counts against the proxy. Install it with `pip install "proxyproviders[httpx]"`:
+For httpx 0.26 or newer, sync or async, the same behaviour comes as a transport, with two differences. An error while the body is read is not retried, and only a body cut short counts against the proxy. A certificate that cannot be verified is a connect error in httpx, so it counts against the proxy and is retried. Install it with `pip install "proxyproviders[httpx]"`:
 
 ```py
 import httpx

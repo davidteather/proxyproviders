@@ -1,5 +1,8 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
+import copy
+import gc
+import weakref
 from unittest.mock import Mock
 
 import pytest
@@ -775,6 +778,24 @@ def test_status_of_a_page_the_hook_returned_neither_resends_a_post_nor_blames_th
     assert session.provider.available_proxies() == proxies
 
 
+@responses.activate
+def test_post_is_not_resent_for_another_post_of_its_hook_to_the_same_url(
+    make_http_proxy,
+):
+    url = "http://example.com/graphql"
+    responses.post(url)
+    responses.post(url, status=429)
+    proxies = [make_http_proxy().proxy(), make_http_proxy().proxy()]
+    session = session_for(proxies, retry_statuses={429})
+
+    def poll(response, **kwargs):
+        return requests.post(url, data="status")
+
+    assert session.post(url, data="order", hooks={"response": poll}).status_code == 429
+    assert [call.request.body for call in responses.calls] == ["order", "status"]
+    assert session.provider.available_proxies() == proxies
+
+
 def test_post_resent_by_an_auth_handler_is_retried_for_a_retry_status(
     make_http_proxy, target
 ):
@@ -808,6 +829,18 @@ def test_failed_request_for_a_token_does_not_blame_the_proxy(
     assert len(session.provider.available_proxies()) == 1
 
 
+def test_sent_request_is_not_kept_in_memory(http_proxy, target):
+    session = session_for([http_proxy.proxy()])
+    request = session.prepare_request(requests.Request("POST", target.url, data=b"a"))
+    reference = weakref.ref(request)
+
+    session.send(request, timeout=10)
+    del request
+    gc.collect()
+
+    assert reference() is None
+
+
 @responses.activate
 def test_post_redirected_to_its_own_url_is_not_resent(make_http_proxy):
     url = "http://example.com/order"
@@ -824,13 +857,35 @@ def test_post_redirected_to_its_own_url_is_not_resent(make_http_proxy):
 
 @pytest.mark.parametrize("patched", ["request", "send"])
 def test_mocked_response_with_a_retry_status_is_retried(monkeypatch, patched):
-    mocked = Mock(return_value=Mock(spec=requests.Response, status_code=429))
-    monkeypatch.setattr(requests.Session, patched, mocked)
+    answers = []
+
+    def answer(self, *args, **kwargs):
+        request = {"request": args[0]} if patched == "send" else {}
+        answers.append(Mock(spec=requests.Response, status_code=429, **request))
+        return answers[-1]
+
+    monkeypatch.setattr(requests.Session, patched, answer)
     session = session_for([dead_proxy(), dead_proxy()], retry_statuses={429})
 
-    assert session.post("http://example.invalid/").status_code == 429
-    assert mocked.call_count == 3
+    assert session.post("http://example.invalid/") is answers[-1]
+    assert len(answers) == 3
     assert session.provider.available_proxies() == []
+
+
+def test_post_is_resent_for_a_retry_status_when_its_adapter_changes_the_url(
+    make_http_proxy, target
+):
+    class KeyAdapter(requests.adapters.HTTPAdapter):
+        def send(self, request, **kwargs):
+            request.url += "?key=1"
+            return super().send(request, **kwargs)
+
+    blocked, working = make_http_proxy(forced_status=429), make_http_proxy()
+    session = session_for([blocked.proxy(), working.proxy()], retry_statuses={429})
+    session.mount("http://", KeyAdapter())
+
+    assert session.post(target.url, timeout=10).content == BODY
+    assert session.provider.available_proxies() == [working.proxy()]
 
 
 def test_post_answered_directly_with_a_retry_status_is_resent(make_http_proxy, target):
@@ -859,6 +914,21 @@ def test_407_from_an_https_target_is_not_the_proxys_unless_listed(
     assert session.request(method, "https://example.com/").status_code == 407
     assert len(responses.calls) == sent
     assert len(session.provider.available_proxies()) == 2 - blamed
+
+
+@responses.activate
+def test_copy_of_a_subclass_that_lists_its_attributes_handles_a_407(http_proxy):
+    class Copyable(RotatingSession):
+        __attrs__ = [
+            *requests.Session.__attrs__,
+            *("provider", "algorithm", "max_retries", "retry_statuses"),
+        ]
+
+    responses.post("https://example.com/", status=407)
+    session = copy.copy(Copyable(ProxyList([http_proxy.proxy()])))
+
+    assert session.post("https://example.com/").status_code == 407
+    assert len(responses.calls) == 1
 
 
 def read_body(response, **kwargs):

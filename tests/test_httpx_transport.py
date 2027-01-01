@@ -29,6 +29,27 @@ def async_get(transport, url, method="GET", **kwargs):
     return asyncio.run(run())
 
 
+class FakeBody(httpx.SyncByteStream, httpx.AsyncByteStream):
+    def __init__(self, error):
+        self.error = error
+        self.closed = False
+
+    def __iter__(self):
+        yield BODY
+        if self.error:
+            raise self.error
+
+    async def __aiter__(self):
+        for chunk in self:
+            yield chunk
+
+    def close(self):
+        self.closed = True
+
+    async def aclose(self):
+        self.closed = True
+
+
 CASES = [
     pytest.param(RotatingTransport, sync_get, id="sync"),
     pytest.param(AsyncRotatingTransport, async_get, id="async"),
@@ -248,6 +269,32 @@ class TestProxyFaultClassification:
         assert response.status_code == 407
         assert received == [method] * sent
         assert len(transport.provider.available_proxies()) == 2 - blamed
+
+    @pytest.mark.parametrize(
+        "error, blamed",
+        [
+            (None, 0),
+            (httpx.ReadTimeout("slow"), 0),
+            (httpx.ReadError("reset"), 1),
+            (httpx.RemoteProtocolError("cut short"), 1),
+        ],
+    )
+    def test_body_is_closed_and_only_counts_when_cut_short(
+        self, transport_class, get, monkeypatch, error, blamed
+    ):
+        body = FakeBody(error)
+        transport = transport_class(ProxyList([dead_proxy()]))
+        answer = httpx.MockTransport(lambda request: httpx.Response(200, stream=body))
+        monkeypatch.setattr(transport, "_transport_for", lambda proxy: answer)
+
+        if error is None:
+            assert get(transport, "http://example.com/").content == BODY
+        else:
+            with pytest.raises(type(error)):
+                get(transport, "http://example.com/")
+
+        assert body.closed
+        assert len(transport.provider.available_proxies()) == 1 - blamed
 
     def test_body_cut_short_is_a_failed_proxy(
         self, transport_class, get, make_http_proxy, target
