@@ -20,19 +20,14 @@ proxy map has no entry for the scheme.
 skip the proxy only when the user asks for that.
 
 - The picked proxy does not list the scheme of the URL, also after a redirect:
-  `RotatingSession` raises `requests.exceptions.InvalidSchema`. The httpx transports use
-  the proxy anyway.
+  `RotatingSession` uses another proxy that you configured for that scheme, or raises
+  `requests.exceptions.InvalidSchema`. The httpx transports use the picked proxy anyway.
 - The provider has no proxies: `ValueError`.
 - Every proxy is cooling down: one of them is used anyway.
 
-Asking for it means passing your own `proxies`, such as `{"http": "", "https": ""}`. The map
-is used as `requests` would use it, so a scheme it does not cover goes out directly. An
-empty map does not count, and in `session.get()` and the other request methods neither does
-one with only `None` values.
-
-In those methods, `session.proxies` and the environment can name another proxy for a
-scheme that the picked one does not list. An empty string in `session.proxies` sends that
-scheme directly.
+The user asks for it with their own `proxies`, such as `{"http": "", "https": ""}`, or with
+`session.proxies`. Which values count, and in which call, is in the docstring of
+`RotatingSession` and in its tests. This record does not repeat it.
 
 ## Alternatives considered
 
@@ -48,7 +43,7 @@ scheme directly.
 
 **Bad, and known limits**
 
-- Since 0.3.1, code that relied on a direct request is rotated or raises.
+- Since 0.3.1, code that relied on one of these direct requests is rotated or raises.
 - This covers the rotating helpers. With `proxy.format(ProxyFormat.REQUESTS)` and plain
   `requests`, a scheme that is not listed still goes out directly.
 - A `Proxy` subclass whose `format()` returns an empty map is still sent directly.

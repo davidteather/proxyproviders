@@ -10,14 +10,14 @@ A proxy URL holds a login, and a vendor's API key opens the whole account. Peopl
 errors into public issues. Before 0.3.1 an error could repeat a proxy that could not be
 parsed, or an API key with a line break in it.
 
-The live tests run in a public log. GitHub hides the API key there because it is a
-repository secret. It does not know the proxy logins that the vendor returns.
+The live tests run in a public log. GitHub hides the API key there, but it does not know
+the proxy logins that the vendor returns.
 
 ## Decision
 
 - `repr(Proxy)` leaves out the password.
-- An error about a proxy or a key that cannot be used names a position or a port, never
-  the text of the proxy or the key.
+- Our own error about a proxy or a key that cannot be used says what is wrong, at most
+  with a position or a port. It does not repeat the proxy or the key.
 - If an error from `requests` would show the login of a picked proxy, we replace its
   message and drop the error attached to it.
 - In GitHub Actions a failing live test shows its name, the error type and the source
@@ -41,7 +41,7 @@ repository secret. It does not know the proxy logins that the vendor returns.
 **Bad, and known limits**
 
 - Gap: a malformed proxy in the environment can still show its login, also in our own
-  `ProxyFetchException`.
+  `ProxyFetchException`. So can `repr()` of the error for a login outside latin-1.
 - Gap: some vendor errors quote the vendor's answer, which could hold a login or key.
 - In the CI log a refused key and a timeout are both just `ProxyFetchException`.
 - `to_url()` and `format()` return the login, as they must. `repr(Proxy)` has the username.

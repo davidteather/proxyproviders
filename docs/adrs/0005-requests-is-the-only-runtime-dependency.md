@@ -21,8 +21,8 @@ example. A format returns plain strings, lists and dictionaries, so it needs no 
 
 ## Alternatives considered
 
-- **Depend on httpx too.** One more package for everybody, for a transport that only some
-  use.
+- **Depend on httpx too.** It brings several more packages to everybody, for a transport
+  that only some use.
 - **No dependency, with `urllib` from the standard library.** `RotatingSession` is a
   `requests.Session`, and moving the vendor calls would change the errors and proxy
   settings that users see.
