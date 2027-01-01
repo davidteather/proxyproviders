@@ -51,21 +51,23 @@ def probe_api():
             elif p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
                 required.append(p.name)
             facts[f"{name}({p.name})"] = fact
-        facts[f"{name} required parameters"] = ", ".join(required)
+        facts[f"{name} required parameters"] = str(required)
 
     def add_class(name, cls):
         for base in cls.__mro__[1:]:
             if not base.__name__.startswith("_"):
                 facts[f"{name} is a {base.__name__}"] = "yes"
         abstract = sorted(getattr(cls, "__abstractmethods__", ()))
-        facts[f"{name} methods a subclass has to write"] = ", ".join(abstract)
+        facts[f"{name} methods a subclass has to write"] = str(abstract)
         if issubclass(cls, enum.Enum):
             members = cls.__members__.items()
             facts.update({f"{name}.{key}": repr(m.value) for key, m in members})
             return
-        if inspect.isfunction(cls.__init__):
-            add_parameters(name, cls.__init__)
         ours = [b for b in cls.__mro__ if b.__module__.startswith("proxyproviders")]
+        for init in [vars(b)["__init__"] for b in ours if "__init__" in vars(b)]:
+            add_parameters(name, init)
+            if not inspect.getfullargspec(init).varkw:
+                break
         for key in sorted({k for b in ours for k in vars(b) if k[0] != "_"}):
             value = inspect.getattr_static(cls, key)
             function = getattr(value, "__func__", value)
@@ -127,11 +129,13 @@ def modules():
 
 def run(python, packages, folder, *command):
     options = ["--isolated", "--no-project", "--no-config", f"--python={python}"]
-    keep = ("PATH", "HOME", "LANG", "TMPDIR")
+    options += [f"--with={package}" for package in packages]
+    no_https = ["env", "https_proxy=http://127.0.0.1:9"]
+    keep = ("PATH", "HOME", "LANG", "TMPDIR", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR")
     result = subprocess.run(
-        ["uv", "run", "-q", *options, *(f"--with={p}" for p in packages), *command],
+        ["uv", "run", "-q", *options, *no_https, *command],
         cwd=folder,
-        env={k: v for k, v in os.environ.items() if k in keep or k[:3] == "UV_"},
+        env={key: os.environ[key] for key in keep if key in os.environ},
         capture_output=True,
         text=True,
         timeout=600,
@@ -157,8 +161,8 @@ def run_tests(python, packages, folder, *arguments):
     options = ["-q", "--tb=short", "-p", "no:cacheprovider", f"--junitxml={report}"]
     options.append("--continue-on-collection-errors")
     groups = tomllib.loads((folder / "pyproject.toml").read_text())["dependency-groups"]
-    command = ["pytest", *options, *arguments]
-    result = run(python, [*packages, *groups["dev"]], folder, *command)
+    packages += [p for p in groups["dev"] if not p.startswith("types-")]
+    result = run(python, packages, folder, "pytest", *options, *arguments)
     if result.returncode not in (0, 1):
         raise did_not_run(result)
     facts = {}
@@ -208,8 +212,9 @@ def find_releases(dist, folder):
 
 
 def api(release, last):
-    packages = [release.wheel, "httpx"]
-    return run_python(NEWEST, packages, release.folder, __file__, "--probe=api")
+    extras = tomllib.loads(PYPROJECT)["project"]["optional-dependencies"]
+    package = f"proxyproviders[{','.join(extras)}] @ {release.wheel}"
+    return run_python(NEWEST, [package], release.folder, __file__, "--probe=api")
 
 
 def results(release, last):
@@ -224,7 +229,7 @@ def types(release, last):
     result = run(NEWEST, packages, release.folder, *command)
     if result.stdout.startswith("Success"):
         return {"mypy": "passed"}
-    return {"mypy": f"failed: {result.stdout}{result.stderr}"}
+    return {"mypy": " ".join(["failed:", *(result.stdout + result.stderr).split()])}
 
 
 def tests(release, last):
@@ -238,24 +243,24 @@ def oldest(release, last):
     shutil.copytree(ROOT / "tests", tree / "tests")
     shutil.copy(ROOT / "pyproject.toml", tree)
     httpx = re.search(r"httpx>=([\d.]+)", PYPROJECT)[1]
-    packages = [release.wheel, f"httpx=={httpx}", "requests==2.31"]
+    packages = [release.wheel, f"httpx=={httpx}", "requests==2.31", "urllib3<2"]
     names = ["client_compat", "httpx_transport", "session", "socks_end_to_end"]
     return run_tests(OLDEST, packages, tree, *(f"tests/test_{n}.py" for n in names))
 
 
 def install(release, last):
-    facts = {}
+    facts, metadata = {}, []
     for python in (OLDEST, NEWEST):
         for kind in ("sdist", "wheel"):
             packages = [getattr(release, kind)]
             command = [__file__, "--probe=install"]
             found = run_python(python, packages, release.folder, *command)
-            for item, value in found.items():
-                where = f"{kind}, {python}: "
-                if item.startswith("import "):
-                    facts[where + item] = value
-                elif facts.setdefault(item, value) != value:
-                    facts[item] += f", but {where}{value}"
+            for item in [item for item in found if item.startswith("import ")]:
+                facts[f"{kind}, {python}: {item}"] = found.pop(item)
+            metadata.append(found)
+    facts |= metadata[-1]
+    same = all(found == metadata[0] for found in metadata)
+    facts["metadata"] = "same in wheel and sdist" if same else f"differs: {metadata}"
     if TAG:
         same = TAG == f"v{release.version}" or release.version == last
         facts["tag"] = "same as the version" if same else TAG
@@ -289,7 +294,7 @@ def verify(name, releases):
     try:
         with ThreadPoolExecutor() as pool:
             old, new = (
-                {item: " ".join(value.split()) for item, value in facts.items()}
+                {k: re.sub(r" at 0x[0-9a-f]+", "", v) for k, v in facts.items()}
                 for facts in pool.map(lambda r: CHECKS[name][0](r, last), releases)
             )
     except Exception as error:
@@ -308,7 +313,8 @@ def verify(name, releases):
         text = f"`{item}`: `{before}` -> `{now}`"
         entry = {"item": item, "now": now}
         known = [e for e in entries if entry.items() <= e.items()]
-        if now == "passed" or (before.startswith("failed") and now == "missing"):
+        proved = not before.startswith(("failed", "skipped"))
+        if now == "passed" or (now == "missing" and not proved):
             continue
         elif before.startswith("failed") or (now == "skipped" and before != "passed"):
             unknown.append(text)
@@ -354,7 +360,7 @@ def report(results):
     table = "\n".join([*rows, *details])
     if "❌" in table:
         answer = f"❌ Code that works with {last} may not work with this build. "
-        answer += "Changes on purpose belong in scripts/changed-on-purpose.toml."
+        answer += "CONTRIBUTING.md says what to do."
     else:
         answer = (
             f"✅ These checks found nothing that works with {last} and breaks with "

@@ -41,6 +41,24 @@ uv run coverage run -m pytest tests/ --ignore=tests/integration
 uv run coverage report --show-missing
 ```
 
+## Comparing with the Last Release
+
+Code that works with the last release on PyPI has to keep working. The `Package` run of every
+pull request checks that and has a table in its summary. To make the table yourself, in about
+a minute and without keys:
+
+```bash
+git fetch https://github.com/davidteather/proxyproviders.git --tags
+uv run scripts/verify_release.py
+```
+
+- `broken`, and your change is the reason: keep what existing calls return, and add the new
+  behaviour as something people opt into. If it is a fix that others will notice, say so in
+  the pull request. The maintainer decides whether it goes into
+  `scripts/changed-on-purpose.toml`.
+- `did not run`, or `broken` for something you did not touch: say so in the pull request. It
+  is not yours to fix, and this check is not required for merging.
+
 ## Adding a New Proxy Provider
 
 New providers are very welcome. If you use Claude Code or another coding agent, the

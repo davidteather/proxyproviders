@@ -22,8 +22,9 @@ it had the eight differences that the first list names.
 - A change on purpose goes into `scripts/changed-on-purpose.toml`, with its exact new value
   and a reason that the release notes can use. An entry that matches nothing fails.
 - The list counts only for the release it names. Once `main` is compared with a newer
-  release, the old list stops counting. So `main` does not fail on the day of an upload,
-  and the next change on purpose starts a new list.
+  release, the old list stops counting. So the changes that went out do not fail `main`
+  after the upload, and the next change on purpose starts a new list. A listed change that
+  was merged after the release commit fails until it is moved to the new list.
 - A test that fails with both releases shows as "cannot tell", not as fine.
 
 ## Alternatives considered
@@ -48,13 +49,17 @@ it had the eight differences that the first list names.
   Timing, memory and real vendors are not covered.
 - A pull request can fail because PyPI or GitHub is down, or because of TikTokApi. So the
   checks are not required for merging, only for an upload.
+- TikTokApi 7.6.0 allows only versions below 1.0.0. Its check cannot run for 1.0.0, and stops
+  the upload, until a TikTokApi that allows it is on PyPI.
 - Changed type annotations show only where the program uses them.
 
 ## Security and operations
 
 The checks run packages of other people in the same workflow run as the upload. They get no
-secrets and cannot request a PyPI token, and `publish` compares the SHA-256 of the files with
-what `build` made, as the last step before the upload.
+secrets, cannot request a PyPI token and cannot write to the Actions cache, which workflows
+with secrets restore. `publish` compares the SHA-256 of the files with what `build` made, as
+the last step before the upload. HTTPS requests of the checks go to a closed port on the same
+machine, so that a test that lost its mock does not reach a vendor.
 
 ## Verification
 

@@ -1,5 +1,7 @@
 import json
+import random
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
 import httpx
@@ -28,6 +30,9 @@ class MyProvider(ProxyProvider):
     def _fetch_proxies(self) -> List[Proxy]:
         self.calls += 1
         return [make_proxy(id=str(n), port=n) for n in (1, 2, 3)]
+
+    def get_proxy(self, algorithm: Optional[Algorithm] = None) -> Proxy:
+        return super().get_proxy(algorithm)
 
     def should_refresh(self) -> bool:
         last: Optional[datetime] = self._last_refresh
@@ -93,6 +98,18 @@ def fetch(provider: ProxyProvider) -> List[List[object]]:
     return [details(proxy) for proxy in provider.list_proxies(force_refresh=True)]
 
 
+def from_file(text: str) -> List[List[object]]:
+    Path("proxies.txt").write_text(text)
+    return fetch(ProxyList.from_file("proxies.txt"))
+
+
+def send(session: RotatingSession) -> List[object]:
+    with responses.RequestsMock(assert_all_requests_are_fired=False) as target:
+        target.get("http://target.invalid/", body="ok")
+        text = session.get("http://target.invalid/").text
+        return [text, vars(target.calls[0].request)["req_kwargs"]]
+
+
 def record_attributes(name: str, thing: object) -> None:
     for key, value in vars(thing).items():
         if key[0] != "_" and key != "config":
@@ -131,7 +148,10 @@ for line in (
     record(f"from_string {line}", parse, line)
     record(f"ProxyList {line}", from_list, line)
 
-ALGORITHMS: List[Algorithm] = [First(), RoundRobin(), LastPort()]
+record("ProxyList from a file", from_file, "# mine\n\n203.0.113.7:8080:user:pa#ss\n")
+
+random.seed(1)
+ALGORITHMS: List[Algorithm] = [First(), RoundRobin(), LastPort(), Random()]
 for algorithm in ALGORITHMS:
     record(f"rotation {type(algorithm).__name__}", rotate, algorithm)
 
@@ -174,6 +194,7 @@ for name, provider in PROVIDERS.items():
 record_attributes("ProxyConfig", ProxyConfig())
 session: RotatingSession = RotatingSession(MyProvider(), Random(), max_retries=1)
 record("RotatingSession: retries", lambda: session.max_retries)
+record("RotatingSession: request", send, RotatingSession(MyProvider()))
 client_sync = httpx.Client(transport=RotatingTransport(MyProvider()))
 client_async = httpx.AsyncClient(transport=AsyncRotatingTransport(MyProvider()))
 record("ProxyFetchException", issubclass, ProxyFetchException, ProxyProviderException)
