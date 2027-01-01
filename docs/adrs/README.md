@@ -21,7 +21,7 @@ records below. How something works belongs in the docs. Steps belong in a skill 
 ## Statuses
 
 - **Proposed:** written down, but the maintainer has not decided yet.
-- **Accepted:** decided. Code and `AGENTS.md` follow it.
+- **Accepted:** decided. New code follows it, and the record lists the gaps we know of.
 - **Superseded by NNNN:** a later record replaced it. It stays here as history.
 
 When a decision changes, write a new record instead of rewriting the old one. Mark the

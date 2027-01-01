@@ -26,8 +26,8 @@ approves the environment.
 
 ## Alternatives considered
 
-- **Upload on release without approval.** What we had. One wrong click or one stolen login
-  is enough.
+- **Upload on release without approval.** What we had. One wrong click or one tool with
+  access is enough.
 - **Build and upload from a laptop.** It needs a long-lived token, and nobody can check what
   the files were built from.
 - **Release on every merge to `main`.** Fixes would arrive sooner, but each user would get
@@ -44,7 +44,7 @@ approves the environment.
 
 - Only the maintainer can approve, so no release goes out while they are away.
 - The same person may start and approve a release, so this is a pause, not a second pair of
-  eyes.
+  eyes. Somebody with the maintainer's GitHub login could do both.
 - The environment and its tag rule live in the GitHub settings, not in this repository.
 
 ## Security and operations

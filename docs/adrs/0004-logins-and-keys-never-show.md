@@ -16,17 +16,18 @@ repository secret. It does not know the proxy logins that the vendor returns.
 ## Decision
 
 - `repr(Proxy)` leaves out the password.
-- An error we write names a position, a port or a status, never the key or the text of a
-  proxy.
-- If an error from another library would show the login of a picked proxy, we replace its
+- An error about a proxy or a key that cannot be used names a position or a port, never
+  the text of the proxy or the key.
+- If an error from `requests` would show the login of a picked proxy, we replace its
   message and drop the error attached to it.
 - In GitHub Actions a failing live test shows its name, the error type and the source
   lines. Every value is dropped.
 
 ## Alternatives considered
 
-- **Find logins in the text and mask them.** A login can be encoded, quoted or cut short, so
-  a pattern misses some.
+- **Spot a malformed proxy setting and replace the error.** Tried in PR #15 and removed. One
+  version also matched valid settings, so a timeout read as an invalid proxy. The next one
+  had to find the login with a pattern.
 - **`::add-mask::` in CI.** It needs an exact match, and pytest shortens long values, so part
   of a login stayed visible.
 - **`--tb=short` in CI.** Asserts, error messages and printed output still show values.
@@ -35,16 +36,15 @@ repository secret. It does not know the proxy logins that the vendor returns.
 
 **Good**
 
-- Apart from the limits below, an error or a CI log is safe to paste into an issue.
+- The CI log is safe to read for anybody, and most errors are safe to paste.
 
 **Bad, and known limits**
 
-- In the CI log a refused key and a timeout are both just `ProxyFetchException`. Run the
-  live test locally to see more.
-- `to_url()` and `format()` return the login, because that is their job. The username is in
-  `repr(Proxy)`.
-- Errors that we do not catch come from other libraries. One about a malformed proxy
-  setting can still hold a login.
+- Gap: a malformed proxy in the environment still shows its login, also in our own
+  `ProxyFetchException`.
+- Gap: some vendor errors quote the vendor's answer, which could hold a login or key.
+- In the CI log a refused key and a timeout are both just `ProxyFetchException`.
+- `to_url()` and `format()` return the login, as they must. `repr(Proxy)` has the username.
 
 ## Security and operations
 
@@ -60,5 +60,6 @@ tests need their own pytest call in `ci-main.yml`, or some failures are shown in
 ## Related
 
 - PRs [#11](https://github.com/davidteather/proxyproviders/pull/11),
+  [#15](https://github.com/davidteather/proxyproviders/pull/15),
   [#16](https://github.com/davidteather/proxyproviders/pull/16) and
   [#18](https://github.com/davidteather/proxyproviders/pull/18)

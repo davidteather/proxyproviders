@@ -25,16 +25,17 @@ skip the proxy only when the user asks for that.
 - The provider has no proxies: `ValueError`.
 - Every proxy is cooling down after a failure: one of them is used anyway.
 
-Asking for it means passing `proxies={"http": "", "https": ""}`, or another map of your
-own, which is used as given. `session.proxies` and the proxy variables of the environment
-can cover a scheme that the picked proxy does not list.
+Asking for it means passing `proxies={"http": "", "https": ""}`. Any map with a value that
+is not `None` is used as given. In `session.get()` and the other request methods,
+`session.proxies` and the proxy variables of the environment can cover a scheme that the
+picked proxy does not list.
 
 ## Alternatives considered
 
 - **Log a warning and send it.** The IP address is already out when somebody reads the log.
-- **Try the next proxy.** One that lists the scheme may exist, but a wrong `protocols` list
-  is a setup mistake, and skipping it would hide that.
-- **Leave it to the docs.** They described the format correctly, and it still surprised.
+- **Try the next proxy.** A wrong `protocols` list is a setup mistake, and this hides it.
+- **Leave it to the docs.** They were right about the format, but the session promises a
+  proxy for each request.
 
 ## Consequences
 
@@ -44,9 +45,9 @@ can cover a scheme that the picked proxy does not list.
 
 **Bad, and known limits**
 
-- Code that relied on the direct request raises since 0.3.1.
+- Since 0.3.1, code that relied on a direct request goes through a proxy or raises.
 - This covers the rotating helpers. With `proxy.format(ProxyFormat.REQUESTS)` and plain
-  `requests`, a scheme that is not listed still goes out directly, as documented.
+  `requests`, a scheme that is not listed still goes out directly.
 - A `Proxy` subclass whose `format()` returns an empty map is still sent directly.
 
 ## Security and operations

@@ -11,9 +11,8 @@ neighbors of that problem are always close: crawling, and noticing that a site h
 you. Frameworks such as Scrapy and Crawlee are built for that.
 
 Scrapoxy, a proxy manager, shows what growing past a small tool can cost. Its author ended
-it in February 2026 after more than eleven years and 387,000 lines of code. The farewell
-page names feature requests, user support, operations and hosting bills that the author
-paid alone for years.
+it in February 2026, with 387,000 lines of code written. The farewell page names feature
+requests, user support, operations and hosting bills that the author paid alone for years.
 
 ## Decision
 
@@ -23,8 +22,8 @@ Rotation and retries are helpers you choose: `RotatingSession` and the httpx tra
 `get_proxy()` never sends a request to your target.
 
 Crawling, ban detection, captcha handling and browser fingerprinting are not added here,
-and there is no server to run. You tell the helpers which status codes mean "blocked", with
-`retry_statuses` or `report_failure`.
+and there is no server to run. You decide what "blocked" means: list status codes in
+`retry_statuses`, or pass the proxy to `report_failure`.
 
 ## Alternatives considered
 
