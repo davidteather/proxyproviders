@@ -1,3 +1,4 @@
+import re
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
@@ -143,7 +144,10 @@ class Webshare(ProxyProvider):
         """Parses an ISO 8601 timestamp string into a datetime object."""
         if timestamp:
             try:
-                return datetime.fromisoformat(timestamp)
+                timestamp = re.sub(
+                    r"\.\d+", lambda part: part[0][:7].ljust(7, "0"), timestamp
+                )
+                return datetime.fromisoformat(re.sub("Z$", "+00:00", timestamp))
             except ValueError:
                 return None
         return None

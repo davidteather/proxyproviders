@@ -1,5 +1,6 @@
 import os
 import traceback
+from datetime import datetime, timedelta, timezone
 from unittest.mock import Mock
 
 import pytest
@@ -461,3 +462,37 @@ def test_picked_proxy_has_the_shape_a_client_expects(mock_webshare):
         "username": "user1",
         "password": "pass1",
     }
+
+
+@pytest.mark.parametrize(
+    "sent, microsecond, hours",
+    [
+        ("2025-02-27T15:50:39.575672-08:00", 575672, -8),
+        ("2025-02-27T15:50:39-08:00", 0, -8),
+        ("2025-02-27T15:50:39Z", 0, 0),
+        ("2025-02-27T15:50:39.575672Z", 575672, 0),
+        ("2025-02-27T15:50:39.57-08:00", 570000, -8),
+        ("2025-02-27T15:50:39.575672123Z", 575672, 0),
+    ],
+)
+@responses.activate
+def test_created_at_is_read_on_every_python_version(
+    mock_webshare, sent, microsecond, hours
+):
+    answer = {
+        "id": "d-10513",
+        "username": "user1",
+        "password": "pass1",
+        "proxy_address": "192.168.1.1",
+        "port": 8168,
+        "created_at": sent,
+    }
+    responses.get(
+        "https://proxy.webshare.io/api/v2/proxy/list",
+        json={"next": None, "results": [answer]},
+    )
+
+    created_at = mock_webshare.list_proxies()[0].created_at
+
+    zone = timezone(timedelta(hours=hours))
+    assert created_at == datetime(2025, 2, 27, 15, 50, 39, microsecond, zone)
