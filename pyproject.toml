@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "proxyproviders"
 version = "0.3.1"
-description = "Python proxy management library: one interface to get and rotate proxies from Webshare, Bright Data, proxy.monster or your own list, for requests, httpx, aiohttp, Playwright, Scrapy and more"
+description = "Python proxy management library: one interface for Webshare, Bright Data, proxy.monster or your own list, for use with requests, httpx, aiohttp, Playwright, Scrapy and more, with automatic rotation for requests and httpx"
 readme = "README.md"
 authors = [{ name = "David Teather", email = "contact.davidteather@gmail.com" }]
 license = "MIT"

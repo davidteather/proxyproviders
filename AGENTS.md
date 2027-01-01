@@ -98,8 +98,8 @@ builds the docs on 3.13. Run them all before saying a change is finished.
   a required check, and `-W` turns a new warning into a failure. Fixes within a release
   line still arrive by themselves. Raise the limits by hand, in a pull request of their
   own, when a security fix comes only in a newer line, and otherwise before a minor release
-  of this package. Then look at the header, the phone menu, dark mode, "Copy page" and
-  `llms.txt`, because `.sphinx/_templates` replaces parts of the theme.
+  of this package. Then look at the page titles, the header, the phone menu, dark mode,
+  "Copy page" and `llms.txt`, because `.sphinx/_templates` replaces parts of the theme.
 
 ## Common tasks
 
