@@ -1,8 +1,7 @@
 import logging
-import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -18,6 +17,7 @@ from typing import (
 import requests
 from requests.cookies import RequestsCookieJar, extract_cookies_to_jar
 
+from .algorithms import _Lock
 from .exceptions import ProxyFetchException
 from .models.proxy import Proxy
 
@@ -79,28 +79,14 @@ class ProxyProvider(ABC):
         # Proxies reported as failing, and when each may be handed out again
         self._cooldowns: Dict[Tuple[str, int, str, str], datetime] = {}
         # Guards the cached proxies and timestamps
-        self._lock = threading.Lock()
+        self._lock = _Lock()
         # Held while fetching, so concurrent callers trigger one fetch instead of one each
-        self._refresh_lock = threading.Lock()
+        self._refresh_lock = _Lock()
 
         # Initialize default algorithm (RoundRobin for state persistence)
         from .algorithms import RoundRobin
 
         self._default_algorithm = RoundRobin()
-
-    def __getstate__(self) -> Dict[str, Any]:
-        with self._lock:
-            return {
-                **self.__dict__,
-                "_cooldowns": dict(self._cooldowns),
-                "_lock": None,
-                "_refresh_lock": None,
-            }
-
-    def __setstate__(self, state: Dict[str, Any]) -> None:
-        self.__dict__.update(state)
-        self._lock = threading.Lock()
-        self._refresh_lock = threading.Lock()
 
     def list_proxies(self, force_refresh: bool = False) -> List[Proxy]:
         """
@@ -187,9 +173,10 @@ class ProxyProvider(ABC):
         """
         if cooldown is None:
             cooldown = self.config.failure_cooldown
-        until = datetime.now(timezone.utc) + timedelta(seconds=min(cooldown, 1e9))
         with self._lock:
-            self._cooldowns[self._health_key(proxy)] = until
+            self._cooldowns[self._health_key(proxy)] = datetime.now() + timedelta(
+                seconds=min(cooldown, 1e9)
+            )
 
     def report_success(self, proxy: Proxy) -> None:
         """Clear a failure reported for a proxy, putting it back into rotation right away."""
@@ -224,11 +211,11 @@ class ProxyProvider(ABC):
                 "The API key has a line break or a non-ASCII character in it"
             )
 
-        answers: List[int] = []
+        answers: List[requests.Response] = []
 
         def note_answers(request: requests.PreparedRequest) -> requests.PreparedRequest:
             cast(Any, request).register_hook(
-                "response", lambda answer, **_: answers.append(answer.status_code)
+                "response", lambda answer, **_: answers.append(answer)
             )
             return request
 
@@ -246,11 +233,15 @@ class ProxyProvider(ABC):
                     **kwargs,
                 )
             except ValueError as e:
-                if not answers or isinstance(e, requests.exceptions.RequestException):
+                if (
+                    isinstance(e, requests.exceptions.RequestException)
+                    or not answers
+                    or not answers[-1].is_redirect
+                ):
                     raise
                 raise ProxyFetchException(
                     "The provider's API redirected to an address that is not valid",
-                    status_code=answers[-1],
+                    status_code=answers[-1].status_code,
                 ) from None
             target = getattr(getattr(response, "next", None), "url", None)
             if not isinstance(target, str):
@@ -269,7 +260,7 @@ class ProxyProvider(ABC):
         return (proxy.proxy_address, proxy.port, proxy.username, proxy.password)
 
     def _without_cooling_down(self, proxies: List[Proxy]) -> List[Proxy]:
-        now = datetime.now(timezone.utc)
+        now = datetime.now()
         with self._lock:
             if not self._cooldowns:
                 return proxies
@@ -286,8 +277,9 @@ class ProxyProvider(ABC):
                 return True
 
             if self.config.refresh_interval > 0:
-                elapsed = datetime.now().timestamp() - self._last_refresh.timestamp()
-                return elapsed >= self.config.refresh_interval
+                return (
+                    datetime.now() - self._last_refresh
+                ).total_seconds() >= self.config.refresh_interval
 
             return False
 
@@ -297,11 +289,7 @@ class ProxyProvider(ABC):
             has_proxies = bool(self._proxies)
             retry_after = self._retry_refresh_after
 
-        if (
-            has_proxies
-            and retry_after is not None
-            and datetime.now(timezone.utc) < retry_after
-        ):
+        if has_proxies and retry_after is not None and datetime.now() < retry_after:
             # A recent refresh failed and the previous list is being served
             return False
 
@@ -316,7 +304,7 @@ class ProxyProvider(ABC):
             with self._lock:
                 has_proxies = bool(self._proxies)
                 if has_proxies and not force_refresh:
-                    self._retry_refresh_after = datetime.now(timezone.utc) + timedelta(
+                    self._retry_refresh_after = datetime.now() + timedelta(
                         seconds=min(self.config.refresh_retry_delay, 1e9)
                     )
             if force_refresh or not has_proxies:

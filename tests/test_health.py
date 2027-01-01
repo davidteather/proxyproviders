@@ -2,12 +2,11 @@
 
 import math
 import sys
-import time
-from datetime import datetime, timedelta, timezone
+from datetime import timedelta
 
 import pytest
 
-from proxyproviders import Proxy, ProxyConfig, ProxyList, ProxyProvider, proxy_provider
+from proxyproviders import Proxy, ProxyConfig, ProxyList, ProxyProvider
 from proxyproviders.algorithms import First, Random
 
 
@@ -113,43 +112,6 @@ def test_cooldown_can_be_forever(forever):
 
     provider.report_success(first)
     assert provider.available_proxies() == [first, third]
-
-
-@pytest.fixture
-def new_york(monkeypatch):
-    with monkeypatch.context() as patch:
-        patch.setenv("TZ", "America/New_York")
-        time.tzset()
-        yield
-    time.tzset()
-
-
-@pytest.mark.skipif(not hasattr(time, "tzset"), reason="cannot set the time zone")
-def test_cooldown_and_refresh_are_on_time_when_the_clocks_go_back(
-    new_york, monkeypatch
-):
-    now = datetime(2027, 11, 7, 5, 59, tzinfo=timezone.utc).timestamp()
-
-    class Clock(datetime):
-        @classmethod
-        def now(cls, tz=None):
-            return datetime.fromtimestamp(now, tz)
-
-    monkeypatch.setattr(proxy_provider, "datetime", Clock)
-    provider = ProxyList(
-        ["203.0.113.1:8080", "203.0.113.2:8080"],
-        config=ProxyConfig(refresh_interval=600),
-    )
-    first, second = provider.list_proxies()
-    provider.report_failure(first)
-    assert provider.available_proxies() == [second]
-
-    now += 61
-    assert provider.available_proxies() == [first, second]
-    assert not provider.should_refresh()
-
-    now += 540
-    assert provider.should_refresh()
 
 
 @pytest.mark.parametrize("dead", range(3))

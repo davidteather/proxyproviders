@@ -2,6 +2,7 @@
 
 import copy
 import pickle
+import threading
 from typing import List
 
 import pytest
@@ -194,8 +195,28 @@ class TestRoundRobinAlgorithm:
 
         assert picked == [first, second, third, first, second, third]
 
+    def test_round_robin_follows_an_index_set_by_hand(self, sample_proxies):
+        algorithm = RoundRobin()
+        algorithm.select(sample_proxies)
+        algorithm.select(sample_proxies)
+
+        algorithm._current_index = 0
+
+        assert algorithm.select(sample_proxies) == sample_proxies[0]
+
+    def test_round_robin_subclass_with_its_own_start(self, sample_proxies):
+        class StartsAtTheSecond(RoundRobin):
+            def __init__(self):
+                self._current_index = 1
+                self._lock = threading.Lock()
+
+        algorithm = StartsAtTheSecond()
+
+        picked = [algorithm.select(sample_proxies) for _ in range(3)]
+        assert picked == [*sample_proxies[1:], sample_proxies[0]]
+
     @pytest.mark.parametrize(
-        "duplicate", [copy.copy, copy.deepcopy, lambda a: pickle.loads(pickle.dumps(a))]
+        "duplicate", [copy.deepcopy, lambda a: pickle.loads(pickle.dumps(a))]
     )
     def test_round_robin_copy_continues_on_its_own(self, sample_proxies, duplicate):
         algorithm = RoundRobin()

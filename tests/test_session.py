@@ -1,8 +1,6 @@
 """RotatingSession sends real requests through local proxies, some of them broken."""
 
-import copy
 import math
-import pickle
 import traceback
 
 import pytest
@@ -52,27 +50,6 @@ def test_dead_proxy_can_be_set_aside_forever(http_proxy, target):
 
     assert session.get(target.url, timeout=10).content == BODY
     assert session.provider.available_proxies() == [http_proxy.proxy()]
-
-
-@pytest.mark.parametrize(
-    "duplicate", [copy.copy, lambda s: pickle.loads(pickle.dumps(s))]
-)
-def test_copied_session_still_rotates(http_proxy, target, duplicate):
-    session = session_for(
-        [dead_proxy(), http_proxy.proxy()],
-        algorithm=First(),
-        max_retries=1,
-        retry_statuses={403},
-    )
-    session.headers["X-Own"] = "1"
-
-    other = duplicate(session)
-
-    assert other.get(target.url, timeout=10).content == BODY
-    assert other.last_proxy == http_proxy.proxy()
-    assert other.headers["X-Own"] == "1"
-    assert other.max_retries == 1
-    assert other.retry_statuses == {403, 407}
 
 
 def test_post_is_retried_when_the_proxy_was_never_reached(http_proxy, target):

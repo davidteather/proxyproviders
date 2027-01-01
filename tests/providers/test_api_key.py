@@ -5,6 +5,7 @@ from unittest.mock import Mock
 from urllib.parse import urlsplit
 
 import pytest
+import requests
 import responses
 
 from proxyproviders import BrightData, ProxyConfig, ProxyFetchException, Webshare
@@ -197,6 +198,18 @@ def test_redirect_to_an_address_that_is_not_valid(fetch, url, authorization, loc
     shown = "".join(traceback.format_exception(caught.value))
     assert "s3cret" not in shown.replace('fetch("s3cret")', "")
     assert "bad" not in str(caught.value) and "http" not in str(caught.value)
+
+
+@responses.activate
+def test_value_error_of_a_custom_send_is_kept():
+    responses.get(WEBSHARE_URL)
+
+    def send(*args, **kwargs):
+        requests.get(*args, **kwargs)
+        raise ValueError("my own")
+
+    with pytest.raises(ValueError, match="my own"):
+        Webshare(api_key="key")._send_with_api_key(send, WEBSHARE_URL, "Token")
 
 
 @pytest.mark.parametrize("timeout", ["abc", -1])

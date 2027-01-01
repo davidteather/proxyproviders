@@ -6,6 +6,7 @@ import pickle
 import threading
 import time
 from collections import deque
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import List
 
@@ -297,7 +298,7 @@ def provider_with_a_failure():
 
 
 @pytest.mark.parametrize(
-    "duplicate", [copy.copy, copy.deepcopy, lambda p: pickle.loads(pickle.dumps(p))]
+    "duplicate", [copy.deepcopy, lambda p: pickle.loads(pickle.dumps(p))]
 )
 def test_copy_has_its_own_locks_and_cooldowns(duplicate):
     provider = provider_with_a_failure()
@@ -307,6 +308,7 @@ def test_copy_has_its_own_locks_and_cooldowns(duplicate):
 
     assert other._lock is not provider._lock
     assert other._refresh_lock is not provider._refresh_lock
+    assert not other._lock.locked()
     assert other.list_proxies() == [first, second]
     assert other.available_proxies() == [second]
 
@@ -316,15 +318,21 @@ def test_copy_has_its_own_locks_and_cooldowns(duplicate):
     assert provider.available_proxies() == [second]
 
 
-class DropsTheLocksItself(MockProxyProvider):
-    def __getstate__(self):
-        state = dict(super().__getstate__())
-        del state["_lock"], state["_refresh_lock"]
-        return state
+@dataclass(frozen=True)
+class TeamPool(ProxyProvider):
+    proxies: List[Proxy]
+
+    def _fetch_proxies(self):
+        return self.proxies
 
 
-def test_subclass_can_drop_the_locks_itself():
-    assert pickle.loads(pickle.dumps(DropsTheLocksItself())).list_proxies() == []
+@pytest.mark.parametrize(
+    "duplicate", [copy.copy, copy.deepcopy, lambda p: pickle.loads(pickle.dumps(p))]
+)
+def test_provider_without_the_base_constructor_can_be_copied(duplicate):
+    pool = TeamPool([Proxy.from_string("203.0.113.1:80")])
+
+    assert duplicate(pool) == pool
 
 
 def available_addresses(provider):

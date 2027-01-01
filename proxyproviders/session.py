@@ -157,15 +157,6 @@ class RotatingSession(requests.Session):
         print(response.json(), session.last_proxy)
     """
 
-    __attrs__ = [
-        *requests.Session.__attrs__,
-        "provider",
-        "algorithm",
-        "max_retries",
-        "retry_statuses",
-        "last_proxy",
-    ]
-
     def __init__(
         self,
         provider: ProxyProvider,

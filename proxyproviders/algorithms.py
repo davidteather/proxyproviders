@@ -3,9 +3,26 @@
 import random
 import threading
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any, List, Optional, Tuple, Type
 
 from .models.proxy import Proxy
+
+
+class _Lock:
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._lock, name)
+
+    def __enter__(self) -> bool:
+        return self._lock.__enter__()
+
+    def __exit__(self, *error: object) -> None:
+        self._lock.release()
+
+    def __reduce__(self) -> Tuple[Type["_Lock"], Tuple[()]]:
+        return _Lock, ()
 
 
 class Algorithm(ABC):
@@ -71,16 +88,8 @@ class RoundRobin(Algorithm):
     def __init__(self) -> None:
         """Initialize round-robin algorithm with state tracking."""
         self._current_index = 0
-        self._next: Optional[Proxy] = None
-        self._lock = threading.Lock()
-
-    def __getstate__(self) -> Dict[str, Any]:
-        with self._lock:
-            return {**self.__dict__, "_lock": None}
-
-    def __setstate__(self, state: Dict[str, Any]) -> None:
-        self.__dict__.update(state)
-        self._lock = threading.Lock()
+        self._next: Tuple[int, Optional[Proxy]] = (0, None)
+        self._lock = _Lock()
 
     def select(self, proxies: List[Proxy]) -> Proxy:
         """Select next proxy in round-robin sequence.
@@ -94,10 +103,15 @@ class RoundRobin(Algorithm):
 
         with self._lock:
             index = self._current_index % len(proxies)
-            if proxies[index] != self._next and self._next in proxies:
-                index = proxies.index(self._next)
+            expected, following = getattr(self, "_next", (0, None))
+            if (
+                self._current_index == expected
+                and proxies[index] != following
+                and following in proxies
+            ):
+                index = proxies.index(following)
             self._current_index = (index + 1) % len(proxies)
-            self._next = proxies[self._current_index]
+            self._next = (self._current_index, proxies[self._current_index])
 
         return proxies[index]
 
