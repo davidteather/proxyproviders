@@ -39,6 +39,8 @@ jobs:
         env:
             RUN_INTEGRATION_TESTS: 1
             WEBSHARE_API_KEY: ${{ secrets.WEBSHARE_API_KEY }}
+            PROXY_MONSTER_API_KEY: ${{ secrets.PROXY_MONSTER_API_KEY }}
+            PROXY_MONSTER_SERVICE_ID: ${{ secrets.PROXY_MONSTER_SERVICE_ID }}
         run: |
           uv run coverage run -m pytest --ignore=tests/integration
           uv run coverage run --append -m pytest tests/integration
