@@ -55,7 +55,7 @@ button.copybtn:focus-visible,
     padding-top: 2.5rem;
   }
 }
-@media (max-width: 640px) {
+@media (max-width: 1023.98px) {
   .options thead {
     display: none;
   }
@@ -80,6 +80,9 @@ button.copybtn:focus-visible,
   .defaults td:nth-child(2) > p::before {
     content: "Default: ";
   }
+  .retries td:nth-child(2) > p::before {
+    content: "Sent again for: ";
+  }
 }
 html.light :is(.sig-name, .globaltoc a.current, .yue :not(pre) > code) {
   color: #0b57b0;
@@ -89,6 +92,16 @@ html.dark :is(.sig-name, .sig-return-typehint, .sig-return-typehint a, .sig-para
 }
 html.light .admonition.warning .admonition-title {
   color: #8a3b00;
+}
+html.light .highlight .c1 {
+  color: #57606a;
+}
+@media (forced-colors: active) {
+  .i-lucide,
+  .hamburger > span {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+  }
 }
 .repo-stats-count > span:has(> strong:empty) {
   display: none;
@@ -130,6 +143,15 @@ dt.sig a.headerlink {
 }
 .localtoc a {
   overflow-wrap: anywhere;
+}
+.navigation {
+  flex-wrap: wrap;
+}
+.navigation > div {
+  width: auto;
+}
+.navigation > .navigation-next {
+  margin-left: auto;
 }
 .indextable {
   table-layout: fixed;

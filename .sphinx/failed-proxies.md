@@ -22,9 +22,11 @@ In the examples, `provider` is [any provider](get-a-proxy.md).
 The library does not guess whether a website has blocked you. Decide it yourself and report it:
 
 ```python
-if response.status_code in (403, 429):
+if response.status_code in (403, 407, 429):
     provider.report_failure(proxy)
 ```
+
+A `407` comes from the proxy, which did not accept the login. You get it as a response for `http://` addresses only. For `https://` ones, requests raises an error.
 
 ## In Scrapy
 
@@ -33,6 +35,7 @@ Scrapy tries a failed request again with the same proxy. This downloader middlew
 ```python
 import scrapy
 from proxyproviders import ProxyFormat
+from scrapy.exceptions import IgnoreRequest
 
 
 class ProxyMiddleware:
@@ -42,7 +45,8 @@ class ProxyMiddleware:
         request.meta["proxy"] = proxy.format(ProxyFormat.SCRAPY)
 
     def process_exception(self, request, exception, spider=None):
-        provider.report_failure(request.meta["picked_proxy"])
+        if not isinstance(exception, IgnoreRequest):
+            provider.report_failure(request.meta["picked_proxy"])
 
 
 class RetryingSpider(scrapy.Spider):
@@ -54,7 +58,7 @@ class RetryingSpider(scrapy.Spider):
         print(response.text)
 ```
 
-`740` puts it just before Scrapy's own `HttpProxyMiddleware`, which reads `meta["proxy"]`.
+`740` puts it just before Scrapy's own `HttpProxyMiddleware`, which reads `meta["proxy"]`. Scrapy raises `IgnoreRequest` for a page it leaves out itself, such as one that `robots.txt` forbids, so that says nothing about the proxy.
 
 ## In Playwright
 

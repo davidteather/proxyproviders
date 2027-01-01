@@ -14,7 +14,7 @@ python -m pip install proxyproviders
 
 This also installs [requests](https://requests.readthedocs.io). Install any other client, such as httpx or Playwright, yourself.
 
-Next, follow the [quick start](quickstart.md).
+Next, follow the [quick start](quickstart.md), or run one of the [examples in the repository](https://github.com/davidteather/proxyproviders/tree/main/examples).
 
 ## Extras
 

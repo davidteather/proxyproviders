@@ -6,6 +6,7 @@
     "webshare": "providers/webshare.html",
     "brightdata": "providers/brightdata.html",
     "id3": "providers/brightdata.html",
+    "proxymonster": "providers/proxy_monster.html",
     "proxylist": "providers/proxy_list.html",
   };
   const moved = {

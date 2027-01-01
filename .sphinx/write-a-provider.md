@@ -19,7 +19,12 @@ If you only want to use proxies you already have, [your own list](proxy-list.md)
 
 ```python
 import requests
-from proxyproviders import Proxy, ProxyFetchException, ProxyProvider
+from proxyproviders import (
+    Proxy,
+    ProxyFetchException,
+    ProxyInvalidResponseException,
+    ProxyProvider,
+)
 
 
 class MyVendor(ProxyProvider):
@@ -36,7 +41,15 @@ class MyVendor(ProxyProvider):
             )
             response.raise_for_status()
         except requests.exceptions.RequestException as error:
-            raise ProxyFetchException("Could not fetch the proxies") from error
+            raise ProxyFetchException(
+                "Could not fetch the proxies",
+                status_code=getattr(error.response, "status_code", None),
+            ) from None
+
+        try:
+            items = response.json()["results"]
+        except (ValueError, KeyError, TypeError):
+            raise ProxyInvalidResponseException("The answer has no results") from None
 
         return [
             Proxy(
@@ -47,14 +60,14 @@ class MyVendor(ProxyProvider):
                 port=int(item["port"]),
                 protocols=["http", "https"],
             )
-            for item in response.json()["results"]
+            for item in items
         ]
 ```
 
 - Pass `timeout=self.config.timeout`, or a vendor that does not answer blocks the program.
 - Raise the [package's own errors](exceptions.rst), so that users can catch the same ones for every vendor.
 - Use `["http", "https"]` as `protocols` for an HTTP proxy, and `["socks5"]` alone for a SOCKS proxy. With only `["http"]`, requests and urllib open `https://` addresses without the proxy, and your user's own IP shows.
-- Keep keys, passwords and the vendor's answer out of error messages.
+- Keep keys, passwords and the vendor's answer out of error messages. An error from requests can contain the key, and `from None` keeps it out of the traceback.
 
 ## Contribute it back
 

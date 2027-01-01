@@ -19,7 +19,6 @@ sys.path.insert(0, os.path.abspath("../"))
 pyproject = toml.load("../pyproject.toml")
 
 project = "ProxyProviders"
-copyright = "2025, David Teather"
 author = "David Teather"
 release = pyproject["project"]["version"]
 

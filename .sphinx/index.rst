@@ -27,6 +27,8 @@ Get started
 
    python -m pip install proxyproviders
 
+**No proxy yet?** The :doc:`quickstart` takes you from nothing to a working request with a free one.
+
 .. code-block:: python
 
    import requests
@@ -40,8 +42,6 @@ Get started
        proxies=proxy.format(ProxyFormat.REQUESTS),
        timeout=10,
    )
-
-**No proxy yet?** The :doc:`quickstart` takes you from nothing to a working request with a free one.
 
 .. _what-it-does:
 

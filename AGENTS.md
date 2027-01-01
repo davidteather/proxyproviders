@@ -39,8 +39,8 @@ cd .sphinx && uv run --group docs make html SPHINXOPTS=-W   # build the docs
 uv build                                   # build the wheel and sdist
 ```
 
-CI runs ruff, mypy and the unit tests with a 95% coverage floor on Python 3.10 to 3.14.
-Run all four before saying a change is finished.
+CI runs ruff, mypy and the unit tests with a 95% coverage floor on Python 3.10 to 3.14, and
+builds the docs on 3.13. Run them all before saying a change is finished.
 
 ## Layout
 
@@ -49,7 +49,7 @@ Run all four before saying a change is finished.
 | `proxyproviders/proxy_provider.py` | `ProxyProvider` base class and `ProxyConfig`: caching, thread-safe refresh, `get_proxy`, failure reporting |
 | `proxyproviders/models/proxy.py` | The `Proxy` dataclass, `to_url`, `from_string` |
 | `proxyproviders/models/formats.py` | `ProxyFormat` and one small function per output format, plus the text parser |
-| `proxyproviders/providers/` | One module per vendor (`webshare.py`, `brightdata.py`) and `proxy_list.py` for user-supplied lists |
+| `proxyproviders/providers/` | One module per vendor (`webshare.py`, `brightdata.py`, `proxy_monster.py`) and `proxy_list.py` for user-supplied lists |
 | `proxyproviders/algorithms.py` | Selection algorithms: `RoundRobin`, `Random`, `First` |
 | `proxyproviders/session.py` | `RotatingSession`, the opt-in `requests.Session` |
 | `proxyproviders/httpx_transport.py` | Opt-in rotating transports for httpx, sync and async. The only module that imports httpx |

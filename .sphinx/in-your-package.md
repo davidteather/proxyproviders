@@ -28,7 +28,7 @@ def fetch(url: str, proxy_provider: ProxyProvider | None = None) -> str:
     return response.text
 ```
 
-Other clients take [another format](clients.md). If you would rather not handle failures yourself, give the provider to a [`RotatingSession` or an httpx transport](rotation.md).
+For an `http://` address, a proxy that refuses the login answers with a `407` page, so you may want to [report that too](failed-proxies.md#report-a-blocked-proxy). Other clients take [another format](clients.md). If you would rather not handle failures yourself, give the provider to a [`RotatingSession` or an httpx transport](rotation.md).
 
 [TikTokApi](https://davidteather.github.io/TikTok-Api/proxies.html) does this with its `proxy_provider` argument.
 
@@ -36,7 +36,7 @@ Other clients take [another format](clients.md). If you would rather not handle 
 
 The library needs Python 3.10 or later, brings only `requests`, and is typed. Depend on a range up to the next major version, such as `proxyproviders>=0.3.1,<1`.
 
-Within that range, what a call returns does not change for code that works today. The exceptions are fixes, such as for a wrong result, a login that shows or a request that skips the proxy. The [release notes](https://github.com/davidteather/proxyproviders/releases) say what you may need to act on.
+Within that range, what a call returns does not change for code that works today. The exceptions are fixes, such as for a wrong result, a login that shows or a request that skips the proxy. An error of another library can also become one of ours. The [release notes](https://github.com/davidteather/proxyproviders/releases) say what you may need to act on.
 
 ## Test it without a network
 

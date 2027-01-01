@@ -38,7 +38,7 @@ Every client wants its proxy in a different shape. `proxy.format(...)` gives you
 
 ## httpx
 
-`provider` is [any provider](get-a-proxy.md). If you have proxies already, use `ProxyList(["http://user:pass@host:port"])`.
+`provider` is [any provider](get-a-proxy.md). If you have proxies already, import `ProxyList` from `proxyproviders` and use `ProxyList(["http://user:pass@host:port"])`.
 
 ```{include} ../README.md
 :start-after: "### httpx Proxy"

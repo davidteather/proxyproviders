@@ -37,16 +37,21 @@ Keep API tokens out of your code and repository. The examples here read them fro
 ```python
 import os
 
-from proxyproviders import BrightData, ProxyList, Webshare
+from proxyproviders import BrightData, ProxyList, ProxyMonster, Webshare
 
 provider = Webshare(api_key=os.environ["WEBSHARE_API_KEY"])
 provider = BrightData(api_key=os.environ["BRIGHTDATA_API_KEY"], zone="my_zone")
+provider = ProxyMonster(
+    api_key=os.environ["PROXY_MONSTER_API_KEY"], service_id="my_service_id"
+)
 provider = ProxyList.from_file("proxies.txt")
 ```
 
 Use one of these lines. Everything after it is the same for every provider. The [provider reference](proxyproviders.rst) lists the options of each.
 
 `BrightData` gives you one proxy by default, its super proxy, which changes the address for you. Pass `use_super_proxy=False` to get one proxy for each IP in your zone.
+
+`ProxyMonster` gives you one proxy for each IP of a static ISP or dedicated datacenter service. Any other service is one proxy, a gateway that changes the address for you.
 
 ## Your vendor is not here
 

@@ -99,7 +99,7 @@ requests, httpx, aiohttp, urllib and curl are tested in CI by sending a real req
 |---|---|---|
 | Webshare | `Webshare(api_key=...)` | 10 free datacenter proxies to try it out |
 | Bright Data | `BrightData(api_key=..., zone=...)` | Super proxy or one proxy per IP in the zone |
-| proxy.monster | `ProxyMonster(api_key=..., service_id=...)` | One proxy per IP, or the rotating gateway |
+| proxy.monster | `ProxyMonster(api_key=..., service_id=...)` | One proxy per IP, or the rotating gateway. Takes `country="DE"` for a residential service and `protocol="socks5"`. `country_code` is always `None` |
 | Any other vendor | `ProxyList([...])` | [Your own list](#use-your-own-proxy-list) of proxy URLs or `host:port:user:pass` lines |
 
 Getting credentials:
@@ -268,6 +268,9 @@ class IpSpider(scrapy.Spider):
             "https://httpbin.org/ip",
             meta={"proxy": provider.get_proxy().format(ProxyFormat.SCRAPY)},
         )
+
+    def parse(self, response):
+        print(response.text)
 ```
 
 `start` needs Scrapy 2.13 or newer. In older versions, write `def start_requests(self):` instead.
@@ -383,7 +386,11 @@ from proxyproviders import ProxyFormat
 
 proxy = provider.get_proxy()
 try:
-    response = requests.get(url, proxies=proxy.format(ProxyFormat.REQUESTS), timeout=10)
+    response = requests.get(
+        "https://httpbin.org/ip",
+        proxies=proxy.format(ProxyFormat.REQUESTS),
+        timeout=10,
+    )
 except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
     provider.report_failure(proxy)
 ```

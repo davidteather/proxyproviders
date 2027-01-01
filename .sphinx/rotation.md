@@ -19,7 +19,7 @@ In the examples, `provider` is [any provider](get-a-proxy.md).
 
 Each of these sets the proxy aside, as [`report_failure`](failed-proxies.md) does:
 
-:::{container} options
+:::{container} options retries
 | What happened | Sent again for |
 | --- | --- |
 | Could not connect to the proxy, or open a tunnel through it | Every method, because the request never reached the website |

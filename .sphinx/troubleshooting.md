@@ -17,7 +17,7 @@ Find your error below. To see whether a request uses the proxy at all, open `htt
 
 Create the provider once and call `get_proxy()` for every request. A new provider starts at the first proxy again, and asks the vendor for the list again.
 
-Bright Data's super proxy is one proxy that changes the address itself. Pass `use_super_proxy=False` to [get one for each IP](get-a-proxy.md#create-the-provider).
+Bright Data's super proxy and the gateway of a proxy.monster service are one proxy that changes the address itself. See [how to get one for each IP](get-a-proxy.md#create-the-provider).
 
 ## My script hangs
 
@@ -31,7 +31,7 @@ The environment variable is not set in this terminal. [Set it](quickstart.md#2-g
 
 The vendor's API refused the request or did not answer. `error.status_code` is the HTTP status, or `None` if there was no answer.
 
-- `401` or `403` usually means the API key is wrong.
+- `401` or `403` usually means the API key is wrong. For proxy.monster, see [what each status means](providers/proxy_monster.rst).
 - `The API key has a line break or a non-ASCII character in it` means something was copied along with the key.
 
 ```python
@@ -55,7 +55,7 @@ The proxy did not accept the login. In requests it can also look like `Tunnel co
 
 ## Unable to connect to proxy
 
-The proxy is down, or its address or port is wrong. [Report it](failed-proxies.md) to get another one next time, or let [`RotatingSession`](rotation.md) do that.
+If it also says `407`, see above. Otherwise the proxy is down, or its address or port is wrong. [Report it](failed-proxies.md) to get another one next time, or let [`RotatingSession`](rotation.md) do that.
 
 ## Proxy 3 in the list: ...
 
@@ -68,7 +68,7 @@ The third entry of your `ProxyList` cannot be read. See the [accepted forms](pro
 | --- | --- |
 | `Webshare.__init__() got an unexpected keyword argument 'params'` | It is called `search_params` |
 | `Client.__init__() got an unexpected keyword argument 'proxies'` | httpx removed it. Use [`proxy=` with `ProxyFormat.HTTPX`](clients.md#httpx) |
-| `object Proxy can't be used in 'await' expression` | `get_proxy()` is not async. Remove `await`, also before `list_proxies()` |
+| `object Proxy can't be used in 'await' expression` or `'Proxy' object can't be awaited` | `get_proxy()` is not async. Remove `await`, also before `list_proxies()` |
 | `Missing dependencies for SOCKS support` | `python -m pip install "proxyproviders[socks]"` |
 | `Using SOCKS proxy, but the 'socksio' package is not installed` | `python -m pip install "httpx[socks]"` |
 | `proxyproviders.httpx_transport needs httpx` | `python -m pip install "proxyproviders[httpx]"` |

@@ -13,7 +13,7 @@ A provider gives you :class:`~proxyproviders.models.proxy.Proxy` objects, and ea
    * - Page
      - What is in it
    * - :doc:`Providers <proxyproviders>`
-     - ``Webshare``, ``BrightData`` and ``ProxyList``, with the options of each
+     - ``Webshare``, ``BrightData``, ``ProxyMonster`` and ``ProxyList``, with the options of each
    * - :doc:`ProxyProvider and ProxyConfig <proxyprovider>`
      - What every provider can do: ``list_proxies()``, ``get_proxy()``, ``report_failure()``
    * - :doc:`Proxy and formats <models>`

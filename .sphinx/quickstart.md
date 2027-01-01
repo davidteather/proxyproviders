@@ -16,7 +16,7 @@ python -m pip install proxyproviders
 
 ## 2. Get a free proxy
 
-Create a [Webshare account](https://go.dteather.com/webshare?src=proxyproviders&placement=docs) (affiliate link). It comes with 10 free datacenter proxies, and I may earn a commission. Then generate a token in the [API tab](https://dashboard.webshare.io/userapi/keys), and put it in an environment variable to keep it out of your code:
+Create a [Webshare account](https://go.dteather.com/webshare?src=proxyproviders&placement=docs) (affiliate link). It comes with 10 free datacenter proxies, and I may earn a commission. Then generate an API key, which Webshare calls a token, in the [API tab](https://dashboard.webshare.io/userapi/keys). Put it in an environment variable to keep it out of your code:
 
 ```sh
 export WEBSHARE_API_KEY="your-api-key"
@@ -24,7 +24,7 @@ export WEBSHARE_API_KEY="your-api-key"
 
 In PowerShell on Windows, write `$env:WEBSHARE_API_KEY = "your-api-key"` instead.
 
-You have proxies already, or want another vendor? See [Get a proxy](get-a-proxy.md). Only the `provider = ...` line below changes.
+You have proxies already, or want another vendor? See [Get a proxy](get-a-proxy.md). Only the import and the `provider = ...` line below change.
 
 ## 3. Send a request
 

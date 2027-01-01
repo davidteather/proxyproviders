@@ -288,7 +288,8 @@ uv run coverage run -m pytest tests/ --ignore=tests/integration && uv run covera
 pre-commit run --all-files
 ```
 
-CI runs ruff, mypy and the unit tests with the coverage floor on the pull request.
+CI runs ruff, mypy and the unit tests with the coverage floor on the pull request, and
+builds the docs.
 The pre-commit hooks run the same checks locally before each commit.
 
 ## 9. Open the pull request
