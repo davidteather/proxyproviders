@@ -41,18 +41,18 @@ jobs = scrape_jobs(
     proxies=proxies,
 )
 print(jobs[["site", "title", "company"]])
-print(jobs.attrs["errors"])
+print("Failed boards:", list(jobs.attrs["errors"]))
 ```
 
 For another vendor or your own list, [change the `provider` line](get-a-proxy.md#create-the-provider).
 
-`proxies=` takes a list of URLs. With an empty list, JobSpy connects from your own address, so the example stops first. Do not use `ProxyFormat.HOST_PORT_USER_PASS`, because JobSpy cannot read it and its error shows the login.
+`proxies=` takes a list of URLs. With an empty list, JobSpy searches without your proxies, so the example stops first. Do not use `ProxyFormat.HOST_PORT_USER_PASS`, because JobSpy cannot read it and its error shows the login.
 
 ## What is left for you
 
 - **Shuffle the list before every search.** Each call of `scrape_jobs` starts at the first proxy again. Without `random.shuffle`, many small searches all go through the same one.
-- **Read `jobs.attrs["errors"]`.** When a board still fails after all tries, no error is raised. You get fewer rows or none, and the reason is there. The reason, and JobSpy's log, can show the login of a proxy, for example if its port is not valid.
-- **Unset `NO_PROXY`.** If this environment variable covers Bayt, Glassdoor, HelloWork, Naukri, Seek or ZipRecruiter, JobSpy searches that board from your own address.
+- **Read `jobs.attrs["errors"]`.** When a board still fails after all tries, no error is raised. You get fewer rows or none, and the reason is there. The reason, and JobSpy's log, can show the login of a proxy, for example if its port is not valid, so the example prints only the names of the boards.
+- **Unset `NO_PROXY` and `no_proxy`.** If one of these environment variables covers Bayt, Glassdoor, HelloWork, Naukri, Seek or ZipRecruiter, JobSpy searches that board from your own address.
 
 ## When a proxy fails
 

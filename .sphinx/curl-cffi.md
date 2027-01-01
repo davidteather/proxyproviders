@@ -75,5 +75,5 @@ print(get("https://httpbin.org/ip").json())
 
 - **The errors are curl_cffi's own.** `except requests.exceptions.ConnectionError` does not catch them. A `ProxyError` is not a `ConnectionError` here, so name both.
 - **[`RotatingSession`](rotation.md) does not work with curl_cffi.** It is a session of requests, so a website would see Python and not Chrome.
-- **`trust_env=False` keeps your proxy in use.** Without it, and always in `curl_cffi.get`, curl_cffi connects from your own address if the environment variable `NO_PROXY` covers the website. `trust_env=False` also ignores `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`, so pass a certificate of your own as `verify=`.
+- **`trust_env=False` keeps your proxy in use.** Without it, curl_cffi connects from your own address if the environment variable `NO_PROXY` or `no_proxy` covers the website. `curl_cffi.get` does not take this setting. `trust_env=False` also ignores `REQUESTS_CA_BUNDLE` and `CURL_CA_BUNDLE`, so pass a certificate of your own as `verify=`.
 - **[Bright Data's certificate](#brightdata-certificate)** goes into `verify="brightdata_root_ca_44445.crt"`, if you need it.
