@@ -178,3 +178,6 @@ dt.sig a.headerlink {
 .indextable td {
   overflow-wrap: anywhere;
 }
+.yue img[src$="how-it-works.svg"] {
+  width: 100%;
+}

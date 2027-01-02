@@ -135,6 +135,13 @@ def use_docs_placement(app, relative_path, parent_docname, content):
     content[0] = content[0].replace("placement=readme", "placement=docs")
 
 
+def use_local_images(app, pagename, templatename, context, doctree):
+    if "body" in context:
+        context["body"] = context["body"].replace(
+            f'src="{html_baseurl}_static/', f'src="{context["pathto"]("_static/", 1)}'
+        )
+
+
 def mark_page_links_internal(app, doctree):
     for link in doctree.findall(nodes.reference):
         if "refid" in link:
@@ -154,5 +161,6 @@ def add_inline_icons(app):
 
 def setup(app):
     app.connect("include-read", use_docs_placement)
+    app.connect("html-page-context", use_local_images)
     app.connect("doctree-read", mark_page_links_internal)
     app.connect("builder-inited", add_inline_icons)
