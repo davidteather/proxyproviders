@@ -5,10 +5,12 @@ retries handled for you instead of calling ``provider.get_proxy()`` yourself.
 """
 
 import inspect
+import re
 from typing import TYPE_CHECKING, Any, Callable, Collection, Dict, Optional, Union
 from urllib.parse import urlsplit
 
 import requests
+from requests import Session as _Session
 from requests.utils import select_proxy
 from urllib3.exceptions import (
     ConnectTimeoutError,
@@ -30,11 +32,12 @@ _IDEMPOTENT_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 # 407 Proxy Authentication Required can only come from the proxy, never the target
 _ALWAYS_PROXY_FAILURE_STATUSES = frozenset({407})
 
-_REQUEST_SIGNATURE = inspect.signature(requests.Session.request)
+_REQUEST_SIGNATURE = inspect.signature(_Session.request)
 
 
 class _RotatedProxyURL(str):
-    pass
+    def __repr__(self) -> str:
+        return repr(re.sub("(?s)(//[^:]*):.*@", r"\1:***@", str(self)))
 
 
 def _has_proxies(proxies: Any) -> bool:
@@ -110,7 +113,8 @@ class RotatingSession(requests.Session):
     * Any other connection error or timeout, such as a proxy that drops the connection
       or stops responding, also while it opens a tunnel: retried for ``GET``, ``HEAD``
       and ``OPTIONS`` only. Other methods may already have been acted on, so the error
-      is raised instead.
+      is raised instead. If the connection breaks off in the middle of the answer, no
+      other proxy is tried and the proxy is not reported.
     * A ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method.
 
@@ -189,18 +193,19 @@ class RotatingSession(requests.Session):
         if this one fails. Takes the same arguments as ``requests.Session.request``."""
         bound = _REQUEST_SIGNATURE.bind(self, method, url, *args, **kwargs)
         options = dict(bound.arguments)
+        options.update(options.pop("kwargs", {}))
         for name in ("self", "method", "url"):
             options.pop(name)
 
         if _has_proxies(options.get("proxies")):
-            return requests.Session.request(self, method, url, **options)
+            return _Session.request(self, method, url, **options)
 
         method_name = (
             method.decode() if isinstance(method, bytes) else str(method)
         ).upper()
 
         def attempt(proxies: Dict[str, str]) -> requests.Response:
-            return requests.Session.request(
+            return _Session.request(
                 self, method, url, **{**options, "proxies": proxies}
             )
 
@@ -216,9 +221,7 @@ class RotatingSession(requests.Session):
 
         def attempt(proxies: Dict[str, str]) -> requests.Response:
             _refuse_direct(request, proxies)
-            return requests.Session.send(
-                self, request, **{**kwargs, "proxies": proxies}
-            )
+            return _Session.send(self, request, **{**kwargs, "proxies": proxies})
 
         replayable = request.body is None or isinstance(request.body, (str, bytes))
         return self._rotate((request.method or "GET").upper(), replayable, attempt)

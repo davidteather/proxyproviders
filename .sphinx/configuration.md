@@ -15,7 +15,7 @@ myst:
 ```
 :::
 
-Every provider takes a [`ProxyConfig`](proxyprovider.rst) as `config=`. To fetch the list again right now, call `provider.list_proxies(force_refresh=True)`.
+Every provider takes a [`ProxyConfig`](proxyprovider.rst) as `config=`. To fetch the list again right now, call `provider.list_proxies(force_refresh=True)`. A [`ProxyList`](proxy-list.md) keeps the proxies it was created with.
 
 ## When a refresh fails
 

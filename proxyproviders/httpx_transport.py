@@ -100,6 +100,9 @@ class RotatingTransport(_Rotation, httpx.BaseTransport):
     * a ``407 Proxy Authentication Required`` response, or any status you list in
       ``retry_statuses``: retried for any method
 
+    Only errors before the response headers count. An error while the body is read is
+    raised: no other proxy is tried and the proxy is not reported.
+
     Anything else is returned or raised exactly as httpx would. httpx reports a failed
     TLS handshake with the target as a connect error, so that also counts against the
     proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are

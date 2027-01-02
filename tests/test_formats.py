@@ -499,3 +499,21 @@ def test_url_format_of_a_subclass_with_its_own_to_url(proxy_class, url):
 
     assert proxy.format() == proxy.format("url") == url
     assert proxy.format("url", protocol="https") == "https://h:80"
+
+
+@pytest.mark.parametrize("field", ["username", "password"])
+@pytest.mark.parametrize("character", ["\n", "\r", "\t", "\x00", "\x1f"])
+def test_curl_refuses_a_login_that_it_would_ignore(proxy, field, character):
+    unusable = replace(proxy, **{field: f"s3cret{character}"})
+
+    with pytest.raises(ValueError, match="username or password of the proxy") as caught:
+        unusable.format(ProxyFormat.CURL)
+
+    assert "s3cret" not in str(caught.value)
+    assert unusable.format(ProxyFormat.ENV)["HTTP_PROXY"] == unusable.to_url()
+
+
+def test_curl_keeps_other_unusual_logins(proxy):
+    unusual = replace(proxy, username="a b%0A", password="\x7f é:@/")
+
+    assert unusual.format(ProxyFormat.CURL) == ["-x", unusual.to_url()]

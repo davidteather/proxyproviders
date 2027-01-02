@@ -187,7 +187,9 @@ class Proxy:
         :param format_type: Output format (default: URL string). See :class:`ProxyFormat`
             for every format and what it is passed to.
         :param kwargs: Format-specific options: ``protocol`` for ``URL`` and
-            ``PLAYWRIGHT``, ``protocols`` for ``REQUESTS`` and ``URLLIB``
+            ``PLAYWRIGHT``, ``protocols`` for ``REQUESTS`` and ``URLLIB``. These
+            ``protocols`` are the schemes of the addresses you open, such as ``https``. For
+            SOCKS, set ``protocols=["socks5"]`` on the proxy itself.
         :return: Formatted proxy data
 
         Examples:

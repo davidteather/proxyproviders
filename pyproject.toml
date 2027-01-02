@@ -16,6 +16,7 @@ keywords = [
     "proxy",
     "proxies",
     "proxy-provider",
+    "proxy-management",
     "proxy-rotation",
     "rotating-proxies",
     "proxy-pool",

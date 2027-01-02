@@ -19,6 +19,8 @@ Links in other projects, answers and bookmarks point at headings of the old page
   that section, up to its "Read more:" line. Details are written only in the guide.
 - When a heading moves, its old address goes into `.sphinx/_static/legacy-anchors.js`,
   which forwards to the new one.
+- Titles for search engines are a table in `.sphinx/conf.py`, which two template overrides
+  read.
 
 ## Alternatives considered
 
@@ -30,6 +32,9 @@ Links in other projects, answers and bookmarks point at headings of the old page
   for a heading either, because the browser does not send the part after `#`.
 - **A page with a redirect at each old address.** It works for a page that moved, but the
   old headings were all on `index.html`, which still exists.
+- **The `title` directive of Sphinx in each page, for the search titles.** Sphinx and the
+  theme also use that value for the breadcrumb and the site's own search, so visible text
+  would change.
 
 ## Consequences
 
