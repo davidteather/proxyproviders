@@ -35,7 +35,8 @@ What counts as a failed proxy, and when the request is sent again:
 * Any other connection error or timeout, such as a proxy that drops the connection
   or stops responding, also while it opens a tunnel: retried for `GET`, `HEAD`
   and `OPTIONS` only. Other methods may already have been acted on, so the error
-  is raised instead.
+  is raised instead. If the connection breaks off in the middle of the answer, no
+  other proxy is tried and the proxy is not reported.
 * A `407 Proxy Authentication Required` response, or any status you list in
   `retry_statuses`: retried for any method.
 
@@ -160,6 +161,9 @@ What counts as a failed proxy:
   `HEAD` and `OPTIONS` only
 * a `407 Proxy Authentication Required` response, or any status you list in
   `retry_statuses`: retried for any method
+
+Only errors before the response headers count. An error while the body is read is
+raised: no other proxy is tried and the proxy is not reported.
 
 Anything else is returned or raised exactly as httpx would. httpx reports a failed
 TLS handshake with the target as a connect error, so that also counts against the

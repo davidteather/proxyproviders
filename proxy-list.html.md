@@ -15,11 +15,13 @@ provider = ProxyList(
     ]
 )
 
-# Or one proxy per line from a file (blank lines and # comments are skipped)
+# Or one proxy per line from a file (blank lines and lines that start with # are skipped)
 provider = ProxyList.from_file("proxies.txt")
 ```
 
 A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`.
+
+`from_file` reads the file once. `refresh_interval` and `force_refresh=True` do not read it again, so create a new provider after you change the file.
 
 ## Accepted forms
 
@@ -60,3 +62,5 @@ If you set `protocols` of an HTTP proxy, list both `http` and `https`. With only
 ## When a line is wrong
 
 You get a `ValueError` such as `Proxy 3 in the list: Invalid port in proxy: it must be from 1 to 65535`. It gives the position and not the text, because the text can hold a password. Blank lines and comments in a file are not counted.
+
+Put a comment on its own line. After `host:port:user:pass` it becomes part of the password, and the proxy usually answers 407.

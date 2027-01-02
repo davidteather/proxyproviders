@@ -257,6 +257,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="13"><span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
 </span></pre></div>
 </div>
+<p>Connection options such as <code class="docutils literal notranslate"><span class="pre">verify=</span></code>, <code class="docutils literal notranslate"><span class="pre">http2=</span></code> and <code class="docutils literal notranslate"><span class="pre">limits=</span></code> go to the transport, because httpx ignores them on a client that has one.</p>
 <section id="when-a-request-is-sent-again">
 <h2>When a request is sent again<a class="headerlink" href="#when-a-request-is-sent-again" title="Link to this heading">#</a></h2>
 <p>Each of these sets the proxy aside, as <a class="reference internal" href="failed-proxies.html"><span class="std std-doc"><code class="docutils literal notranslate"><span class="pre">report_failure</span></code></span></a> does:</p>
@@ -282,11 +283,13 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 </div>
+<p>If the connection breaks off in the middle of a page, no other proxy is tried, and the proxy is not set aside. You usually get an error, but if the website did not send the length, or <code class="docutils literal notranslate"><span class="pre">requests</span></code> uses a urllib3 older than 2, the page can come back cut off. With the httpx transports, a proxy that stops responding there is not set aside either, and you get the error.</p>
 <p>With <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code>, a SOCKS5 proxy that drops the connection or stops responding before it has connected to the website belongs in the first row, so a <code class="docutils literal notranslate"><span class="pre">POST</span></code> is sent again too.</p>
 <p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> is how many more proxies to try, 2 by default. When they run out, you get the last error or the last response.</p>
 <p>File uploads and streamed bodies are sent once and never retried.</p>
 <p><code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> raises a TLS error without blaming the proxy, because it usually comes from the website. httpx reports it as a connection error, so the transports do try the next proxy.</p>
-<p>The httpx transports pick a new proxy for every redirect, while <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises <code class="docutils literal notranslate"><span class="pre">TooManyRedirects</span></code>. Use <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> with a list of proxies for such a website.</p>
+<p>The httpx transports pick a new proxy for every redirect, while <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises <code class="docutils literal notranslate"><span class="pre">TooManyRedirects</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code> gets through that redirect, but its next request can use another proxy. To stay on one address, as some logins need, take one proxy that is not a <a class="reference internal" href="#rotating-gateway">rotating gateway</a> and use it in a normal client: <code class="docutils literal notranslate"><span class="pre">httpx.Client(proxy=provider.get_proxy().to_url())</span></code>, or a <code class="docutils literal notranslate"><span class="pre">requests.Session</span></code> with the same <code class="docutils literal notranslate"><span class="pre">proxies=</span></code> for every request. For a SOCKS proxy that has a login, <a class="reference internal" href="socks.html#what-each-client-needs"><span class="std std-ref">read this first</span></a>.</p>
 </section>
 <section id="rotating-gateway">
 <span id="a-new-address-from-a-rotating-gateway"></span><h2>A new address from a rotating gateway<a class="headerlink" href="#rotating-gateway" title="Link to this heading">#</a></h2>

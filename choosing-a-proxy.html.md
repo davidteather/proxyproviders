@@ -32,7 +32,7 @@ class USProxyAlgorithm(Algorithm):
 
     def select(self, proxies: List[Proxy]) -> Proxy:
         for proxy in proxies:
-            if proxy.country_code == "US":
+            if (proxy.country_code or "").upper() == "US":
                 return proxy
         return proxies[0]
 
@@ -47,7 +47,11 @@ proxy = provider.get_proxy(USProxyAlgorithm())
 `list_proxies()` is a normal list, so you can also filter it:
 
 ```python
-us_proxies = [p for p in provider.list_proxies() if p.country_code == "US"]
+us_proxies = [
+    p for p in provider.list_proxies() if (p.country_code or "").upper() == "US"
+]
 ```
 
-`country_code` and `city_name` are `None` when the vendor does not say. Some vendors can filter for you, such as [Webshare with `search_params`](https://davidteather.github.io/proxyproviders/quickstart.html.md#more-with-a-provider).
+`country_code` and `city_name` are `None` when the vendor does not say. Otherwise they are written as the vendor writes them, and Bright Data uses lower case for countries. Some vendors can filter for you, such as [Webshare with `search_params`](https://davidteather.github.io/proxyproviders/quickstart.html.md#more-with-a-provider).
+
+The `Proxy` objects in the list are the provider's own. To change one, change a copy: `dataclasses.replace(proxy, protocols=["socks5"])`.

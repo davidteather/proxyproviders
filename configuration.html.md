@@ -27,7 +27,7 @@ ws.list_proxies()  # calls the API again, since more than 3s have passed
 
 `list_proxies()` and `get_proxy()` are safe to call from several threads.
 
-Every provider takes a [`ProxyConfig`](https://davidteather.github.io/proxyproviders/proxyprovider.html.md) as `config=`. To fetch the list again right now, call `provider.list_proxies(force_refresh=True)`.
+Every provider takes a [`ProxyConfig`](https://davidteather.github.io/proxyproviders/proxyprovider.html.md) as `config=`. To fetch the list again right now, call `provider.list_proxies(force_refresh=True)`. A [`ProxyList`](https://davidteather.github.io/proxyproviders/proxy-list.html.md) keeps the proxies it was created with.
 
 ## When a refresh fails
 

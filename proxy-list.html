@@ -227,11 +227,12 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="8">    <span class="p">]</span>
 </span><span data-line="9"><span class="p">)</span>
 </span><span data-line="10">
-</span><span data-line="11"><span class="c1"># Or one proxy per line from a file (blank lines and # comments are skipped)</span>
+</span><span data-line="11"><span class="c1"># Or one proxy per line from a file (blank lines and lines that start with # are skipped)</span>
 </span><span data-line="12"><span class="n">provider</span> <span class="o">=</span> <span class="n">ProxyList</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"proxies.txt"</span><span class="p">)</span>
 </span></pre></div>
 </div>
 <p>A single proxy can be parsed with <code class="docutils literal notranslate"><span class="pre">Proxy.from_string(...)</span></code>, which accepts a URL, <code class="docutils literal notranslate"><span class="pre">user:pass&#64;host:port</span></code>, <code class="docutils literal notranslate"><span class="pre">host:port</span></code> or <code class="docutils literal notranslate"><span class="pre">host:port:user:pass</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">from_file</span></code> reads the file once. <code class="docutils literal notranslate"><span class="pre">refresh_interval</span></code> and <code class="docutils literal notranslate"><span class="pre">force_refresh=True</span></code> do not read it again, so create a new provider after you change the file.</p>
 <section id="accepted-forms">
 <h2>Accepted forms<a class="headerlink" href="#accepted-forms" title="Link to this heading">#</a></h2>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -288,6 +289,7 @@ data-aria-dark="Switch to auto color mode">
 <section id="when-a-line-is-wrong">
 <h2>When a line is wrong<a class="headerlink" href="#when-a-line-is-wrong" title="Link to this heading">#</a></h2>
 <p>You get a <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> such as <code class="docutils literal notranslate"><span class="pre">Proxy</span> <span class="pre">3</span> <span class="pre">in</span> <span class="pre">the</span> <span class="pre">list:</span> <span class="pre">Invalid</span> <span class="pre">port</span> <span class="pre">in</span> <span class="pre">proxy:</span> <span class="pre">it</span> <span class="pre">must</span> <span class="pre">be</span> <span class="pre">from</span> <span class="pre">1</span> <span class="pre">to</span> <span class="pre">65535</span></code>. It gives the position and not the text, because the text can hold a password. Blank lines and comments in a file are not counted.</p>
+<p>Put a comment on its own line. After <code class="docutils literal notranslate"><span class="pre">host:port:user:pass</span></code> it becomes part of the password, and the proxy usually answers 407.</p>
 </section>
 </section>
 

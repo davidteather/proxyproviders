@@ -259,7 +259,8 @@ for any HTTP method, because the request never reached the target.</p></li>
 <li><p>Any other connection error or timeout, such as a proxy that drops the connection
 or stops responding, also while it opens a tunnel: retried for <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">HEAD</span></code>
 and <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> only. Other methods may already have been acted on, so the error
-is raised instead.</p></li>
+is raised instead. If the connection breaks off in the middle of the answer, no
+other proxy is tried and the proxy is not reported.</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code> response, or any status you list in
 <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code>: retried for any method.</p></li>
 </ul>
@@ -381,6 +382,8 @@ because the request never reached the target</p></li>
 <li><p>a <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code> response, or any status you list in
 <code class="docutils literal notranslate"><span class="pre">retry_statuses</span></code>: retried for any method</p></li>
 </ul>
+<p>Only errors before the response headers count. An error while the body is read is
+raised: no other proxy is tried and the proxy is not reported.</p>
 <p>Anything else is returned or raised exactly as httpx would. httpx reports a failed
 TLS handshake with the target as a connect error, so that also counts against the
 proxy. Requests with a streamed or multipart body are sent once and not retried. One connection pool is kept per proxy used, so connections are

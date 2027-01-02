@@ -255,8 +255,9 @@ gives the position of the entry, not its text, which can hold a password.</p>
 </span><span data-line="10">
 </span><span data-line="11"><span class="n">proxy</span> <span class="o">=</span> <span class="n">provider</span><span class="o">.</span><span class="n">get_proxy</span><span class="p">()</span>
 </span><span data-line="12">
-</span><span data-line="13"><span class="c1"># Or one proxy per line from a file, ignoring blank lines and # comments</span>
-</span><span data-line="14"><span class="n">provider</span> <span class="o">=</span> <span class="n">ProxyList</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"proxies.txt"</span><span class="p">)</span>
+</span><span data-line="13"><span class="c1"># Or one proxy per line from a file. Blank lines and lines that start with #</span>
+</span><span data-line="14"><span class="c1"># are skipped</span>
+</span><span data-line="15"><span class="n">provider</span> <span class="o">=</span> <span class="n">ProxyList</span><span class="o">.</span><span class="n">from_file</span><span class="p">(</span><span class="s2">"proxies.txt"</span><span class="p">)</span>
 </span></pre></div>
 </div>
 <dl class="py method">
@@ -265,12 +266,18 @@ gives the position of the entry, not its text, which can hold a password.</p>
 <dd><p>Load proxies from a text file with one proxy per line.</p>
 <p>Blank lines and lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are skipped, and not counted in the
 position that an error gives.</p>
+<p>The file is read once. <code class="docutils literal notranslate"><span class="pre">refresh_interval</span></code> and <code class="docutils literal notranslate"><span class="pre">force_refresh=True</span></code> do not read
+it again.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>path</strong> -- Path to the file</p></li>
 <li><p><strong>config</strong> -- Configuration for the proxy provider</p></li>
 </ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><strong>UnicodeDecodeError</strong> -- If the file is not UTF-8. The error holds the bytes that
+cannot be read, not the rest of the file.</p>
 </dd>
 </dl>
 </dd></dl>

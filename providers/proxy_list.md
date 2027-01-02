@@ -36,7 +36,8 @@ provider = ProxyList(
 
 proxy = provider.get_proxy()
 
-# Or one proxy per line from a file, ignoring blank lines and # comments
+# Or one proxy per line from a file. Blank lines and lines that start with #
+# are skipped
 provider = ProxyList.from_file("proxies.txt")
 ```
 
@@ -49,6 +50,12 @@ Load proxies from a text file with one proxy per line.
 Blank lines and lines starting with `#` are skipped, and not counted in the
 position that an error gives.
 
+The file is read once. `refresh_interval` and `force_refresh=True` do not read
+it again.
+
 * **Parameters:**
   * **path** -- Path to the file
   * **config** -- Configuration for the proxy provider
+* **Raises:**
+  **UnicodeDecodeError** -- If the file is not UTF-8. The error holds the bytes that
+  cannot be read, not the rest of the file.

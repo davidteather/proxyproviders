@@ -210,49 +210,66 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="35">
 </span><span data-line="36"><span class="sd">        proxy = provider.get_proxy()</span>
 </span><span data-line="37">
-</span><span data-line="38"><span class="sd">        # Or one proxy per line from a file, ignoring blank lines and # comments</span>
-</span><span data-line="39"><span class="sd">        provider = ProxyList.from_file("proxies.txt")</span>
-</span><span data-line="40"><span class="sd">    """</span>
-</span><span data-line="41">
-</span><span data-line="42">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
-</span><span data-line="43">        <span class="bp">self</span><span class="p">,</span>
-</span><span data-line="44">        <span class="n">proxies</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Proxy</span><span class="p">]],</span>
-</span><span data-line="45">        <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-</span><span data-line="46">    <span class="p">):</span>
-</span><span data-line="47">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
-</span><span data-line="48">        <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span data-line="49">        <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">proxies</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
-</span><span data-line="50">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="51">                <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">Proxy</span><span class="p">)</span> <span class="k">else</span> <span class="n">Proxy</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
-</span><span data-line="52">            <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-</span><span data-line="53">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Proxy </span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2"> in the list: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
-</span><span data-line="54">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">:</span>
-</span><span data-line="55">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ProxyList needs at least one proxy"</span><span class="p">)</span>
-</span><span data-line="56">
+</span><span data-line="38"><span class="sd">        # Or one proxy per line from a file. Blank lines and lines that start with #</span>
+</span><span data-line="39"><span class="sd">        # are skipped</span>
+</span><span data-line="40"><span class="sd">        provider = ProxyList.from_file("proxies.txt")</span>
+</span><span data-line="41"><span class="sd">    """</span>
+</span><span data-line="42">
+</span><span data-line="43">    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span>
+</span><span data-line="44">        <span class="bp">self</span><span class="p">,</span>
+</span><span data-line="45">        <span class="n">proxies</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Proxy</span><span class="p">]],</span>
+</span><span data-line="46">        <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span data-line="47">    <span class="p">):</span>
+</span><span data-line="48">        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+</span><span data-line="49">        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">proxies</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+</span><span data-line="50">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span>
+</span><span data-line="51">                <span class="s2">"ProxyList takes a list of proxies, not a string. Use ProxyList([proxy]) "</span>
+</span><span data-line="52">                <span class="s2">"for one proxy, or ProxyList.from_file(path) for a file."</span>
+</span><span data-line="53">            <span class="p">)</span>
+</span><span data-line="54">        <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span data-line="55">        <span class="k">for</span> <span class="n">position</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">proxies</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+</span><span data-line="56">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="57">                <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">p</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">Proxy</span><span class="p">)</span> <span class="k">else</span> <span class="n">Proxy</span><span class="o">.</span><span class="n">from_string</span><span class="p">(</span><span class="n">p</span><span class="p">))</span>
+</span><span data-line="58">            <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="59">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Proxy </span><span class="si">{</span><span class="n">position</span><span class="si">}</span><span class="s2"> in the list: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="kc">None</span>
+</span><span data-line="60">        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">:</span>
+</span><span data-line="61">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"ProxyList needs at least one proxy"</span><span class="p">)</span>
+</span><span data-line="62">
 <div class="viewcode-block" id="ProxyList.from_file">
 <a class="viewcode-back" href="../../../providers/proxy_list.html#proxyproviders.providers.proxy_list.ProxyList.from_file">[docs]</a>
-</span><span data-line="57">    <span class="nd">@classmethod</span>
-</span><span data-line="58">    <span class="k">def</span><span class="w"> </span><span class="nf">from_file</span><span class="p">(</span>
-</span><span data-line="59">        <span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span> <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span data-line="60">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"ProxyList"</span><span class="p">:</span>
-</span><span data-line="61"><span class="w">        </span><span class="sd">"""Load proxies from a text file with one proxy per line.</span>
-</span><span data-line="62">
-</span><span data-line="63"><span class="sd">        Blank lines and lines starting with ``#`` are skipped, and not counted in the</span>
-</span><span data-line="64"><span class="sd">        position that an error gives.</span>
-</span><span data-line="65">
-</span><span data-line="66"><span class="sd">        :param path: Path to the file</span>
-</span><span data-line="67"><span class="sd">        :param config: Configuration for the proxy provider</span>
-</span><span data-line="68"><span class="sd">        """</span>
-</span><span data-line="69">        <span class="n">lines</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8-sig"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
-</span><span data-line="70">        <span class="n">entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">]</span>
-</span><span data-line="71">        <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
-</span><span data-line="72">            <span class="p">[</span><span class="n">entry</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span> <span class="k">if</span> <span class="n">entry</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">entry</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)],</span>
-</span><span data-line="73">            <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
-</span><span data-line="74">        <span class="p">)</span></div>
+</span><span data-line="63">    <span class="nd">@classmethod</span>
+</span><span data-line="64">    <span class="k">def</span><span class="w"> </span><span class="nf">from_file</span><span class="p">(</span>
+</span><span data-line="65">        <span class="bp">cls</span><span class="p">,</span> <span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">],</span> <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">ProxyConfig</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span data-line="66">    <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"ProxyList"</span><span class="p">:</span>
+</span><span data-line="67"><span class="w">        </span><span class="sd">"""Load proxies from a text file with one proxy per line.</span>
+</span><span data-line="68">
+</span><span data-line="69"><span class="sd">        Blank lines and lines starting with ``#`` are skipped, and not counted in the</span>
+</span><span data-line="70"><span class="sd">        position that an error gives.</span>
+</span><span data-line="71">
+</span><span data-line="72"><span class="sd">        The file is read once. ``refresh_interval`` and ``force_refresh=True`` do not read</span>
+</span><span data-line="73"><span class="sd">        it again.</span>
+</span><span data-line="74">
+</span><span data-line="75"><span class="sd">        :param path: Path to the file</span>
+</span><span data-line="76"><span class="sd">        :param config: Configuration for the proxy provider</span>
+</span><span data-line="77"><span class="sd">        :raises UnicodeDecodeError: If the file is not UTF-8. The error holds the bytes that</span>
+</span><span data-line="78"><span class="sd">            cannot be read, not the rest of the file.</span>
+</span><span data-line="79"><span class="sd">        """</span>
+</span><span data-line="80">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="81">            <span class="n">lines</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8-sig"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()</span>
+</span><span data-line="82">        <span class="k">except</span> <span class="ne">UnicodeDecodeError</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+</span><span data-line="83">            <span class="n">bad_bytes</span> <span class="o">=</span> <span class="nb">bytes</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">start</span><span class="p">)</span> <span class="o">+</span> <span class="n">e</span><span class="o">.</span><span class="n">object</span><span class="p">[</span><span class="n">e</span><span class="o">.</span><span class="n">start</span> <span class="p">:</span> <span class="n">e</span><span class="o">.</span><span class="n">end</span><span class="p">]</span>
+</span><span data-line="84">            <span class="n">error</span> <span class="o">=</span> <span class="ne">UnicodeDecodeError</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">encoding</span><span class="p">,</span> <span class="n">bad_bytes</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">e</span><span class="o">.</span><span class="n">reason</span><span class="p">)</span>
+</span><span data-line="85">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="86">            <span class="n">entries</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">]</span>
+</span><span data-line="87">            <span class="k">return</span> <span class="bp">cls</span><span class="p">(</span>
+</span><span data-line="88">                <span class="p">[</span><span class="n">entry</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">entries</span> <span class="k">if</span> <span class="n">entry</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">entry</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)],</span>
+</span><span data-line="89">                <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">,</span>
+</span><span data-line="90">            <span class="p">)</span>
+</span><span data-line="91">        <span class="k">raise</span> <span class="n">error</span></div>
 
-</span><span data-line="75">
-</span><span data-line="76">    <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_proxies</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]:</span>
-</span><span data-line="77">        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">)</span></div>
+</span><span data-line="92">
+</span><span data-line="93">    <span class="k">def</span><span class="w"> </span><span class="nf">_fetch_proxies</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">Proxy</span><span class="p">]:</span>
+</span><span data-line="94">        <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_source</span><span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">

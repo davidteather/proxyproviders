@@ -373,29 +373,31 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="187"><span class="sd">        :param format_type: Output format (default: URL string). See :class:`ProxyFormat`</span>
 </span><span data-line="188"><span class="sd">            for every format and what it is passed to.</span>
 </span><span data-line="189"><span class="sd">        :param kwargs: Format-specific options: ``protocol`` for ``URL`` and</span>
-</span><span data-line="190"><span class="sd">            ``PLAYWRIGHT``, ``protocols`` for ``REQUESTS`` and ``URLLIB``</span>
-</span><span data-line="191"><span class="sd">        :return: Formatted proxy data</span>
-</span><span data-line="192">
-</span><span data-line="193"><span class="sd">        Examples:</span>
-</span><span data-line="194"><span class="sd">            &gt;&gt;&gt; proxy.format()  # Default URL string</span>
-</span><span data-line="195"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
-</span><span data-line="196">
-</span><span data-line="197"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.REQUESTS)  # requests.get(url, proxies=...)</span>
-</span><span data-line="198"><span class="sd">            {'http': 'http://user:pass@192.168.1.1:8080', 'https': 'http://user:pass@192.168.1.1:8080'}</span>
-</span><span data-line="199">
-</span><span data-line="200"><span class="sd">            &gt;&gt;&gt; proxy.format('curl')  # String also works</span>
-</span><span data-line="201"><span class="sd">            ['-x', 'http://user:pass@192.168.1.1:8080']</span>
-</span><span data-line="202">
-</span><span data-line="203"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HTTPX)  # httpx.Client(proxy=...)</span>
-</span><span data-line="204"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
-</span><span data-line="205">
-</span><span data-line="206"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.PLAYWRIGHT)  # browser.new_context(proxy=...)</span>
-</span><span data-line="207"><span class="sd">            {'server': 'http://192.168.1.1:8080', 'username': 'user', 'password': 'pass'}</span>
-</span><span data-line="208">
-</span><span data-line="209"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HOST_PORT_USER_PASS)</span>
-</span><span data-line="210"><span class="sd">            '192.168.1.1:8080:user:pass'</span>
-</span><span data-line="211"><span class="sd">        """</span>
-</span><span data-line="212">        <span class="k">return</span> <span class="n">format_proxy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
+</span><span data-line="190"><span class="sd">            ``PLAYWRIGHT``, ``protocols`` for ``REQUESTS`` and ``URLLIB``. These</span>
+</span><span data-line="191"><span class="sd">            ``protocols`` are the schemes of the addresses you open, such as ``https``. For</span>
+</span><span data-line="192"><span class="sd">            SOCKS, set ``protocols=["socks5"]`` on the proxy itself.</span>
+</span><span data-line="193"><span class="sd">        :return: Formatted proxy data</span>
+</span><span data-line="194">
+</span><span data-line="195"><span class="sd">        Examples:</span>
+</span><span data-line="196"><span class="sd">            &gt;&gt;&gt; proxy.format()  # Default URL string</span>
+</span><span data-line="197"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
+</span><span data-line="198">
+</span><span data-line="199"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.REQUESTS)  # requests.get(url, proxies=...)</span>
+</span><span data-line="200"><span class="sd">            {'http': 'http://user:pass@192.168.1.1:8080', 'https': 'http://user:pass@192.168.1.1:8080'}</span>
+</span><span data-line="201">
+</span><span data-line="202"><span class="sd">            &gt;&gt;&gt; proxy.format('curl')  # String also works</span>
+</span><span data-line="203"><span class="sd">            ['-x', 'http://user:pass@192.168.1.1:8080']</span>
+</span><span data-line="204">
+</span><span data-line="205"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HTTPX)  # httpx.Client(proxy=...)</span>
+</span><span data-line="206"><span class="sd">            'http://user:pass@192.168.1.1:8080'</span>
+</span><span data-line="207">
+</span><span data-line="208"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.PLAYWRIGHT)  # browser.new_context(proxy=...)</span>
+</span><span data-line="209"><span class="sd">            {'server': 'http://192.168.1.1:8080', 'username': 'user', 'password': 'pass'}</span>
+</span><span data-line="210">
+</span><span data-line="211"><span class="sd">            &gt;&gt;&gt; proxy.format(ProxyFormat.HOST_PORT_USER_PASS)</span>
+</span><span data-line="212"><span class="sd">            '192.168.1.1:8080:user:pass'</span>
+</span><span data-line="213"><span class="sd">        """</span>
+</span><span data-line="214">        <span class="k">return</span> <span class="n">format_proxy</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">format_type</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span></div>
 </div>
 
 </span></pre></div>

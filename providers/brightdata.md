@@ -43,7 +43,7 @@ With a rotating transport, pass it there instead: `RotatingTransport(provider, v
 
 The client then trusts only this certificate, so use it only for requests through Bright Data.
 
-The certificate works only on port `44445`, which `BrightData` uses since version 0.4.0. Older versions use port `33335`, whose certificate [expired on September 25, 2026](https://docs.brightdata.com/general/account/ssl-certificate-migration). If a firewall limits outgoing traffic, allow `brd.superproxy.io` on port `44445`.
+The certificate works only on port `44445`, which `BrightData` uses since version 0.4.0. Older versions use port `33335`, and [Bright Data's guide](https://docs.brightdata.com/general/account/ssl-certificate-migration) says that its certificate stopped working on September 25, 2026. If a firewall limits outgoing traffic, allow `brd.superproxy.io` on port `44445`.
 
 ## Reference
 

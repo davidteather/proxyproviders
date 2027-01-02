@@ -252,6 +252,7 @@ data-aria-dark="Switch to auto color mode">
 </table>
 </div>
 <p>If your client has none, use an HTTP proxy. It carries <code class="docutils literal notranslate"><span class="pre">https://</span></code> requests too.</p>
+<p>With a SOCKS proxy that has a login, do not let plain <code class="docutils literal notranslate"><span class="pre">requests</span></code> follow redirects. Use <code class="docutils literal notranslate"><span class="pre">RotatingSession</span></code>, httpx or <code class="docutils literal notranslate"><span class="pre">allow_redirects=False</span></code>.</p>
 <p>httpx ignores its <code class="docutils literal notranslate"><span class="pre">timeout</span></code> while a SOCKS proxy logs it in and connects to the website, so a proxy that stops answering there can block the request. The httpx transports have the same problem. In async code, put <code class="docutils literal notranslate"><span class="pre">asyncio.wait_for(client.get(url),</span> <span class="pre">10)</span></code> around the request. The proxy is not reported then, and the request keeps its place in httpx's pool, so create a new client after repeated timeouts.</p>
 </section>
 </section>

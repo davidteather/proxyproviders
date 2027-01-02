@@ -165,7 +165,9 @@ and Scrapy's default downloader have no built-in SOCKS support.
   * **format_type** -- Output format (default: URL string). See `ProxyFormat`
     for every format and what it is passed to.
   * **kwargs** -- Format-specific options: `protocol` for `URL` and
-    `PLAYWRIGHT`, `protocols` for `REQUESTS` and `URLLIB`
+    `PLAYWRIGHT`, `protocols` for `REQUESTS` and `URLLIB`. These
+    `protocols` are the schemes of the addresses you open, such as `https`. For
+    SOCKS, set `protocols=["socks5"]` on the proxy itself.
 * **Returns:**
   Formatted proxy data
 
@@ -230,7 +232,9 @@ Supported proxy output formats.
 
 #### CURL *= 'curl'*
 
-`["-x", url]` arguments for the curl command line
+`["-x", url]` arguments for the curl command line. A login with a line break, a
+tab or another character below U+0020 raises `ValueError`, because curl can connect
+without the proxy then.
 
 <a id="proxyproviders.models.formats.ProxyFormat.HTTPX"></a>
 
@@ -275,7 +279,9 @@ URL string for `Request(meta={"proxy": ...})` in Scrapy
 #### ENV *= 'env'*
 
 `HTTP_PROXY` / `HTTPS_PROXY` (and `ALL_PROXY` for SOCKS) environment variables,
-in upper and lower case, for subprocesses and tools that read them
+in upper and lower case, for subprocesses and tools that read them. curl can
+connect without the proxy if the login has a line break, a tab or another character
+below U+0020.
 
 <a id="proxyproviders.models.formats.ProxyFormat.HOST_PORT_USER_PASS"></a>
 

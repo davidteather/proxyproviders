@@ -546,11 +546,13 @@ provider = ProxyList(
     ]
 )
 
-# Or one proxy per line from a file (blank lines and # comments are skipped)
+# Or one proxy per line from a file (blank lines and lines that start with # are skipped)
 provider = ProxyList.from_file("proxies.txt")
 ```
 
 A single proxy can be parsed with `Proxy.from_string(...)`, which accepts a URL, `user:pass@host:port`, `host:port` or `host:port:user:pass`.
+
+`from_file` reads the file once. `refresh_interval` and `force_refresh=True` do not read it again, so create a new provider after you change the file.
 
 ## Accepted forms
 
@@ -591,6 +593,8 @@ If you set `protocols` of an HTTP proxy, list both `http` and `https`. With only
 ## When a line is wrong
 
 You get a `ValueError` such as `Proxy 3 in the list: Invalid port in proxy: it must be from 1 to 65535`. It gives the position and not the text, because the text can hold a password. Blank lines and comments in a file are not counted.
+
+Put a comment on its own line. After `host:port:user:pass` it becomes part of the password, and the proxy usually answers 407.
 
 
 # rotation.html.md
@@ -644,6 +648,8 @@ async def main():
 asyncio.run(main())
 ```
 
+Connection options such as `verify=`, `http2=` and `limits=` go to the transport, because httpx ignores them on a client that has one.
+
 ## When a request is sent again
 
 Each of these sets the proxy aside, as [`report_failure`](https://davidteather.github.io/proxyproviders/failed-proxies.html.md) does:
@@ -654,6 +660,8 @@ Each of these sets the proxy aside, as [`report_failure`](https://davidteather.g
 | Any other connection error or timeout, such as a proxy that drops the connection or stops responding, also while it opens a tunnel | `GET`, `HEAD` and `OPTIONS` only. A `POST` may already have been acted on, so the error is raised instead of sending it twice |
 | A `407 Proxy Authentication Required` response, or any status you list in `retry_statuses`                                         | Every method, `POST` included                                                                                                 |
 
+If the connection breaks off in the middle of a page, no other proxy is tried, and the proxy is not set aside. You usually get an error, but if the website did not send the length, or `requests` uses a urllib3 older than 2, the page can come back cut off. With the httpx transports, a proxy that stops responding there is not set aside either, and you get the error.
+
 With `RotatingSession`, a SOCKS5 proxy that drops the connection or stops responding before it has connected to the website belongs in the first row, so a `POST` is sent again too.
 
 `max_retries` is how many more proxies to try, 2 by default. When they run out, you get the last error or the last response.
@@ -662,7 +670,9 @@ File uploads and streamed bodies are sent once and never retried.
 
 `RotatingSession` raises a TLS error without blaming the proxy, because it usually comes from the website. httpx reports it as a connection error, so the transports do try the next proxy.
 
-The httpx transports pick a new proxy for every redirect, while `RotatingSession` keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises `TooManyRedirects`. Use `RotatingSession` with a list of proxies for such a website.
+The httpx transports pick a new proxy for every redirect, while `RotatingSession` keeps the same one. A website that ties its cookie to your address can therefore redirect httpx until it raises `TooManyRedirects`.
+
+`RotatingSession` gets through that redirect, but its next request can use another proxy. To stay on one address, as some logins need, take one proxy that is not a [rotating gateway](https://davidteather.github.io/proxyproviders/rotation.html.md#rotating-gateway) and use it in a normal client: `httpx.Client(proxy=provider.get_proxy().to_url())`, or a `requests.Session` with the same `proxies=` for every request. For a SOCKS proxy that has a login, [read this first](https://davidteather.github.io/proxyproviders/socks.html.md#what-each-client-needs).
 
 <a id="rotating-gateway"></a>
 
@@ -860,7 +870,7 @@ class USProxyAlgorithm(Algorithm):
 
     def select(self, proxies: List[Proxy]) -> Proxy:
         for proxy in proxies:
-            if proxy.country_code == "US":
+            if (proxy.country_code or "").upper() == "US":
                 return proxy
         return proxies[0]
 
@@ -875,10 +885,14 @@ proxy = provider.get_proxy(USProxyAlgorithm())
 `list_proxies()` is a normal list, so you can also filter it:
 
 ```python
-us_proxies = [p for p in provider.list_proxies() if p.country_code == "US"]
+us_proxies = [
+    p for p in provider.list_proxies() if (p.country_code or "").upper() == "US"
+]
 ```
 
-`country_code` and `city_name` are `None` when the vendor does not say. Some vendors can filter for you, such as [Webshare with `search_params`](https://davidteather.github.io/proxyproviders/quickstart.html.md#more-with-a-provider).
+`country_code` and `city_name` are `None` when the vendor does not say. Otherwise they are written as the vendor writes them, and Bright Data uses lower case for countries. Some vendors can filter for you, such as [Webshare with `search_params`](https://davidteather.github.io/proxyproviders/quickstart.html.md#more-with-a-provider).
+
+The `Proxy` objects in the list are the provider's own. To change one, change a copy: `dataclasses.replace(proxy, protocols=["socks5"])`.
 
 
 # configuration.html.md
@@ -912,7 +926,7 @@ ws.list_proxies()  # calls the API again, since more than 3s have passed
 
 `list_proxies()` and `get_proxy()` are safe to call from several threads.
 
-Every provider takes a [`ProxyConfig`](https://davidteather.github.io/proxyproviders/proxyprovider.html.md) as `config=`. To fetch the list again right now, call `provider.list_proxies(force_refresh=True)`.
+Every provider takes a [`ProxyConfig`](https://davidteather.github.io/proxyproviders/proxyprovider.html.md) as `config=`. To fetch the list again right now, call `provider.list_proxies(force_refresh=True)`. A [`ProxyList`](https://davidteather.github.io/proxyproviders/proxy-list.html.md) keeps the proxies it was created with.
 
 ## When a refresh fails
 
@@ -967,6 +981,8 @@ pip install "proxyproviders[socks]"
 | aiohttp, Crawlee, urllib, Scrapy's default downloader | None built in                                                                                                        |
 
 If your client has none, use an HTTP proxy. It carries `https://` requests too.
+
+With a SOCKS proxy that has a login, do not let plain `requests` follow redirects. Use `RotatingSession`, httpx or `allow_redirects=False`.
 
 httpx ignores its `timeout` while a SOCKS proxy logs it in and connects to the website, so a proxy that stops answering there can block the request. The httpx transports have the same problem. In async code, put `asyncio.wait_for(client.get(url), 10)` around the request. The proxy is not reported then, and the request keeps its place in httpx's pool, so create a new client after repeated timeouts.
 
@@ -1592,7 +1608,7 @@ With a rotating transport, pass it there instead: `RotatingTransport(provider, v
 
 The client then trusts only this certificate, so use it only for requests through Bright Data.
 
-The certificate works only on port `44445`, which `BrightData` uses since version 0.4.0. Older versions use port `33335`, whose certificate [expired on September 25, 2026](https://docs.brightdata.com/general/account/ssl-certificate-migration). If a firewall limits outgoing traffic, allow `brd.superproxy.io` on port `44445`.
+The certificate works only on port `44445`, which `BrightData` uses since version 0.4.0. Older versions use port `33335`, and [Bright Data's guide](https://docs.brightdata.com/general/account/ssl-certificate-migration) says that its certificate stopped working on September 25, 2026. If a firewall limits outgoing traffic, allow `brd.superproxy.io` on port `44445`.
 
 ## Reference
 
@@ -1795,7 +1811,8 @@ provider = ProxyList(
 
 proxy = provider.get_proxy()
 
-# Or one proxy per line from a file, ignoring blank lines and # comments
+# Or one proxy per line from a file. Blank lines and lines that start with #
+# are skipped
 provider = ProxyList.from_file("proxies.txt")
 ```
 
@@ -1808,9 +1825,15 @@ Load proxies from a text file with one proxy per line.
 Blank lines and lines starting with `#` are skipped, and not counted in the
 position that an error gives.
 
+The file is read once. `refresh_interval` and `force_refresh=True` do not read
+it again.
+
 * **Parameters:**
   * **path** -- Path to the file
   * **config** -- Configuration for the proxy provider
+* **Raises:**
+  **UnicodeDecodeError** -- If the file is not UTF-8. The error holds the bytes that
+  cannot be read, not the rest of the file.
 
 
 # proxyprovider.html.md
@@ -2157,7 +2180,9 @@ and Scrapy's default downloader have no built-in SOCKS support.
   * **format_type** -- Output format (default: URL string). See `ProxyFormat`
     for every format and what it is passed to.
   * **kwargs** -- Format-specific options: `protocol` for `URL` and
-    `PLAYWRIGHT`, `protocols` for `REQUESTS` and `URLLIB`
+    `PLAYWRIGHT`, `protocols` for `REQUESTS` and `URLLIB`. These
+    `protocols` are the schemes of the addresses you open, such as `https`. For
+    SOCKS, set `protocols=["socks5"]` on the proxy itself.
 * **Returns:**
   Formatted proxy data
 
@@ -2222,7 +2247,9 @@ Supported proxy output formats.
 
 #### CURL *= 'curl'*
 
-`["-x", url]` arguments for the curl command line
+`["-x", url]` arguments for the curl command line. A login with a line break, a
+tab or another character below U+0020 raises `ValueError`, because curl can connect
+without the proxy then.
 
 <a id="proxyproviders.models.formats.ProxyFormat.HTTPX"></a>
 
@@ -2267,7 +2294,9 @@ URL string for `Request(meta={"proxy": ...})` in Scrapy
 #### ENV *= 'env'*
 
 `HTTP_PROXY` / `HTTPS_PROXY` (and `ALL_PROXY` for SOCKS) environment variables,
-in upper and lower case, for subprocesses and tools that read them
+in upper and lower case, for subprocesses and tools that read them. curl can
+connect without the proxy if the login has a line break, a tab or another character
+below U+0020.
 
 <a id="proxyproviders.models.formats.ProxyFormat.HOST_PORT_USER_PASS"></a>
 
@@ -2341,7 +2370,8 @@ What counts as a failed proxy, and when the request is sent again:
 * Any other connection error or timeout, such as a proxy that drops the connection
   or stops responding, also while it opens a tunnel: retried for `GET`, `HEAD`
   and `OPTIONS` only. Other methods may already have been acted on, so the error
-  is raised instead.
+  is raised instead. If the connection breaks off in the middle of the answer, no
+  other proxy is tried and the proxy is not reported.
 * A `407 Proxy Authentication Required` response, or any status you list in
   `retry_statuses`: retried for any method.
 
@@ -2466,6 +2496,9 @@ What counts as a failed proxy:
   `HEAD` and `OPTIONS` only
 * a `407 Proxy Authentication Required` response, or any status you list in
   `retry_statuses`: retried for any method
+
+Only errors before the response headers count. An error while the body is read is
+raised: no other proxy is tried and the proxy is not reported.
 
 Anything else is returned or raised exactly as httpx would. httpx reports a failed
 TLS handshake with the target as a connect error, so that also counts against the

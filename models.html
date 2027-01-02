@@ -404,7 +404,9 @@ and Scrapy's default downloader have no built-in SOCKS support.</p>
 <li><p><strong>format_type</strong> -- Output format (default: URL string). See <code class="xref py py-class docutils literal notranslate"><span class="pre">ProxyFormat</span></code>
 for every format and what it is passed to.</p></li>
 <li><p><strong>kwargs</strong> -- Format-specific options: <code class="docutils literal notranslate"><span class="pre">protocol</span></code> for <code class="docutils literal notranslate"><span class="pre">URL</span></code> and
-<code class="docutils literal notranslate"><span class="pre">PLAYWRIGHT</span></code>, <code class="docutils literal notranslate"><span class="pre">protocols</span></code> for <code class="docutils literal notranslate"><span class="pre">REQUESTS</span></code> and <code class="docutils literal notranslate"><span class="pre">URLLIB</span></code></p></li>
+<code class="docutils literal notranslate"><span class="pre">PLAYWRIGHT</span></code>, <code class="docutils literal notranslate"><span class="pre">protocols</span></code> for <code class="docutils literal notranslate"><span class="pre">REQUESTS</span></code> and <code class="docutils literal notranslate"><span class="pre">URLLIB</span></code>. These
+<code class="docutils literal notranslate"><span class="pre">protocols</span></code> are the schemes of the addresses you open, such as <code class="docutils literal notranslate"><span class="pre">https</span></code>. For
+SOCKS, set <code class="docutils literal notranslate"><span class="pre">protocols=[&quot;socks5&quot;]</span></code> on the proxy itself.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -461,7 +463,9 @@ Parsing the other way (text to proxy fields) lives in <a class="reference intern
 <dl class="py attribute">
 <dt class="sig sig-object py" id="proxyproviders.models.formats.ProxyFormat.CURL">
 <span class="sig-name descname"><span class="pre">CURL</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'curl'</span></span><a class="headerlink" href="#proxyproviders.models.formats.ProxyFormat.CURL" title="Link to this definition">#</a></dt>
-<dd><p><code class="docutils literal notranslate"><span class="pre">[&quot;-x&quot;,</span> <span class="pre">url]</span></code> arguments for the curl command line</p>
+<dd><p><code class="docutils literal notranslate"><span class="pre">[&quot;-x&quot;,</span> <span class="pre">url]</span></code> arguments for the curl command line. A login with a line break, a
+tab or another character below U+0020 raises <code class="docutils literal notranslate"><span class="pre">ValueError</span></code>, because curl can connect
+without the proxy then.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -506,7 +510,9 @@ An HTTP proxy keeps a login that is only a username or only a password.
 <dt class="sig sig-object py" id="proxyproviders.models.formats.ProxyFormat.ENV">
 <span class="sig-name descname"><span class="pre">ENV</span></span><span class="property"><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="pre">'env'</span></span><a class="headerlink" href="#proxyproviders.models.formats.ProxyFormat.ENV" title="Link to this definition">#</a></dt>
 <dd><p><code class="docutils literal notranslate"><span class="pre">HTTP_PROXY</span></code> / <code class="docutils literal notranslate"><span class="pre">HTTPS_PROXY</span></code> (and <code class="docutils literal notranslate"><span class="pre">ALL_PROXY</span></code> for SOCKS) environment variables,
-in upper and lower case, for subprocesses and tools that read them</p>
+in upper and lower case, for subprocesses and tools that read them. curl can
+connect without the proxy if the login has a line break, a tab or another character
+below U+0020.</p>
 </dd></dl>
 
 <dl class="py attribute">
