@@ -10,7 +10,7 @@
     <link rel="stylesheet" type="text/css" href="_static/shibuya.css?v=2ceb65ce" />
     <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=2f09ae11" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=d2f9a204" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -245,13 +245,7 @@ data-aria-dark="Switch to auto color mode">
 <section id="what-it-does">
 <span id="id1"></span><h2>What it does<a class="headerlink" href="#what-it-does" title="Link to this heading">#</a></h2>
 <p>Every proxy vendor has its own API, and every HTTP client wants its proxy in a different shape. ProxyProviders sits between the two:</p>
-<div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">Webshare | Bright Data | proxy.monster | your own list
-</span><span data-line="2">                 ↓
-</span><span data-line="3">   ProxyProvider  →  Proxy
-</span><span data-line="4">                 ↓
-</span><span data-line="5">requests | httpx | aiohttp | Playwright | Scrapy | Crawlee | curl
-</span></pre></div>
-</div>
+<p><img alt="Webshare, Bright Data, proxy.monster or your own list go into a ProxyProvider. It gives you a Proxy, which you format for requests, httpx, aiohttp, Playwright, Scrapy, Crawlee or curl." src="_static/how-it-works.svg" /></p>
 <ul class="simple">
 <li><p><strong>Provider API handled for you.</strong> Proxies are fetched from the vendor, cached, and refreshed on an interval.</p></li>
 <li><p><strong>One <code class="docutils literal notranslate"><span class="pre">Proxy</span></code> model.</strong> Host, port, credentials, country and protocols look the same whichever vendor they came from.</p></li>

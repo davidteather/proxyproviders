@@ -39,13 +39,7 @@ print(response.json())
 
 Every proxy vendor has its own API, and every HTTP client wants its proxy in a different shape. ProxyProviders sits between the two:
 
-```text
-Webshare | Bright Data | proxy.monster | your own list
-                 ↓
-   ProxyProvider  →  Proxy
-                 ↓
-requests | httpx | aiohttp | Playwright | Scrapy | Crawlee | curl
-```
+![Webshare, Bright Data, proxy.monster or your own list go into a ProxyProvider. It gives you a Proxy, which you format for requests, httpx, aiohttp, Playwright, Scrapy, Crawlee or curl.](https://davidteather.github.io/proxyproviders/_static/how-it-works.svg)
 
 - **Provider API handled for you.** Proxies are fetched from the vendor, cached, and refreshed on an interval.
 - **One `Proxy` model.** Host, port, credentials, country and protocols look the same whichever vendor they came from.

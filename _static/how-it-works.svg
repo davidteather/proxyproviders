@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="528" height="308" viewBox="0 0 528 308">
+  <style>
+    .card { fill: #f6f9fd; stroke: #dfe7f1 }
+    .chip { fill: #fff; stroke: #cfdae8 }
+    .main { fill: #0b57b0 }
+    .line { fill: none; stroke: #9db8d9; stroke-width: 1.5 }
+    .tip { fill: #6f97c6 }
+    text { fill: #1f2933; font: 500 14px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; text-anchor: middle }
+    .code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace }
+    .name { fill: #fff; font-weight: 600 }
+    .note { fill: #52647a; font-size: 12px; font-weight: 400 }
+    @media (prefers-color-scheme: dark) {
+      .card { fill: #161b22; stroke: #2b3440 }
+      .chip { fill: #212a35; stroke: #3a4757 }
+      .main { fill: #1f6fd0 }
+      .line { stroke: #47678d }
+      .tip { fill: #6d9bd1 }
+      text { fill: #e6edf3 }
+      .name { fill: #fff }
+      .note { fill: #a3b3c6 }
+    }
+  </style>
+  <rect class="card" x=".5" y=".5" width="527" height="307" rx="12"/>
+  <path class="line" d="M142 76C172 76 160 102 187 102"/>
+  <path class="line" d="M142 128C172 128 160 102 187 102"/>
+  <path class="line" d="M142 180C172 180 160 102 187 102"/>
+  <path class="line" d="M142 232C172 232 160 102 187 102"/>
+  <path class="line" d="M342 206C376 206 369 34 399 34"/>
+  <path class="tip" d="M399 30l6 4-6 4z"/>
+  <path class="line" d="M342 206C376 206 369 74 399 74"/>
+  <path class="tip" d="M399 70l6 4-6 4z"/>
+  <path class="line" d="M342 206C376 206 369 114 399 114"/>
+  <path class="tip" d="M399 110l6 4-6 4z"/>
+  <path class="line" d="M342 206C376 206 369 154 399 154"/>
+  <path class="tip" d="M399 150l6 4-6 4z"/>
+  <path class="line" d="M342 206C376 206 369 194 399 194"/>
+  <path class="tip" d="M399 190l6 4-6 4z"/>
+  <path class="line" d="M342 206C376 206 369 234 399 234"/>
+  <path class="tip" d="M399 230l6 4-6 4z"/>
+  <path class="line" d="M342 206C376 206 369 274 399 274"/>
+  <path class="tip" d="M399 270l6 4-6 4z"/>
+  <path class="tip" d="M187 98l6 4-6 4z"/>
+  <path class="line" d="M268 124V177"/>
+  <path class="tip" d="M264 177l4 6 4-6z"/>
+  <rect class="chip" x="18" y="60" width="124" height="32" rx="8"/><text x="80" y="81">Webshare</text>
+  <rect class="chip" x="18" y="112" width="124" height="32" rx="8"/><text x="80" y="133">Bright Data</text>
+  <rect class="chip" x="18" y="164" width="124" height="32" rx="8"/><text x="80" y="185">proxy.monster</text>
+  <rect class="chip" x="18" y="216" width="124" height="32" rx="8"/><text x="80" y="237">Your own list</text>
+  <rect class="chip" x="406" y="18" width="104" height="32" rx="8"/><text x="458" y="39">requests</text>
+  <rect class="chip" x="406" y="58" width="104" height="32" rx="8"/><text x="458" y="79">httpx</text>
+  <rect class="chip" x="406" y="98" width="104" height="32" rx="8"/><text x="458" y="119">aiohttp</text>
+  <rect class="chip" x="406" y="138" width="104" height="32" rx="8"/><text x="458" y="159">Playwright</text>
+  <rect class="chip" x="406" y="178" width="104" height="32" rx="8"/><text x="458" y="199">Scrapy</text>
+  <rect class="chip" x="406" y="218" width="104" height="32" rx="8"/><text x="458" y="239">Crawlee</text>
+  <rect class="chip" x="406" y="258" width="104" height="32" rx="8"/><text x="458" y="279">curl</text>
+  <rect class="main" x="194" y="80" width="148" height="44" rx="10"/><text class="code name" x="268" y="107">ProxyProvider</text>
+  <rect class="main" x="194" y="184" width="148" height="44" rx="10"/><text class="code name" x="268" y="211">Proxy</text>
+  <text class="code note" x="278" y="156" style="text-anchor:start">get_proxy()</text>
+  <text class="code note" x="268" y="247">proxy.format(...)</text>
+</svg>
