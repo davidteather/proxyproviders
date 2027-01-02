@@ -10,7 +10,7 @@
 [0007](0007-ci-builds-a-release-and-a-person-approves-it.md) lets a person approve each
 upload. But nothing showed that person whether the promise held. Our own tests change with
 the code, so they pass either way. The 465 unit tests of 0.3.1 also passed on `main` when
-it had the eight differences that the first list names.
+it had the nine differences that the first list names.
 
 ## Decision
 
@@ -31,7 +31,7 @@ it had the eight differences that the first list names.
 
 - **Only the unit tests of the last release.** They missed Bright Data's new port, because
   they compare it with our own constant.
-- **Only compare names and signatures.** It sees none of those eight either. Seven are in
+- **Only compare names and signatures.** It sees none of those nine either. Eight are in
   what a call returns and one is in the dependencies.
 - **An entry without its new value.** It would also hide a later mistake in the same place.
 - **The newest clients as their own check.** The unit tests already run with them.

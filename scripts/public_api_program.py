@@ -107,7 +107,9 @@ def send(session: RotatingSession) -> List[object]:
     with responses.RequestsMock(assert_all_requests_are_fired=False) as target:
         target.get("http://target.invalid/", body="ok")
         text = session.get("http://target.invalid/").text
-        return [text, vars(target.calls[0].request)["req_kwargs"]]
+        sent = vars(target.calls[0].request)["req_kwargs"]
+        proxies = {scheme: str(url) for scheme, url in sent["proxies"].items()}
+        return [text, {**sent, "proxies": proxies}]
 
 
 def record_attributes(name: str, thing: object) -> None:
@@ -120,6 +122,7 @@ PROXIES: Dict[str, Proxy] = {
     "http": make_proxy(),
     "no login": make_proxy(username="", password=""),
     "only a username": make_proxy(password=""),
+    "a line break in the login": make_proxy(password="pass\n"),
     "IPv6": make_proxy(proxy_address="2001:db8::1"),
     "no protocols": make_proxy(protocols=None),
     "socks5": make_proxy(protocols=["socks5"]),

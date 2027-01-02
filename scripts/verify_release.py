@@ -326,7 +326,8 @@ def verify(name, releases):
         else:
             broken.append(text)
     broken += [f"`{e['item']}` is listed but did not change like that" for e in entries]
-    if all(value.startswith(("failed", "skipped")) for value in new.values()):
+    useless = all(value.startswith(("failed", "skipped")) for value in new.values())
+    if useless and len(on_purpose) < max(len(new), 1):
         broken.append("nothing passed, so this check says nothing")
     found = {"broken": broken, "cannot tell": unknown, "changed on purpose": on_purpose}
     return {

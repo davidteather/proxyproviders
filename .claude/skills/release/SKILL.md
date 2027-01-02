@@ -129,13 +129,13 @@ gh release create v1.2.3 --target "$release_sha" --notes-file "$notes_file" \
 ## 5. The maintainer approves
 
 ```bash
-gh run list --workflow publish.yml --limit 1 --json headBranch,status,conclusion,url
+gh run list --workflow publish.yml --limit 1 --json headBranch,headSha,status,conclusion,url
 ```
 
-`headBranch` has to be the new tag. `verify` compares the files with the last release, and
-only when it passes the run waits for the approval. Give the maintainer the link and the
-first line of the table in its summary. They choose "Review deployments", then `pypi`, then
-"Approve and deploy". If `build` or `verify` failed, nothing was uploaded.
+`headBranch` has to be the new tag, and `headSha` the commit you tagged. `verify` compares
+the files with the last release, and only when it passes the run waits for the approval.
+Give the maintainer the link and the first line of the table in its summary. They choose
+"Review deployments", then `pypi`, then "Approve and deploy". If `build` or `verify` failed, nothing was uploaded.
 
 What to run again when a job failed for a reason outside the code, such as an outage:
 
@@ -148,10 +148,10 @@ What to run again when a job failed for a reason outside the code, such as an ou
 
 If `verify` is red because of the code, the tag points to a commit that must not go out. Stop
 and tell the maintainer. When the fix is on `main`, they delete the release and its tag with
-`gh release delete v1.2.3 --cleanup-tag`, and you go on from step 4 with the new commit. PyPI
-never got the version, so it can be used again. If a check stays red for a reason outside
-this repository, such as a TikTokApi release without a tag, the maintainer decides whether a
-pull request takes it out.
+`gh release delete v1.2.3 --cleanup-tag`, and you go on from step 4 with the new commit once
+its `Package` run is green. PyPI never got the version, so it can be used again. If a check
+stays red for a reason outside this repository, such as a TikTokApi release without a tag,
+the maintainer decides whether a pull request takes it out.
 
 ## 6. Check what users get
 

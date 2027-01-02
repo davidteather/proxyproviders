@@ -43,6 +43,12 @@ now = "'http://from-a-subclass'"
 reason = "`format()` works again for a `Proxy` subclass with a `to_url` written for 0.2.x. It gave `None://` (#25)."
 
 [[change]]
+check = "results"
+item = "a line break in the login: curl"
+now = "ValueError {}"
+reason = "`ProxyFormat.CURL` raises `ValueError` for a login with a line break, a tab or another character below U+0020. curl can connect without the proxy then (#30)."
+
+[[change]]
 check = "install"
 item = "dependencies of [httpx]"
 now = "httpx<1,>=0.26; extra == 'httpx'"
