@@ -12,10 +12,11 @@ a release could publish.
 
 ## Decision
 
-Creating a GitHub release starts `publish.yml`, which has two jobs.
+Creating a GitHub release starts `publish.yml`.
 
-- `build` makes the wheel and sdist, and fails if the tag does not match the version or if
-  one of them does not import.
+- `build` makes the wheel and sdist.
+- `verify` checks these files, see
+  [0009](0009-a-release-is-compared-with-the-last-one-before-it-can-be-approved.md).
 - `publish` needs an approval in the `pypi` environment, where the maintainer is the only
   reviewer. It is the only job that can get a PyPI token, and the environment accepts only
   tags that start with `v`.
@@ -45,8 +46,7 @@ approves the environment.
 
 - A normal release waits for the maintainer.
 - The same person may start and approve a release, so this is a pause, not a second pair of
-  eyes. GitHub also lets an administrator skip the approval, unless the environment forbids
-  it.
+  eyes. The environment does not let an administrator skip it.
 - The environment and its tag rule live in the GitHub settings, not in this repository.
 
 ## Security and operations

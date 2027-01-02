@@ -37,10 +37,12 @@ uv run ruff check --fix . && uv run ruff format .     # apply fixes
 uv run coverage run -m pytest tests/ --ignore=tests/integration && uv run coverage report --fail-under=95
 cd .sphinx && uv run --group docs make html SPHINXOPTS=-W   # build the docs
 uv build                                   # build the wheel and sdist
+uv run scripts/verify_release.py           # compare with the last release on PyPI, about a minute
 ```
 
 CI runs ruff, mypy and the unit tests with a 95% coverage floor on Python 3.10 to 3.14, and
-builds the docs on 3.13. Run them all before saying a change is finished.
+builds the docs on 3.13. It also compares the built package with the last release. Run them
+all before saying a change is finished.
 
 ## Layout
 
@@ -58,6 +60,7 @@ builds the docs on 3.13. Run them all before saying a change is finished.
 | `tests/integration/` | One live check per vendor, run by `.github/workflows/vendor-apis.yml` after a push to `main` and weekly. Skipped unless credentials are set. Its `conftest.py` fails a test that connects to anything but the vendor's API. In GitHub Actions, where the log is public, it also cuts a failure down to the error type, HTTP status and source lines. They need their own pytest call there, or a session fixture that fails in teardown is reported in full on a unit test |
 | `.sphinx/` | Documentation source. Guides include the matching README sections, and `conf.py` builds the published `llms.txt` from `llms.txt` here plus a list of every page |
 | `examples/` | Runnable examples |
+| `scripts/` | `verify_release.py` compares the built package with the last release on PyPI, in CI on every pull request to `main` and before each upload. `public_api_program.py` is the program it runs with both, and `changed-on-purpose.toml` lists what may differ |
 | `docs/` | `goals.md`, and `adrs/` with one record per decision. Not part of the published documentation |
 | `.claude/skills/` | Step-by-step guides: `add-provider`, `release`, and `review-docs` for a larger change to the docs |
 
@@ -66,7 +69,9 @@ builds the docs on 3.13. Run them all before saying a change is finished.
 - **Do not change what existing public calls return.** `list_proxies()`, `get_proxy()`,
   `Proxy.format()` and `Proxy.to_url()` are used by other packages, including TikTokApi.
   New behaviour is added as something a user opts into: a new method, a new format, a
-  new class.
+  new class. `scripts/verify_release.py` checks it. A change that
+  [decision 0002](docs/adrs/0002-working-code-keeps-working.md) allows goes into
+  `scripts/changed-on-purpose.toml`, see "Read the table" in the `release` skill.
 - **`requests` is the only runtime dependency.** Anything needing another library goes
   in its own module behind an optional extra, as `httpx_transport.py` does.
 - **Unit tests never touch the network.** Mock vendor APIs with `responses`. For

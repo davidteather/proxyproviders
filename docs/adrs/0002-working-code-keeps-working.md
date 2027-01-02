@@ -54,8 +54,9 @@ work. [0003](0003-rotation-never-falls-back-to-a-direct-request.md) is the examp
 
 ## Verification
 
-No check compares the public API between versions. The existing tests stand in for it: a
-pull request that has to change one says which and why, as #11 did.
+CI compares every pull request with the last release, see
+[0009](0009-a-release-is-compared-with-the-last-one-before-it-can-be-approved.md). A pull
+request that has to change an existing test says which and why, as #11 did.
 
 ## Related
 

@@ -1,6 +1,6 @@
 # 6. Fixes do not guess what other libraries did
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 - **Decider:** David Teather
 

@@ -46,6 +46,7 @@ details.
 | [0003](0003-rotation-never-falls-back-to-a-direct-request.md) | Rotation never falls back to a request without a proxy | Accepted | 2027-01-01 |
 | [0004](0004-logins-and-keys-never-show.md) | Logins and API keys never show in errors or logs | Accepted | 2027-01-01 |
 | [0005](0005-requests-is-the-only-runtime-dependency.md) | `requests` is the only runtime dependency | Accepted | 2027-01-01 |
-| [0006](0006-fixes-do-not-guess-what-other-libraries-did.md) | Fixes do not guess what other libraries did | Proposed | 2027-01-01 |
+| [0006](0006-fixes-do-not-guess-what-other-libraries-did.md) | Fixes do not guess what other libraries did | Accepted | 2027-01-01 |
 | [0007](0007-ci-builds-a-release-and-a-person-approves-it.md) | CI builds a release and a person approves the upload | Accepted | 2027-01-01 |
-| [0008](0008-guides-include-the-readme-and-a-script-forwards-old-links.md) | Guides include the README, and a script forwards old links | Proposed | 2027-01-01 |
+| [0008](0008-guides-include-the-readme-and-a-script-forwards-old-links.md) | Guides include the README, and a script forwards old links | Accepted | 2027-01-01 |
+| [0009](0009-a-release-is-compared-with-the-last-one-before-it-can-be-approved.md) | A release is compared with the last one before it can be approved | Accepted | 2027-01-01 |
