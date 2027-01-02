@@ -75,6 +75,7 @@ sitemap_excludes = [
     "search.html",
 ]
 html_static_path = ["_static"]
+html_extra_path = ["googlef7b920879c583b60.html"]
 html_css_files = ["custom.css"]
 html_js_files = ["legacy-anchors.js", "a11y.js"]
 html_context = {
